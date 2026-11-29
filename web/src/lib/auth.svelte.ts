@@ -48,8 +48,16 @@ export interface Profile {
     readonly endsAt: number;
     readonly active: boolean;
   } | null;
-  /** v1.3.1: owl biscuits and treats in the pouch (SPEC 9.1.6). */
-  readonly bag?: { readonly biscuits: number; readonly treats: number };
+  /** v1.3.1: owl biscuits and treats in the pouch (SPEC 9.1.6); v1.5.1 mealworms. */
+  readonly bag?: {
+    readonly biscuits: number;
+    readonly treats: number;
+    readonly mealworms?: number;
+  };
+  /** v1.5.1: hide feeding that costs gold right now (SPEC 8.10). */
+  readonly hidePaidCare?: boolean;
+  /** v1.5.1: the planned delivery is switched on (SPEC 8.4, 8.10). */
+  readonly scheduledDelivery?: boolean;
   /** v1.3.1: special status set by the admin – unlimited gold (SPEC 9.1.7). */
   readonly privileged?: { readonly until: number | null } | null;
   /** v1.4.3: second factor switched on, backup codes left (SPEC 5.11). */
@@ -549,6 +557,8 @@ export async function changeLetterSettings(settings: {
   print: boolean;
   links?: boolean;
   ascii?: boolean;
+  hidePaid?: boolean;
+  scheduled?: boolean;
 }): Promise<void> {
   const context = currentContext();
   const { profile } = await api<{ profile: Profile }>('PATCH', '/api/account/letters', settings);

@@ -10,6 +10,15 @@ import { SPECIES } from '../species.ts';
 const MAX_OWLS = SPECIES.length;
 
 export const en: Texts = {
+  /** v1.5.1: planned delivery (SPEC 8.4, 9.4.2). */
+  schedule: {
+    legend: 'Arrival',
+    asap: 'As early as possible (about {time})',
+    later: 'Let it arrive later',
+    at: 'Arrival at about',
+    hint: 'At most three days later than possible, so until {time}. The owl sets off at once and naps shortly before it gets there until it is time.',
+    outOfRange: 'Please choose a time between {from} and {to}.',
+  },
   vacation: {
     title: 'Holiday mode',
     intro:
@@ -219,6 +228,13 @@ export const en: Texts = {
     printLabel: 'Show letters in print instead of handwriting',
     linksLabel: 'Links in letters clickable',
     asciiLabel: 'ASCII mode',
+    /** v1.5.1: hide paid feeding and the planned delivery (SPEC 8.10). */
+    hidePaidLabel: 'Hide paid feeding',
+    hidePaidHint:
+      'Owl biscuits, treats and mealworms then only appear while they cost you nothing – with owl biscuits, treats or mealworms in your pouch. Buying and borrowing owls stay as they are.',
+    scheduledLabel: 'Planned delivery',
+    scheduledHint:
+      'When you send letters, gold or gifts to people, you can then choose roughly when the owl should arrive – up to three days later than possible. It sets off at once and takes a long nap shortly before it gets there. “As early as possible” is always preselected.',
     asciiHint:
       'When writing a letter to a person you can then choose a plain typewriter font for that one letter – handy for pictures made of letters and signs (ASCII art). Both of you will always see the letter in this font. You choose it anew for every letter; otherwise it stays in handwriting.',
     helpHint:
@@ -483,6 +499,11 @@ export const en: Texts = {
       '{name} put {count} treats into the letter for you. They are in your pouch now and every owl likes them – while there are some left, treats cost nothing.',
     bag_gift_treats_one:
       '{name} put a treat into the letter for you. It is in your pouch now and every owl likes it – one treat costs you nothing.',
+    /** v1.5.1: mealworms for chicks of a bot (in the pouch). */
+    bag_gift_mealworms:
+      '{name} put {count} mealworms into the letter for you. They are in your pouch now – while there are some left, your chicks’ mealworms cost nothing.',
+    bag_gift_mealworms_one:
+      '{name} put a mealworm into the letter for you. It is in your pouch now – one chick’s meal costs you nothing.',
     /** v1.3.1: the privilege set by the admin (SPEC 9.1.7). */
     privilege_granted:
       'The admin has given you a special status: from now on you have unlimited gold and may give away as much gold and as many owls as you like.',
@@ -499,6 +520,8 @@ export const en: Texts = {
     biscuitsOne: '1 owl biscuit',
     treats: '{count} treats',
     treatsOne: '1 treat',
+    mealworms: '{count} mealworms',
+    mealwormsOne: '1 mealworm',
   },
   duration: {
     minute: '1 minute',
@@ -644,6 +667,8 @@ export const en: Texts = {
     flyingGift: 'Is flying to {names} as a gift.',
     sleepingTo: 'Is asleep on the way to {names}.',
     sleepingHome: 'Is asleep on the way home.',
+    /** v1.5.1: planned delivery – the nap shortly before the recipient. */
+    waitingTo: 'Is napping shortly before {names} and will arrive as planned.',
     stateRescue: 'Ill – being looked after in the rescue centre (recovery {progress} %).',
     toRescue: 'To the rescue centre',
     perchRescueAlt: 'Empty perch',
@@ -934,6 +959,8 @@ export const en: Texts = {
     nextStop: 'next stop {name} around {time}',
     homeAt: 'back around {time}',
     sleeping: 'sleeping right now',
+    /** v1.5.1: planned delivery. */
+    waiting: 'napping shortly before the destination until the planned arrival',
     updated: 'As of {time} – recalculated every {minutes} minutes.',
     loading: 'Loading map …',
     label: 'Map of Western Europe',
@@ -1149,10 +1176,12 @@ export const en: Texts = {
     /** v1.3.1 */
     voucherBiscuits: 'Owl biscuits',
     voucherTreats: 'Treats',
+    voucherMealworms: 'Mealworms',
     voucherCount: 'Number (1 to 50)',
     voucherCountRange: 'Please enter a number from 1 to 50.',
     voucherBiscuitsWhat: '{count} owl biscuits',
     voucherTreatsWhat: '{count} treats',
+    voucherMealwormsWhat: '{count} mealworms',
     voucherAmount: 'Amount in gold (0.1 to 100)',
     voucherGoldRange: 'Please enter an amount of 0.1 to 100 gold.',
     voucherSpecies: 'Species of the owl',
@@ -1402,8 +1431,9 @@ export const en: Texts = {
     /** v1.3.1: owl biscuits or treats in the letter (pouch of the player). */
     giftBiscuits: 'Owl biscuits',
     giftTreats: 'Treats',
+    giftMealworms: 'Mealworms',
     giftCount: 'Number per player (1 to 10)',
-    giftNeedsLetter: 'Owl biscuits and treats come with a letter – please add a letter.',
+    giftNeedsLetter: 'Owl biscuits, treats and mealworms come with a letter – please add a letter.',
     context: 'Additional context for the AI (background for replies after this event)',
     preview: 'Preview',
     previewTitle: 'This is how the letter looks for players',
@@ -1437,6 +1467,7 @@ export const en: Texts = {
     summaryOwl: 'Owl ({species})',
     summaryBiscuits: '{count} owl biscuits',
     summaryTreats: '{count} treats',
+    summaryMealworms: '{count} mealworms',
     select: 'Select for export',
     exportSelected: 'Export selected events',
     pastTitle: 'Past events (archive)',
@@ -1523,7 +1554,8 @@ export const en: Texts = {
     user_not_found: 'There is no account with this name.',
     privilege_until: 'Please choose an end in the future.',
     privilege_not_found: 'This player has no special status.',
-    gift_needs_letter: 'Owl biscuits and treats come with a letter – please add a letter.',
+    gift_needs_letter:
+      'Owl biscuits, treats and mealworms come with a letter – please add a letter.',
     stale: 'A different account is signed in here now. Please reload the page.',
     account_mismatch: 'A different account is signed in here now. Please reload the page.',
     banner_invalid:
@@ -1598,6 +1630,12 @@ export const en: Texts = {
     owl_watered_today: 'This owl has already had a drink today.',
     owl_snacked_today: 'This owl has already had its favourite snack today and is full.',
     owl_cannot_carry: 'This owl cannot carry that. Choose another owl or a short parchment.',
+    /** v1.5.1: planned delivery. */
+    arrive_too_late:
+      'The owl cannot wait that long – at most three days later than possible. Please choose an earlier arrival.',
+    schedule_off:
+      'Planned delivery is switched off. You can switch it on in the settings under letters.',
+    schedule_not_here: 'A planned arrival only works for people and not with a visiting owl.',
     owl_not_home: 'This is only possible while the owl is at home.',
     owl_name_mismatch: 'The name does not match. Please type the owl’s name exactly as shown.',
     owl_release_limit:

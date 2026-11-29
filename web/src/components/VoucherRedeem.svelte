@@ -10,6 +10,7 @@
   import { errorMessage } from '../lib/messages.ts';
   import { refreshTopics } from '../lib/live.svelte.ts';
   import { status } from '../lib/status.svelte.ts';
+  import { bagItem, type BagKind } from '../lib/purse.ts';
 
   let code = $state('');
   let busy = $state(false);
@@ -17,7 +18,7 @@
   let done = $state<
     | { kind: 'gold'; amount: number }
     | { kind: 'owl'; species: string }
-    | { kind: 'biscuits' | 'treats'; count: number }
+    | { kind: BagKind; count: number }
     | null
   >(null);
 
@@ -66,16 +67,7 @@
           ? fill(t.settings.voucherGold, { amount: goldText(done.amount) })
           : done.kind === 'owl'
             ? fill(t.settings.voucherOwl, { species: speciesName(done.species) })
-            : fill(t.settings.voucherBiscuits, {
-                count:
-                  done.count === 1
-                    ? done.kind === 'biscuits'
-                      ? t.bag.biscuitsOne
-                      : t.bag.treatsOne
-                    : fill(done.kind === 'biscuits' ? t.bag.biscuits : t.bag.treats, {
-                        count: done.count,
-                      }),
-              })}
+            : fill(t.settings.voucherBiscuits, { count: bagItem(done.kind, done.count) })}
         {#if done.kind === 'owl'}<Link href="/app/eulen">{t.settings.voucherToOwls}</Link>{/if}
       </span>
     </p>

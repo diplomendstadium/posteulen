@@ -76,6 +76,8 @@ export interface Owl {
     readonly daylight: boolean;
     /** v0.5.1: asleep on the way right now. */
     readonly sleeping: boolean;
+    /** v1.5.1: the nap before a recipient until the planned arrival (planned delivery). */
+    readonly waiting?: boolean;
     /** v0.7: resting at a recipient right now (name null: no contact) until `until`. */
     readonly resting?: { readonly name: string | null; readonly until: number } | null;
     /** v1.1: the next recipient and the expected arrival there (as on the map). */
@@ -254,12 +256,15 @@ export async function sendGold(
   amount: number,
   owlId: string,
   cover: string | null,
+  /** v1.5.1: planned arrival (null: as early as possible). */
+  arriveAt: number | null = null,
 ): Promise<{ owl: { name: string; species: string }; arrivesAt: number }> {
   const prepared = await api<PreparedCover>('POST', '/api/gold/prepare', {
     recipient,
     amount,
     owlId,
     withCover: cover !== null,
+    ...(arriveAt !== null ? { arriveAt } : {}),
   });
   return api('POST', '/api/gold/send', {
     token: prepared.token,
@@ -272,10 +277,12 @@ export async function giftOwl(
   owlId: string,
   recipient: string,
   cover: string | null,
+  arriveAt: number | null = null,
 ): Promise<{ owl: { name: string; species: string }; arrivesAt: number }> {
   const prepared = await api<PreparedCover>('POST', `/api/owls/${owlId}/gift/prepare`, {
     recipient,
     withCover: cover !== null,
+    ...(arriveAt !== null ? { arriveAt } : {}),
   });
   return api('POST', `/api/owls/${owlId}/gift/send`, {
     token: prepared.token,
@@ -338,17 +345,31 @@ export function mapInfo(): Promise<MapInfo> {
   return api('GET', '/api/map');
 }
 
+/**
+ * v1.5.1: the earliest arrival of an own owl or a chick given to `recipient` – the start of the
+ * choice of a planned arrival (SPEC 8.4, 9.2.7).
+ */
+export async function giftEarliest(owlId: string, recipient: string): Promise<number> {
+  const result = await api<{ arrivesAt: number }>('POST', '/api/flights/earliest', {
+    owlId,
+    recipient,
+  });
+  return result.arrivesAt;
+}
+
 /** The holder gives one chick of a clutch away (SPEC 9.9). */
 export async function giftChick(
   clutchId: string,
   chickId: string,
   recipient: string,
   cover: string | null,
+  arriveAt: number | null = null,
 ): Promise<{ owl: { name: string; species: string }; arrivesAt: number }> {
   const prepared = await api<PreparedCover>('POST', `/api/clutches/${clutchId}/gift/prepare`, {
     chickId,
     recipient,
     withCover: cover !== null,
+    ...(arriveAt !== null ? { arriveAt } : {}),
   });
   return api('POST', `/api/clutches/${clutchId}/gift/send`, {
     token: prepared.token,

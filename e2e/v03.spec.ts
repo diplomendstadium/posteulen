@@ -94,9 +94,10 @@ test.describe('Version 0.3', () => {
     const letter = page.locator('li.letter').first();
     // v0.3.2: parchment texture instead of the seal.
     await expect(letter.locator('.seal')).toHaveCount(0);
+    // v1.5.1: from Advent on the letter is on Christmas parchment (SPEC 8.4, 9.11).
     expect(
       await letter.locator('.sheet').evaluate((el) => getComputedStyle(el).backgroundImage),
-    ).toContain('parchment-light');
+    ).toMatch(/parchment-light|christmas-\d[AB]/);
     expect(
       await letter.locator('p.text').evaluate((el) => getComputedStyle(el).fontFamily),
     ).toMatch(/Playwrite DE VA/);

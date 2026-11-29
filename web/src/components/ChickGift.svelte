@@ -5,8 +5,10 @@
    */
   import { t, fill } from '../lib/i18n.svelte.ts';
   import CoverInput from './CoverInput.svelte';
+  import ArrivalChoice from './ArrivalChoice.svelte';
+  import { account } from '../lib/auth.svelte.ts';
   import ErrorText from './ErrorText.svelte';
-  import { giftChick, type Clutch, type Owl } from '../lib/owls.ts';
+  import { giftChick, giftEarliest, type Clutch, type Owl } from '../lib/owls.ts';
   import { KeyMismatchError } from '../lib/letters.ts';
   import { live } from '../lib/live.svelte.ts';
   import { errorMessage } from '../lib/messages.ts';
@@ -27,6 +29,21 @@
     live.contacts.filter((c) => c.active && !c.keyWarning && c.owlsFull !== true),
   );
   const chosen = $derived(chicks.find((chick) => chick.id === chickId));
+  /** v1.5.1: planned delivery – the earliest arrival of the chosen chick (SPEC 8.4). */
+  let earliest = $state<number | null>(null);
+  let arriveAt = $state<number | null>(null);
+
+  async function loadEarliest(): Promise<void> {
+    earliest = null;
+    if (!chickId || !recipient || account.profile?.scheduledDelivery !== true) return;
+    const wanted = `${chickId}|${recipient}`;
+    try {
+      const at = await giftEarliest(chickId, recipient);
+      if (`${chickId}|${recipient}` === wanted) earliest = at;
+    } catch (caught) {
+      error = errorMessage(caught);
+    }
+  }
   const nameOf = (id: string): string =>
     live.contacts.find((c) => c.userId === id)?.name ?? t.letters.unknown;
 
@@ -36,7 +53,7 @@
     busy = true;
     error = null;
     try {
-      await giftChick(clutch.id, chosen.id, recipient, cover);
+      await giftChick(clutch.id, chosen.id, recipient, cover, arriveAt);
       // v1.5.0: its own chick picture, by day or at night at home (SPEC 9.2.6).
       showOwlImage(
         chosen.species,
@@ -80,20 +97,31 @@
     }}
   >
     <label for={`clutch-chick-${clutch.id}`}>{t.owls.clutchChick}</label>
-    <select id={`clutch-chick-${clutch.id}`} bind:value={chickId} required>
+    <select
+      id={`clutch-chick-${clutch.id}`}
+      bind:value={chickId}
+      required
+      onchange={() => void loadEarliest()}
+    >
       <option value="">{t.letters.choose}</option>
       {#each chicks as chick (chick.id)}
         <option value={chick.id}>{chick.name ?? t.owls.unnamed}</option>
       {/each}
     </select>
     <label for={`clutch-to-${clutch.id}`}>{t.owls.giftTo}</label>
-    <select id={`clutch-to-${clutch.id}`} bind:value={recipient} required>
+    <select
+      id={`clutch-to-${clutch.id}`}
+      bind:value={recipient}
+      required
+      onchange={() => void loadEarliest()}
+    >
       <option value="">{t.letters.choose}</option>
       {#each contacts as contact (contact.userId)}<option value={contact.userId}
           >{contact.name}</option
         >{/each}
     </select>
     <CoverInput bind:value={cover} id={`clutch-cover-${clutch.id}`} />
+    <ArrivalChoice {earliest} bind:value={arriveAt} id={`clutch-arrival-${clutch.id}`} />
     <ErrorText message={error} />
     <button class="button" type="submit" disabled={busy || !chickId || !recipient || !status.online}
       >{t.owls.giftSend}</button

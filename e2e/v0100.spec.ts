@@ -50,7 +50,10 @@ test.describe('Version 0.10', () => {
     await expect(picture.locator('img')).toHaveAttribute('alt', /Eulenpostamt( bei (Tag|Nacht))?$/);
     // v1.2: the loan owls are inside.
     await page.getByRole('link', { name: 'Eulenpostamt betreten' }).click();
-    await expect(picture.locator('img')).toHaveAttribute('alt', /^(Nachts im|Im) Eulenpostamt$/);
+    await expect(picture.locator('img')).toHaveAttribute(
+      'alt',
+      /^(Nachts im|Im|Weihnachten im|Weihnachtsnacht im) Eulenpostamt$/,
+    );
     const offer = page.getByTestId('loan-offer').first();
     await expect(offer.getByTestId('loan-stats')).toContainText(/Energie .* · Trägt kurzes/);
     await expect(offer).toContainText(/Leihgebühr: 0,[12] Gold/);

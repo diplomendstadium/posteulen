@@ -43,6 +43,11 @@ const FALLBACK: Partial<Record<OwlImageKind, OwlImageKind>> = {
   chick3: 'chick',
   chickFeeding: 'feeding',
   chickPetting: 'petting',
+  // v1.5.1: the second look at Christmas – its pictures without Christmas, and napping the
+  // Christmas nap of the standard look.
+  secondXmasDay: 'second',
+  secondXmasNight: 'secondNight',
+  secondXmasNap: 'xmasNap',
 };
 
 export function owlImage(

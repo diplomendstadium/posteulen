@@ -30,6 +30,8 @@
       parts.push(fill(t.centre.summaryBiscuits, { count: event.gift.biscuits }));
     if (event.gift && 'treats' in event.gift)
       parts.push(fill(t.centre.summaryTreats, { count: event.gift.treats }));
+    if (event.gift && 'mealworms' in event.gift)
+      parts.push(fill(t.centre.summaryMealworms, { count: event.gift.mealworms }));
     return parts.join(' · ');
   }
 

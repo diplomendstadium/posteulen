@@ -15,7 +15,7 @@
   interface Voucher {
     id: string;
     hint: string;
-    kind: 'gold' | 'owl' | 'biscuits' | 'treats';
+    kind: 'gold' | 'owl' | 'biscuits' | 'treats' | 'mealworms';
     gold: number | null;
     species: string | null;
     count: number | null;
@@ -24,7 +24,7 @@
   }
 
   let vouchers = $state<Voucher[]>([]);
-  let kind = $state<'gold' | 'owl' | 'biscuits' | 'treats'>('gold');
+  let kind = $state<'gold' | 'owl' | 'biscuits' | 'treats' | 'mealworms'>('gold');
   let gold = $state('5');
   let count = $state('10');
   let species = $state('random');
@@ -44,9 +44,11 @@
         ? fill(t.admin.voucherBiscuitsWhat, { count: voucher.count ?? 0 })
         : voucher.kind === 'treats'
           ? fill(t.admin.voucherTreatsWhat, { count: voucher.count ?? 0 })
-          : voucher.species === 'random'
-            ? t.admin.voucherRandom
-            : speciesName(voucher.species ?? '');
+          : voucher.kind === 'mealworms'
+            ? fill(t.admin.voucherMealwormsWhat, { count: voucher.count ?? 0 })
+            : voucher.species === 'random'
+              ? t.admin.voucherRandom
+              : speciesName(voucher.species ?? '');
 
   async function load(): Promise<void> {
     try {
@@ -69,7 +71,7 @@
       return;
     }
     const number = Number(count);
-    const bag = kind === 'biscuits' || kind === 'treats';
+    const bag = kind === 'biscuits' || kind === 'treats' || kind === 'mealworms';
     if (bag && !(Number.isInteger(number) && number >= 1 && number <= VOUCHER.BAG_MAX)) {
       error = t.admin.voucherCountRange;
       return;
@@ -110,11 +112,15 @@
         ><input type="radio" value="biscuits" bind:group={kind} /> {t.admin.voucherBiscuits}</label
       >
       <label><input type="radio" value="treats" bind:group={kind} /> {t.admin.voucherTreats}</label>
+      <label
+        ><input type="radio" value="mealworms" bind:group={kind} />
+        {t.admin.voucherMealworms}</label
+      >
     </fieldset>
     {#if kind === 'gold'}
       <label for="voucher-gold">{t.admin.voucherAmount}</label>
       <input id="voucher-gold" type="text" inputmode="decimal" bind:value={gold} />
-    {:else if kind === 'biscuits' || kind === 'treats'}
+    {:else if kind === 'biscuits' || kind === 'treats' || kind === 'mealworms'}
       <label for="voucher-count">{t.admin.voucherCount}</label>
       <input id="voucher-count" type="number" min="1" max="50" step="1" bind:value={count} />
     {:else}

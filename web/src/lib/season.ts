@@ -72,7 +72,7 @@ export function homeLight(at: number = Date.now()): HomeLight {
  * the Christmas season the Christmas pictures by day, by night and napping. Other kinds (flight,
  * sleep on the way, chick, brooding …) stay as they are. v1.2: a grumpy owl looks grumpy in the
  * dark at night. v1.4.2: an owl with the second look shows its second pictures by day and night
- * instead – in the Christmas season, too (there are no Christmas versions of them).
+ * instead; v1.5.1 in the Christmas season their Christmas versions by day, by night and napping.
  */
 export function standardKind(
   kind: OwlImageKind,
@@ -82,12 +82,15 @@ export function standardKind(
 ): OwlImageKind {
   // v1.5.0: a chick shows its chick look by day and in the dark at night (no Christmas version).
   if (kind === 'chick') return chickKind(chickLook, light.day);
-  if (kind === 'normal' && second) return light.day ? 'second' : 'secondNight';
+  if (kind === 'normal' && second) {
+    if (light.christmas) return light.day ? 'secondXmasDay' : 'secondXmasNight';
+    return light.day ? 'second' : 'secondNight';
+  }
   if (kind === 'normal') {
     if (light.christmas) return light.day ? 'xmasDay' : 'xmasNight';
     return light.day ? 'normal' : 'night';
   }
-  if (kind === 'napHome' && light.christmas) return 'xmasNap';
+  if (kind === 'napHome' && light.christmas) return second ? 'secondXmasNap' : 'xmasNap';
   if (kind === 'grumpy' && !light.day) return 'grumpyNight';
   // v1.3: a sick owl in the rescue centre at night.
   if (kind === 'sick' && !light.day) return 'sickNight';

@@ -7,6 +7,8 @@
   import { t, fill, goldText } from '../lib/i18n.svelte.ts';
   import { maxTransfer, parseGold, transferProblem } from '@posteulen/shared/game/gold.ts';
   import CoverInput from './CoverInput.svelte';
+  import ArrivalChoice from './ArrivalChoice.svelte';
+  import { account } from '../lib/auth.svelte.ts';
   import ErrorText from './ErrorText.svelte';
   import { KeyMismatchError } from '../lib/letters.ts';
   import { previewFlights, sendGold, type Owl } from '../lib/owls.ts';
@@ -24,6 +26,8 @@
   let amountText = $state('');
   let cover = $state<string | null>(null);
   let arrival = $state<number | null>(null);
+  /** v1.5.1: planned arrival (null: as early as possible, SPEC 8.4). */
+  let arriveAt = $state<number | null>(null);
   let busy = $state(false);
   let error = $state<string | null>(null);
 
@@ -64,7 +68,7 @@
     busy = true;
     error = null;
     try {
-      const result = await sendGold(recipient, amount, owl.id, cover);
+      const result = await sendGold(recipient, amount, owl.id, cover, arriveAt);
       showOwlImage(
         result.owl.species,
         'departure',
@@ -120,7 +124,9 @@
         oninput={() => (arrival = null)}
       />
       <CoverInput bind:value={cover} id="gold-cover" />
-      {#if arrival !== null}
+      {#if arrival !== null && account.profile?.scheduledDelivery === true}
+        <ArrivalChoice earliest={arrival} bind:value={arriveAt} id="gold-arrival" />
+      {:else if arrival !== null}
         <p class="notice" role="status">
           <span aria-hidden="true">🦉</span><span
             >{fill(t.letters.arrival, { name: nameOf(recipient), time: dateTime(arrival) })}</span

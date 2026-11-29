@@ -178,7 +178,7 @@
         ? t.map.purposeGift
         : t.map.purposeLetter;
 
-  function whereText(flight: MapFlight, phase: string | undefined): string {
+  function whereText(flight: MapFlight, phase: string | undefined, waiting = false): string {
     const next = flight.stops.find((stop) => stop.status === 'pending');
     const parts: string[] = [];
     // v0.8.5: resting at a recipient right now (before: only "Brief" without where).
@@ -199,7 +199,8 @@
         );
       return parts.join(', ');
     }
-    if (phase === 'sleep') parts.push(t.map.sleeping);
+    // v1.5.1: the nap before a recipient until the planned arrival (planned delivery).
+    if (phase === 'sleep') parts.push(waiting ? t.map.waiting : t.map.sleeping);
     if (next?.type === 'deliver') {
       parts.push(
         fill(t.map.nextStop, {
@@ -325,7 +326,7 @@
           {fill(t.map.flightLine, {
             owl: flight.owl.name,
             purpose: purposeText(flight),
-            where: whereText(flight, at?.phase),
+            where: whereText(flight, at?.phase, at?.waiting === true),
           })}
         </li>
       {/each}

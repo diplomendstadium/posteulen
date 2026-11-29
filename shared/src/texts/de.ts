@@ -11,6 +11,15 @@ const MAX_OWLS = SPECIES.length;
 
 export const de = {
   /** v1.4: holiday mode (SPEC 8.10, 9.12). */
+  /** v1.5.1: planned delivery (SPEC 8.4, 9.4.2). */
+  schedule: {
+    legend: 'Ankunft',
+    asap: 'So früh wie möglich (ca. {time})',
+    later: 'Später ankommen lassen',
+    at: 'Ankunft ungefähr um',
+    hint: 'Höchstens drei Tage später als möglich, also bis {time}. Die Eule fliegt sofort los und hält kurz vor dem Ziel ein Nickerchen, bis es Zeit ist.',
+    outOfRange: 'Bitte eine Zeit zwischen {from} und {to} wählen.',
+  },
   vacation: {
     title: 'Urlaubsmodus',
     intro:
@@ -229,6 +238,13 @@ export const de = {
     /** v0.8.2 */
     linksLabel: 'Links in Briefen anklickbar',
     asciiLabel: 'ASCII-Modus',
+    /** v1.5.1: hide paid feeding and the planned delivery (SPEC 8.10). */
+    hidePaidLabel: 'Kostenpflichtige Fütterungen ausblenden',
+    hidePaidHint:
+      'Eulenkeks, Leckerli und Mehlwurm erscheinen dann nur, solange sie dich nichts kosten – mit Eulenkeksen, Leckerlis oder Mehlwürmern im Beutel. Kaufen und Leihen von Eulen bleiben wie gewohnt.',
+    scheduledLabel: 'Geplante Zustellung',
+    scheduledHint:
+      'Beim Verschicken von Briefen, Gold und Geschenken an Menschen kannst du dann wählen, wann die Eule ungefähr ankommen soll – bis zu drei Tage später als möglich. Sie fliegt sofort los und hält kurz vor dem Ziel ein langes Nickerchen. Vorgewählt ist immer „So früh wie möglich“.',
     asciiHint:
       'Beim Schreiben eines Briefs an einen Menschen kannst du dann für diesen einen Brief eine schlichte Schreibmaschinenschrift wählen – praktisch für Bilder aus Buchstaben und Zeichen (ASCII-Art). Beide sehen den Brief dauerhaft in dieser Schrift. Du wählst sie bei jedem Brief neu; sonst bleibt es bei der Handschrift.',
     helpHint:
@@ -509,6 +525,11 @@ export const de = {
       '{name} hat dir {count} Leckerlis in den Brief gelegt. Sie liegen jetzt in deinem Beutel und schmecken jeder Eule – solange welche darin sind, kosten Leckerlis nichts.',
     bag_gift_treats_one:
       '{name} hat dir ein Leckerli in den Brief gelegt. Es liegt jetzt in deinem Beutel und schmeckt jeder Eule – einmal Naschen kostet dich nichts.',
+    /** v1.5.1: mealworms for chicks of a bot (in the pouch). */
+    bag_gift_mealworms:
+      '{name} hat dir {count} Mehlwürmer in den Brief gelegt. Sie liegen jetzt in deinem Beutel – solange welche darin sind, kostet der Mehlwurm für deine Küken nichts.',
+    bag_gift_mealworms_one:
+      '{name} hat dir einen Mehlwurm in den Brief gelegt. Er liegt jetzt in deinem Beutel – einmal Küken füttern kostet dich nichts.',
     /** v1.3.1: the privilege set by the admin (SPEC 9.1.7). */
     privilege_granted:
       'Der Admin hat dir einen Sonderstatus gegeben: Ab sofort hast du unbegrenzt Gold und darfst so viel Gold und so viele Eulen verschenken, wie du möchtest.',
@@ -525,6 +546,8 @@ export const de = {
     biscuitsOne: '1 Eulenkeks',
     treats: '{count} Leckerlis',
     treatsOne: '1 Leckerli',
+    mealworms: '{count} Mehlwürmer',
+    mealwormsOne: '1 Mehlwurm',
   },
   /** v0.7.2: remaining times – under an hour in minutes; v0.8.5 written out (no "Min.."). */
   duration: {
@@ -675,6 +698,8 @@ export const de = {
     flyingGift: 'Fliegt als Geschenk zu {names}.',
     sleepingTo: 'Schläft auf dem Weg zu {names}.',
     sleepingHome: 'Schläft auf dem Heimweg.',
+    /** v1.5.1: planned delivery – the nap shortly before the recipient. */
+    waitingTo: 'Hält kurz vor {names} ein Nickerchen und kommt wie geplant an.',
     /** v1.3: a sick owl is nursed in the rescue centre (SPEC 8.13). */
     stateRescue: 'Krank – wird in der Rettungsstation gepflegt (Genesung {progress} %).',
     toRescue: 'Zur Rettungsstation',
@@ -978,6 +1003,8 @@ export const de = {
     restingAt: 'rastet bei {name} bis {time}',
     homeAt: 'zurück ca. {time}',
     sleeping: 'schläft gerade',
+    /** v1.5.1: planned delivery. */
+    waiting: 'hält kurz vor dem Ziel ein Nickerchen bis zur geplanten Ankunft',
     updated: 'Stand {time} – wird alle {minutes} Minuten neu berechnet.',
     loading: 'Karte wird geladen …',
     label: 'Karte von Westeuropa',
@@ -1204,10 +1231,12 @@ export const de = {
     /** v1.3.1 */
     voucherBiscuits: 'Eulenkekse',
     voucherTreats: 'Leckerlis',
+    voucherMealworms: 'Mehlwürmer',
     voucherCount: 'Anzahl (1 bis 50)',
     voucherCountRange: 'Bitte eine Anzahl von 1 bis 50 angeben.',
     voucherBiscuitsWhat: '{count} Eulenkekse',
     voucherTreatsWhat: '{count} Leckerlis',
+    voucherMealwormsWhat: '{count} Mehlwürmer',
     voucherAmount: 'Betrag in Gold (0,1 bis 100)',
     voucherGoldRange: 'Bitte einen Betrag von 0,1 bis 100 Gold angeben.',
     voucherSpecies: 'Art der Eule',
@@ -1464,8 +1493,10 @@ export const de = {
     /** v1.3.1: owl biscuits or treats in the letter (pouch of the player). */
     giftBiscuits: 'Eulenkekse',
     giftTreats: 'Leckerlis',
+    giftMealworms: 'Mehlwürmer',
     giftCount: 'Anzahl pro Spieler (1 bis 10)',
-    giftNeedsLetter: 'Eulenkekse und Leckerlis liegen einem Brief bei – bitte einen Brief anlegen.',
+    giftNeedsLetter:
+      'Eulenkekse, Leckerlis und Mehlwürmer liegen einem Brief bei – bitte einen Brief anlegen.',
     context: 'Zusätzlicher Kontext für die KI (Hintergrund für Antworten nach diesem Event)',
     preview: 'Vorschau',
     previewTitle: 'So sieht der Brief bei den Spielern aus',
@@ -1499,6 +1530,7 @@ export const de = {
     summaryOwl: 'Eule ({species})',
     summaryBiscuits: '{count} Eulenkekse',
     summaryTreats: '{count} Leckerlis',
+    summaryMealworms: '{count} Mehlwürmer',
     select: 'Für den Export auswählen',
     exportSelected: 'Ausgewählte Events exportieren',
     pastTitle: 'Vergangene Events (Archiv)',
@@ -1588,7 +1620,7 @@ export const de = {
     privilege_until: 'Bitte ein Ende in der Zukunft wählen.',
     privilege_not_found: 'Dieser Spieler hat keinen Sonderstatus.',
     gift_needs_letter:
-      'Eulenkekse und Leckerlis liegen einem Brief bei – bitte einen Brief anlegen.',
+      'Eulenkekse, Leckerlis und Mehlwürmer liegen einem Brief bei – bitte einen Brief anlegen.',
     stale: 'Inzwischen ist hier ein anderes Konto angemeldet. Bitte lade die Seite neu.',
     account_mismatch: 'Inzwischen ist hier ein anderes Konto angemeldet. Bitte lade die Seite neu.',
     banner_invalid:
@@ -1665,6 +1697,12 @@ export const de = {
     owl_snacked_today: 'Diese Eule hat heute schon ihr Lieblingsleckerli bekommen und ist satt.',
     owl_cannot_carry:
       'Diese Eule kann das nicht tragen. Wähle eine andere Eule oder ein kurzes Pergament.',
+    /** v1.5.1: planned delivery. */
+    arrive_too_late:
+      'So lange kann die Eule nicht warten – höchstens drei Tage später als möglich. Bitte wähle eine frühere Ankunft.',
+    schedule_off:
+      'Die geplante Zustellung ist ausgeschaltet. Du kannst sie in den Einstellungen bei den Briefen einschalten.',
+    schedule_not_here: 'Eine geplante Ankunft geht nur zu Menschen und nicht mit einer Gast-Eule.',
     owl_not_home: 'Das geht nur, wenn die Eule zu Hause ist.',
     owl_name_mismatch:
       'Der Name stimmt nicht. Bitte tippe den Namen der Eule genau so ein, wie er dasteht.',

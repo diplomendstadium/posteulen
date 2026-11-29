@@ -34,7 +34,7 @@
   import WriteDialog from './WriteDialog.svelte';
   import GoldDialog from './GoldDialog.svelte';
   import { account } from '../lib/auth.svelte.ts';
-  import { careCost, privileged, spendableGold } from '../lib/purse.ts';
+  import { careCost, careOffered, spendableGold } from '../lib/purse.ts';
   import {
     feedOwl,
     lendToPostOffice,
@@ -108,11 +108,12 @@
     write: owl.ready,
     gold: canSendGold(owl) && giftAllowed,
     // v1.5.0: a chick knows only petting and its mealworm once a day (SPEC 9.3, 9.9).
+    // v1.5.1: feeding that costs gold right now is left out if the player hides it (8.10).
     water: owl.actions.care && !owl.isChick && !owl.wateredToday,
     pet: owl.actions.care,
-    feed: owl.actions.care && !owl.isChick && owl.feedable,
-    mealworm: owl.actions.care && owl.isChick && owl.feedable,
-    snack: owl.actions.care && !owl.isChick && owl.snackable,
+    feed: owl.actions.care && !owl.isChick && owl.feedable && careOffered('feed'),
+    mealworm: owl.actions.care && owl.isChick && owl.feedable && careOffered('mealworm'),
+    snack: owl.actions.care && !owl.isChick && owl.snackable && careOffered('snack'),
     lend: owl.actions.menagerie,
     rename: owl.actions.rename,
     gift: owl.actions.gift && giftAllowed,
@@ -370,16 +371,18 @@
         ? absence.sleeping
           ? t.owls.sleepingHome
           : t.owls.flyingHome
-        : absence.sleeping
-          ? fill(t.owls.sleepingTo, { names })
-          : fill(
-              absence.purpose === 'gold'
-                ? t.owls.flyingGold
-                : absence.purpose === 'gift'
-                  ? t.owls.flyingGift
-                  : t.owls.flyingLetter,
-              { names },
-            );
+        : absence.waiting
+          ? fill(t.owls.waitingTo, { names })
+          : absence.sleeping
+            ? fill(t.owls.sleepingTo, { names })
+            : fill(
+                absence.purpose === 'gold'
+                  ? t.owls.flyingGold
+                  : absence.purpose === 'gift'
+                    ? t.owls.flyingGift
+                    : t.owls.flyingLetter,
+                { names },
+              );
     const doing = resting ?? what;
     // v1.1: the next stop with its time, as on the map ("Deine Eulen unterwegs").
     const next = absence.nextStop
@@ -535,14 +538,14 @@
               >
             {/if}
             {#if show.mealworm}
-              <!-- v1.5.0: a chick gets a mealworm once a day, always for gold (SPEC 9.9). -->
+              <!-- v1.5.0: a chick gets a mealworm once a day (SPEC 9.9); v1.5.1 from the pouch. -->
               <button
                 class="button secondary"
                 type="button"
                 disabled={busy || !status.online}
                 onclick={() => void mealworm(owl)}
                 >{fill(t.owls.mealworm, {
-                  price: privileged() ? t.owls.free : goldText(GOLD.MEALWORM_PRICE),
+                  price: careCost('mealworm', GOLD.MEALWORM_PRICE),
                 })}</button
               >
             {/if}

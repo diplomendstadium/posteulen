@@ -21,7 +21,7 @@
   import { showOwlImage } from '../lib/overlay.svelte.ts';
   import { status } from '../lib/status.svelte.ts';
   import type { GuestOwl } from '../lib/owls.ts';
-  import { careCost } from '../lib/purse.ts';
+  import { careCost, careOffered } from '../lib/purse.ts';
   import { GOLD } from '@posteulen/shared/constants.ts';
   import { homeLight } from '../lib/season.ts';
 
@@ -144,7 +144,8 @@
         onclick={() => void care('pet', 'petting', fill(t.owls.petting, { name: guest.name }))}
         >{t.owls.pet}</button
       >
-      {#if guest.feedable}
+      <!-- v1.5.1: feeding that costs gold right now is left out if the player hides it. -->
+      {#if guest.feedable && careOffered('feed', guest.bot)}
         <button
           class="button secondary"
           type="button"
@@ -153,7 +154,7 @@
           >{feedText}</button
         >
       {/if}
-      {#if guest.snackable}
+      {#if guest.snackable && careOffered('snack', guest.bot)}
         <button
           class="button secondary"
           type="button"

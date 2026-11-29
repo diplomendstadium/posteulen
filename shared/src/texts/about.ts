@@ -18,7 +18,7 @@ export const ABOUT_DE = `# Über PostEulen
 
 ![desk](right)
 
-Weißt du noch, wie schön es war, einen richtigen Brief im Briefkasten zu finden? PostEulen holt dieses Gefühl zurück. Deine Nachrichten flitzen nicht in Millisekunden durchs Netz, sondern werden von einer Eule gebracht – und die hat, ganz Eule, ihren eigenen Kopf: Je nach Entfernung, Tageszeit und Kondition ist sie ein paar Stunden unterwegs. Nachts fliegt sie lieber (weniger anstrengend), über dem Meer hält sie tapfer durch, und wenn sie gar nicht mehr kann, macht sie ein Nickerchen – genau so lange, bis die Kraft bis zum nächsten Ziel reicht. Auf der Karte kannst du ihr dabei zusehen.
+Weißt du noch, wie schön es war, einen richtigen Brief im Briefkasten zu finden? PostEulen holt dieses Gefühl zurück. Deine Nachrichten flitzen nicht in Millisekunden durchs Netz, sondern werden von einer Eule gebracht – und die hat, ganz Eule, ihren eigenen Kopf: Je nach Entfernung, Tageszeit und Kondition ist sie ein paar Stunden unterwegs. Nachts fliegt sie lieber (weniger anstrengend), über dem Meer hält sie tapfer durch, und wenn sie gar nicht mehr kann, macht sie ein Nickerchen – genau so lange, bis die Kraft bis zum nächsten Ziel reicht. Auf der Karte kannst du ihr dabei zusehen. Soll ein Brief erst später ankommen, etwa pünktlich zum Geburtstag, wartet die Eule auf Wunsch kurz vor dem Ziel, bis es so weit ist.
 
 ![homecoming](left)
 
@@ -71,7 +71,7 @@ export const ABOUT_EN = `# About PostEulen
 
 ![desk](right)
 
-Remember how lovely it was to find a real letter in the letterbox? PostEulen brings that feeling back. Your messages do not dash through the net in milliseconds; they are brought by an owl – and the owl, being an owl, has a mind of its own: depending on distance, time of day and fitness, it is on its way for a few hours. It prefers flying at night (less tiring), it bravely keeps going over the sea, and when it really cannot go on, it takes a nap – just long enough to have the strength for its next destination. You can watch it on the map.
+Remember how lovely it was to find a real letter in the letterbox? PostEulen brings that feeling back. Your messages do not dash through the net in milliseconds; they are brought by an owl – and the owl, being an owl, has a mind of its own: depending on distance, time of day and fitness, it is on its way for a few hours. It prefers flying at night (less tiring), it bravely keeps going over the sea, and when it really cannot go on, it takes a nap – just long enough to have the strength for its next destination. You can watch it on the map. Should a letter arrive later, say right on time for a birthday, the owl will wait shortly before its destination if you like, until the moment has come.
 
 ![homecoming](left)
 

@@ -39,7 +39,7 @@
       },
     ) as EventLetter,
   );
-  let giftKind = $state<'none' | 'gold' | 'owl' | 'biscuits' | 'treats'>(
+  let giftKind = $state<'none' | 'gold' | 'owl' | 'biscuits' | 'treats' | 'mealworms'>(
     !start?.gift
       ? 'none'
       : 'gold' in start.gift
@@ -48,15 +48,20 @@
           ? 'owl'
           : 'biscuits' in start.gift
             ? 'biscuits'
-            : 'treats',
+            : 'treats' in start.gift
+              ? 'treats'
+              : 'mealworms',
   );
-  // v1.3.1: owl biscuits or treats for the pouch of every player (1–10, with a letter).
+  // v1.3.1: owl biscuits or treats (v1.5.1 mealworms) for the pouch of every player (1–10,
+  // with a letter).
   let giftCount = $state(
     start?.gift && 'biscuits' in start.gift
       ? start.gift.biscuits
       : start?.gift && 'treats' in start.gift
         ? start.gift.treats
-        : 5,
+        : start?.gift && 'mealworms' in start.gift
+          ? start.gift.mealworms
+          : 5,
   );
   let giftGold = $state(start?.gift && 'gold' in start.gift ? start.gift.gold / 10 : 1);
   let giftSpecies = $state(
@@ -85,7 +90,9 @@
           ? fill(t.centre.summaryBiscuits, { count: giftCount })
           : giftKind === 'treats'
             ? fill(t.centre.summaryTreats, { count: giftCount })
-            : null,
+            : giftKind === 'mealworms'
+              ? fill(t.centre.summaryMealworms, { count: giftCount })
+              : null,
   );
 
   function body() {
@@ -105,7 +112,9 @@
               ? { biscuits: Math.round(Number(giftCount)) }
               : giftKind === 'treats'
                 ? { treats: Math.round(Number(giftCount)) }
-                : null,
+                : giftKind === 'mealworms'
+                  ? { mealworms: Math.round(Number(giftCount)) }
+                  : null,
       context,
     };
   }
@@ -282,6 +291,10 @@
     <label class="choice"
       ><input type="radio" value="treats" bind:group={giftKind} /> {t.centre.giftTreats}</label
     >
+    <label class="choice"
+      ><input type="radio" value="mealworms" bind:group={giftKind} />
+      {t.centre.giftMealworms}</label
+    >
     {#if giftKind === 'gold'}
       <label for="gift-gold">{t.centre.giftAmount}</label>
       <input id="gift-gold" type="number" min="0.1" max="100" step="0.1" bind:value={giftGold} />
@@ -291,7 +304,7 @@
         {#each species as item (item.id)}<option value={item.id}>{speciesName(item.id)}</option
           >{/each}
       </select>
-    {:else if giftKind === 'biscuits' || giftKind === 'treats'}
+    {:else if giftKind === 'biscuits' || giftKind === 'treats' || giftKind === 'mealworms'}
       <label for="gift-count">{t.centre.giftCount}</label>
       <input
         id="gift-count"

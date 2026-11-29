@@ -48,6 +48,18 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '1.5.1',
+    title: 'Pünktlich wie ein Eulenwecker: Version 1.5.1',
+    paragraphs: [
+      'Im Eulenturm wurden die Kalender abgestaubt und die Futterbeutel neu sortiert:',
+      '• Geplante Zustellung: Schaltest du sie in den Einstellungen bei den Briefen ein, kannst du bei Briefen, Gold und Geschenken an Menschen wählen, wann die Eule ungefähr ankommen soll – bis zu drei Tage später als möglich. Sie fliegt sofort los und hält kurz vor dem Ziel ein langes Nickerchen, damit sie pünktlich ist. Ideal für Geburtstagsgrüße.',
+      '• Wer nicht aus Versehen Gold für Futter ausgeben möchte, kann in den Einstellungen kostenpflichtige Fütterungen ausblenden. Was im Beutel liegt, bleibt natürlich anbietbar.',
+      '• Manchmal legen Bots jetzt auch Mehlwürmer in ihre Briefe. Sie landen in deinem Beutel, und solange welche darin sind, bekommen deine Küken ihren Mehlwurm umsonst.',
+      '• Und auch die Eulen mit dem zweiten Aussehen schmücken sich jetzt zur Weihnachtszeit – am Tag, in der Nacht und beim Nickerchen.',
+      'Frohes Schreiben!',
+    ],
+  },
+  {
     version: '1.5.0',
     title: 'Mehlwürmer und Mondschein im Nest: Version 1.5.0',
     paragraphs: [
@@ -537,6 +549,18 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '1.5.1',
+    title: 'As punctual as an owl alarm clock: version 1.5.1',
+    paragraphs: [
+      'The calendars in the owl tower have been dusted and the food pouches sorted anew:',
+      '• Planned delivery: switch it on in the settings under letters, and for letters, gold and gifts to people you can choose roughly when the owl should arrive – up to three days later than possible. It sets off at once and takes a long nap shortly before it gets there, so it is on time. Ideal for birthday wishes.',
+      '• If you do not want to spend gold on food by accident, you can hide paid feeding in the settings. Whatever is in your pouch can of course still be given.',
+      '• Bots now sometimes put mealworms into their letters as well. They go into your pouch, and while there are some in it, your chicks get their mealworm for free.',
+      '• And the owls with the second look now dress up for the Christmas season, too – by day, at night and while napping.',
+      'Happy writing!',
+    ],
+  },
   {
     version: '1.5.0',
     title: 'Mealworms and moonlight in the nest: version 1.5.0',

@@ -71,12 +71,15 @@ export function prepare(
   owlId: string,
   /** v0.7: rest at each recipient (hours). */
   rest = 0,
+  /** v1.5.1: planned arrival at the first recipient (null: as early as possible). */
+  arriveAt: number | null = null,
 ): Promise<Prepared> {
   return api<Prepared>('POST', '/api/letters/prepare', {
     recipients,
     parchment,
     owlId,
     ...(rest > 0 ? { rest } : {}),
+    ...(arriveAt !== null ? { arriveAt } : {}),
   });
 }
 

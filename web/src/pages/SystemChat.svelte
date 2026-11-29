@@ -96,9 +96,10 @@
             : 'loan_back';
       return fill(texts[key] ?? message.type, params);
     }
-    // v1.3.1: owl biscuits or treats of a bot; the special status (with or without an end).
+    // v1.3.1: owl biscuits or treats (v1.5.1 mealworms) of a bot; the special status.
     if (message.type === 'bag_gift') {
-      const kind = params['kind'] === 'treats' ? 'treats' : 'biscuits';
+      const kind =
+        params['kind'] === 'treats' || params['kind'] === 'mealworms' ? params['kind'] : 'biscuits';
       const one = Number(params['count']) === 1;
       return fill(texts[`bag_gift_${kind}${one ? '_one' : ''}`] ?? message.type, params);
     }

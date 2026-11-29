@@ -23,29 +23,17 @@
   let links = $state(account.profile?.linksClickable ?? true);
   /** v1.3: ASCII mode – the editor offers a monospaced font per letter; a switch as well. */
   let ascii = $state(account.profile?.asciiMode ?? false);
+  /** v1.5.1: hide feeding that costs gold right now; the planned delivery. Switches, too. */
+  let hidePaid = $state(account.profile?.hidePaidCare ?? false);
+  let scheduled = $state(account.profile?.scheduledDelivery ?? false);
   let busy = $state(false);
   let error = $state<string | null>(null);
   let saved = $state(false);
 
-  async function toggleAscii(): Promise<void> {
-    if (busy || !status.online) return;
-    busy = true;
-    error = null;
-    try {
-      await changeLetterSettings({
-        retentionDays: account.profile?.letterRetentionDays ?? LETTER.RETENTION_MAX_DAYS,
-        print: account.profile?.lettersPrint ?? false,
-        ascii,
-      });
-    } catch (caught) {
-      ascii = !ascii;
-      error = errorMessage(caught);
-    } finally {
-      busy = false;
-    }
-  }
+  type Switch = 'links' | 'ascii' | 'hidePaid' | 'scheduled';
 
-  async function toggleLinks(): Promise<void> {
+  /** A switch takes effect at once; on an error it flips back. */
+  async function toggle(name: Switch, value: boolean, undo: () => void): Promise<void> {
     if (busy || !status.online) return;
     busy = true;
     error = null;
@@ -53,10 +41,10 @@
       await changeLetterSettings({
         retentionDays: account.profile?.letterRetentionDays ?? LETTER.RETENTION_MAX_DAYS,
         print: account.profile?.lettersPrint ?? false,
-        links,
+        [name]: value,
       });
     } catch (caught) {
-      links = !links;
+      undo();
       error = errorMessage(caught);
     } finally {
       busy = false;
@@ -117,7 +105,7 @@
         class="switch"
         bind:checked={links}
         disabled={busy || !status.online}
-        onchange={() => void toggleLinks()}
+        onchange={() => void toggle('links', links, () => (links = !links))}
       />
       {t.settings.linksLabel}</label
     >
@@ -129,12 +117,38 @@
         class="switch"
         bind:checked={ascii}
         disabled={busy || !status.online}
-        onchange={() => void toggleAscii()}
+        onchange={() => void toggle('ascii', ascii, () => (ascii = !ascii))}
         data-testid="ascii-mode"
       />
       {t.settings.asciiLabel}</label
     >
     <p class="hint">{t.settings.asciiHint}</p>
+    <label class="option switch-row"
+      ><input
+        type="checkbox"
+        role="switch"
+        class="switch"
+        bind:checked={hidePaid}
+        disabled={busy || !status.online}
+        onchange={() => void toggle('hidePaid', hidePaid, () => (hidePaid = !hidePaid))}
+        data-testid="hide-paid"
+      />
+      {t.settings.hidePaidLabel}</label
+    >
+    <p class="hint">{t.settings.hidePaidHint}</p>
+    <label class="option switch-row"
+      ><input
+        type="checkbox"
+        role="switch"
+        class="switch"
+        bind:checked={scheduled}
+        disabled={busy || !status.online}
+        onchange={() => void toggle('scheduled', scheduled, () => (scheduled = !scheduled))}
+        data-testid="scheduled-delivery"
+      />
+      {t.settings.scheduledLabel}</label
+    >
+    <p class="hint">{t.settings.scheduledHint}</p>
     <ErrorText message={error} />
     {#if saved}<p class="notice" role="status">
         <span aria-hidden="true">✔</span><span>{t.settings.lettersSaved}</span>

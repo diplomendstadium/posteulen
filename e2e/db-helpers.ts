@@ -240,3 +240,34 @@ export function setOwnedSince(account: string, owlName: string, day: string): vo
     ).run(day, owlName, account);
   });
 }
+
+/** v1.5.1: fills the pouch of an account (owl biscuits, treats, mealworms, SPEC 9.1.6). */
+export function setBag(
+  name: string,
+  bag: { biscuits?: number; treats?: number; mealworms?: number },
+): void {
+  withDb((db) => {
+    const result = db
+      .prepare(
+        'UPDATE users SET bag_biscuits = ?, bag_treats = ?, bag_mealworms = ? WHERE name_display = ?',
+      )
+      .run(bag.biscuits ?? 0, bag.treats ?? 0, bag.mealworms ?? 0, name);
+    if (result.changes !== 1) throw new Error(`no account ${name}`);
+  });
+}
+
+/** v1.5.1: the planned arrival and wait distance of the active flights of an account. */
+export function plannedArrivals(name: string): { arriveAt?: number; waitKm?: number }[] {
+  return withDb((db) => {
+    const rows = db
+      .prepare(
+        "SELECT route FROM flights f JOIN users u ON u.id = f.holder_id WHERE u.name_display = ? AND f.state = 'active'",
+      )
+      .all(name) as { route: string }[];
+    return rows.flatMap((row) =>
+      (JSON.parse(row.route) as { type: string; arriveAt?: number; waitKm?: number }[]).filter(
+        (stop) => stop.type === 'deliver',
+      ),
+    );
+  });
+}

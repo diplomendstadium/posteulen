@@ -42,7 +42,10 @@ test.describe('Version 1.4.2', () => {
       'src',
       /Bartkauz-(normal|night|xmasDay|xmasNight)-/,
     );
-    await expect(second.locator('.picture img')).toHaveAttribute('src', /Bartkauz-second(Night)?-/);
+    await expect(second.locator('.picture img')).toHaveAttribute(
+      'src',
+      /Bartkauz-second(Night|XmasDay|XmasNight)?-/,
+    );
     await expect(second.locator('.picture img')).toHaveAttribute('alt', 'Helfer 2, Bartkauz');
   });
 

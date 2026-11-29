@@ -42,6 +42,9 @@
         {#if event.gift && 'treats' in event.gift}<p>
             {fill(t.centre.summaryTreats, { count: event.gift.treats })}
           </p>{/if}
+        {#if event.gift && 'mealworms' in event.gift}<p>
+            {fill(t.centre.summaryMealworms, { count: event.gift.mealworms })}
+          </p>{/if}
         {#if event.letter}
           <details>
             <summary>{t.centre.summaryLetter}</summary>

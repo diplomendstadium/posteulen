@@ -36,9 +36,14 @@ export interface EventLetter {
   media: string[];
 }
 
-/** v1.3.1: also owl biscuits or treats (1–10) put into the letter. */
+/** v1.3.1: also owl biscuits or treats (1–10) put into the letter; v1.5.1 mealworms. */
 export type EventGift =
-  { gold: number } | { species: string } | { biscuits: number } | { treats: number } | null;
+  | { gold: number }
+  | { species: string }
+  | { biscuits: number }
+  | { treats: number }
+  | { mealworms: number }
+  | null;
 
 export interface EventView {
   readonly id: string;

@@ -9,7 +9,7 @@
   import { t, fill, speciesName, i18n } from '../lib/i18n.svelte.ts';
   import { RESCUE_ACTIONS } from '@posteulen/shared/game/rescue.ts';
   import BagNotice from '../components/BagNotice.svelte';
-  import { careCost } from '../lib/purse.ts';
+  import { careCost, careOffered } from '../lib/purse.ts';
   import { owlDisplayName } from '@posteulen/shared/game/badges.ts';
   import { speciesSnack } from '@posteulen/shared/texts/species.ts';
   import PlaceImage from '../components/PlaceImage.svelte';
@@ -63,6 +63,10 @@
 
   /** v1.3.1: the free ones first – water, stroking, medicine – then biscuit and snack. */
   const ACTIONS = RESCUE_ACTIONS;
+
+  /** v1.5.1: biscuit and snack only while free, if the player hides paid feeding (8.10). */
+  const offered = (action: (typeof ACTIONS)[number]): boolean =>
+    action === 'feed' || action === 'snack' ? careOffered(action, prices[action] === 0) : true;
 
   /** The picture shown after each interaction (SPEC 9.2.6, 8.13). */
   const PICTURE = {
@@ -218,8 +222,9 @@
     {:else}
       <div class="actions owl-actions">
         {#each ACTIONS as action (action)}
-          <!-- v1.4: help already counted today is left out (stroking always stays, SPEC 8.13). -->
-          {#if action === 'pet' || !owl.today[action]}
+          <!-- v1.4: help already counted today is left out (stroking always stays, SPEC 8.13);
+               v1.5.1 feeding that costs gold right now, if the player hides it (8.10). -->
+          {#if (action === 'pet' || !owl.today[action]) && offered(action)}
             <button
               class="button secondary"
               type="button"

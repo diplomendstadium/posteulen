@@ -12,6 +12,7 @@
   import { maxChars, sanitizeLetterText, type Parchment } from '@posteulen/shared/text-rules.ts';
   import ErrorText from './ErrorText.svelte';
   import OwlChoice from './OwlChoice.svelte';
+  import ArrivalChoice from './ArrivalChoice.svelte';
   import { cargoCovers } from '@posteulen/shared/game/owls.ts';
   import type { Cargo } from '@posteulen/shared/species.ts';
   import { KeyMismatchError, prepare, sendPrepared, sendToBot } from '../lib/letters.ts';
@@ -85,6 +86,10 @@
   let preparedAt = 0;
   // svelte-ignore state_referenced_locally
   let owlId = $state<string | null>(presetOwl);
+  /** v1.5.1: planned arrival at the first recipient (null: as early as possible). */
+  let arriveAt = $state<number | null>(null);
+  /** Counts sent letters – the arrival choice starts afresh for every letter. */
+  let sentCount = $state(0);
   let busy = $state(false);
   let loading = $state(false);
   let error = $state<string | null>(null);
@@ -94,6 +99,8 @@
   const guestChosen = $derived(chosen?.guest === true);
   /** A rest only for letters to people (not bots, not with a visiting owl). */
   const restShown = $derived(!bot && !replying && !guestChosen);
+  /** v1.5.1: the planned delivery likewise (SPEC 8.4). */
+  const earliest = $derived(chosen?.arrivals[0]?.at ?? null);
   /** The rest that counts for an owl – the preview and the sending use the same (8.4). */
   function restFor(choice: Choice | null): number {
     if (bot || replying || choice?.guest) return 0;
@@ -275,7 +282,7 @@
       const result = bot
         ? await sendToBot(peerId, owlId, parchment, text)
         : await sendPrepared(
-            await prepare(recipients, parchment, owlId, rest),
+            await prepare(recipients, parchment, owlId, rest, restShown ? arriveAt : null),
             parchment,
             text,
             asciiMode && mono ? 'mono' : 'hand',
@@ -289,6 +296,8 @@
       text = '';
       mono = false;
       recipients = [peerId];
+      arriveAt = null;
+      sentCount += 1;
       sentNotice = true;
       onsent();
       // The owl has flown: a fresh choice for the next letter (a bot takes one letter a day,
@@ -437,6 +446,11 @@
         : ''}
       {t.letters.restHint}
     </p>
+  {/if}
+  {#if restShown}
+    {#key sentCount}
+      <ArrivalChoice {earliest} bind:value={arriveAt} id="letter-arrival" />
+    {/key}
   {/if}
   {#if live.storageFull}<p class="notice" role="status" data-testid="storage-notice">
       <span aria-hidden="true">🏰</span><span>{t.banner.storageFull}</span>
