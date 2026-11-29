@@ -56,9 +56,14 @@ run_dir=$(mktemp -d "$CACHE/run.XXXXXX")
 # beides bis zum nächsten Lauf stehen).
 # shellcheck disable=SC2317 # wird über trap aufgerufen
 finish() {
+  local code=$?
   [[ ${KEEP_VM:-0} == 1 ]] && return
   if [[ -f $run_dir/qemu.pid ]]; then kill "$(cat "$run_dir/qemu.pid")" 2>/dev/null || true; fi
   cat "$run_dir"/scenario.log "$run_dir"/tor-only.log >"$CACHE/last-run.log" 2>/dev/null || true
+  # Bei einem Fehlschlag auch das Ende der VM-Konsole aufheben (der Laufordner wird gelöscht).
+  if [[ $code -ne 0 && -f $run_dir/console.log ]]; then
+    { echo '--- Ende der VM-Konsole ---'; tail -n 200 "$run_dir/console.log"; } >>"$CACHE/last-run.log"
+  fi
   rm -rf -- "$run_dir"
 }
 trap finish EXIT
@@ -132,7 +137,7 @@ UD
     -device virtio-net-pci,netdev=n0 -display none -serial "file:$run_dir/console.log" \
     -daemonize -pidfile "$run_dir/qemu.pid"
   for _ in $(seq 1 60); do ssh_vm true 2>/dev/null && break; sleep 3; done
-  ssh_vm true || fail "VM per SSH nicht erreichbar (Konsole: $run_dir/console.log)."
+  ssh_vm true || fail "VM per SSH nicht erreichbar (Ende der Konsole in $CACHE/last-run.log)."
   echo "VM läuft."
 }
 
