@@ -140,6 +140,8 @@ export interface TransportToken {
   readonly gold: number;
   /** v0.7: rest at each recipient (hours, letters between people only). */
   readonly restHours?: number;
+  /** v1.5.1: planned arrival at the first recipient (planned delivery, SPEC 9.4.2). */
+  readonly arriveAt?: number;
 }
 
 /** Uniform in [0, 1) with 53 random bits from the CSPRNG. */

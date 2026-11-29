@@ -167,8 +167,12 @@ export function eventColumns(
   }
   if (input.gift && 'species' in input.gift && !botSpeciesAllowed(input.gift.species))
     throw new HttpError(400, 'bad_request');
-  // v1.3.1: owl biscuits and treats are put into a letter (SPEC 10.8).
-  if (input.gift && ('biscuits' in input.gift || 'treats' in input.gift) && !input.letter)
+  // v1.3.1: owl biscuits and treats (v1.5.1 also mealworms) are put into a letter (SPEC 10.8).
+  if (
+    input.gift &&
+    ('biscuits' in input.gift || 'treats' in input.gift || 'mealworms' in input.gift) &&
+    !input.letter
+  )
     throw new HttpError(400, 'gift_needs_letter');
   return {
     move_lat: input.move ? Math.round(input.move.lat * 100) : null,
@@ -185,6 +189,7 @@ export function eventColumns(
     gift_species: input.gift && 'species' in input.gift ? input.gift.species : null,
     gift_biscuits: input.gift && 'biscuits' in input.gift ? input.gift.biscuits : null,
     gift_treats: input.gift && 'treats' in input.gift ? input.gift.treats : null,
+    gift_mealworms: input.gift && 'mealworms' in input.gift ? input.gift.mealworms : null,
     media: JSON.stringify(input.letter?.media ?? []),
   };
 }
@@ -202,9 +207,9 @@ export function insertEvent(
   ctx.db.run(
     `INSERT INTO central_bot_events (id, bot_id, due_at, state, move_lat, move_lon, has_letter, parchment,
                                      text_first_de, text_first_en, text_follow_de, text_follow_en, context,
-                                     owl_mode, gift_gold, gift_species, gift_biscuits, gift_treats, media,
+                                     owl_mode, gift_gold, gift_species, gift_biscuits, gift_treats, gift_mealworms, media,
                                      created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     botId,
     input.dueAt,
@@ -223,6 +228,7 @@ export function insertEvent(
     columns.gift_species,
     columns.gift_biscuits,
     columns.gift_treats,
+    columns.gift_mealworms,
     columns.media,
     now,
     now,
@@ -258,7 +264,8 @@ export function updateEvent(
   ctx.db.run(
     `UPDATE central_bot_events SET due_at = ?, move_lat = ?, move_lon = ?, has_letter = ?, parchment = ?,
             text_first_de = ?, text_first_en = ?, text_follow_de = ?, text_follow_en = ?, context = ?,
-            owl_mode = ?, gift_gold = ?, gift_species = ?, gift_biscuits = ?, gift_treats = ?, media = ?,
+            owl_mode = ?, gift_gold = ?, gift_species = ?, gift_biscuits = ?, gift_treats = ?,
+            gift_mealworms = ?, media = ?,
             updated_at = ?
       WHERE id = ? AND state = 'planned'`,
     input.dueAt,
@@ -276,6 +283,7 @@ export function updateEvent(
     columns.gift_species,
     columns.gift_biscuits,
     columns.gift_treats,
+    columns.gift_mealworms,
     columns.media,
     now,
     eventId,
@@ -297,14 +305,24 @@ export function deleteEvent(ctx: Context, bot: CentralBotRow, eventId: string, n
   pruneMedia(ctx, now, bot.id);
 }
 
-/** The gift of an event: gold, an owl, owl biscuits or treats (v1.3.1), or none. */
+/** The gift of an event: gold, an owl, owl biscuits or treats (v1.3.1), mealworms (v1.5.1). */
 export function eventGift(
-  event: Pick<EventRow, 'gift_gold' | 'gift_species' | 'gift_biscuits' | 'gift_treats'>,
-): { gold: number } | { species: string } | { biscuits: number } | { treats: number } | null {
+  event: Pick<
+    EventRow,
+    'gift_gold' | 'gift_species' | 'gift_biscuits' | 'gift_treats' | 'gift_mealworms'
+  >,
+):
+  | { gold: number }
+  | { species: string }
+  | { biscuits: number }
+  | { treats: number }
+  | { mealworms: number }
+  | null {
   if (event.gift_gold !== null) return { gold: event.gift_gold };
   if (event.gift_species !== null) return { species: event.gift_species };
   if (event.gift_biscuits !== null) return { biscuits: event.gift_biscuits };
   if (event.gift_treats !== null) return { treats: event.gift_treats };
+  if (event.gift_mealworms !== null) return { mealworms: event.gift_mealworms };
   return null;
 }
 

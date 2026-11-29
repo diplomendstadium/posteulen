@@ -51,6 +51,8 @@ export interface EventRow {
   /** v1.3.1: owl biscuits or treats for the pouch (1–10). */
   readonly gift_biscuits: number | null;
   readonly gift_treats: number | null;
+  /** v1.5.1: mealworms for the pouch (1–10). */
+  readonly gift_mealworms: number | null;
   readonly media: string;
   readonly started_at: number | null;
   readonly archived_at: number | null;

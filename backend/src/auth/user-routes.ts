@@ -725,10 +725,14 @@ export function profileOf(ctx: Context, userId: string) {
     ascii_mode: number;
     bag_biscuits: number;
     bag_treats: number;
+    bag_mealworms: number;
+    hide_paid_care: number;
+    scheduled_delivery: number;
   }>(
     `SELECT name_display, gold, home_lat, home_lon, created_on, home_moves_month, home_moves_count,
             name_changed_year, letter_retention_days, letters_print, language, feedback_sent_on,
-            links_clickable, ascii_mode, bag_biscuits, bag_treats
+            links_clickable, ascii_mode, bag_biscuits, bag_treats, bag_mealworms, hide_paid_care,
+            scheduled_delivery
        FROM users WHERE id = ?`,
     userId,
   );
@@ -755,7 +759,10 @@ export function profileOf(ctx: Context, userId: string) {
     asciiMode: row.ascii_mode === 1,
     canGift: giftBlockOf(ctx, userId, ctx.now()) === null,
     // v1.3.1: the pouch (SPEC 9.1.6) and the privilege set by the admin (SPEC 9.1.7).
-    bag: { biscuits: row.bag_biscuits, treats: row.bag_treats },
+    bag: { biscuits: row.bag_biscuits, treats: row.bag_treats, mealworms: row.bag_mealworms },
+    // v1.5.1: hide paid feeding, planned delivery (SPEC 8.4, 8.10).
+    hidePaidCare: row.hide_paid_care === 1,
+    scheduledDelivery: row.scheduled_delivery === 1,
     privileged: privilegeOf(ctx.db, userId, ctx.now()),
     // v1.4: a planned or running holiday – the banner at the top (SPEC 8.10, 9.12).
     vacation: vacationView(ctx, userId, ctx.now()).current,

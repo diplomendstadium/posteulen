@@ -58,6 +58,8 @@ export interface FlightState {
   readonly restUntil?: number;
   /** Chick: flight time already flown in the current one-hour block. */
   readonly chickFlownMs?: number;
+  /** v1.5.1: the owl is waiting before a recipient for its planned arrival (planned delivery). */
+  readonly waiting?: boolean;
 }
 
 export type Segment =
@@ -77,6 +79,11 @@ export type Segment =
       readonly at: Point;
       readonly e0: number;
       readonly e1: number;
+      /**
+       * v1.5.1: a long nap before a recipient until the planned arrival (planned delivery,
+       * SPEC 9.4.2) – the owl recovers as in a sleep and then just waits.
+       */
+      readonly wait?: true;
     }
   | {
       /** v0.7: the owl rests at a recipient (recovers as at home) before flying on. */
@@ -103,6 +110,18 @@ export interface PlannedStop {
   readonly point: Point;
   /** v0.7: the owl rests this long at this stop (ms, before the time scale). */
   readonly restMs?: number;
+  /**
+   * v1.5.1: planned delivery (SPEC 9.4.2) – the owl should arrive here at this time (ms). If it
+   * could be here earlier, it waits napping `waitKm` before the stop (on land) until it is time
+   * for the last stretch.
+   */
+  readonly arriveAt?: number;
+  readonly waitKm?: number;
+}
+
+/** Inside the simulation: a point on the way (no delivery) where the owl naps `holdMs`. */
+interface RunStop extends PlannedStop {
+  readonly holdMs?: number;
 }
 
 export interface Arrival {
@@ -132,6 +151,9 @@ export function flownKm(segments: readonly Segment[]): number {
 const LEGACY_SLEEP_HOURS = 10;
 /** Precision of the sleep duration (v0.5): the owl sleeps at most this much longer than needed. */
 const SLEEP_PRECISION_MS = 5 * TIME.MINUTE;
+
+/** v1.5.1: the planned arrival is met to within this (the sleeps are 5 minutes precise). */
+const SCHEDULE_TOLERANCE_MS = TIME.MINUTE;
 
 /** Closer than 1 m counts as arrived (avoids a sleep pause metres before the goal). */
 const EPS_KM = 1e-3;
@@ -175,9 +197,82 @@ export function simulate(
 ): Simulation {
   // v0.7: in and out in the owl's own energy; inside, the motivated units of this profile.
   const unit = profile.ownUnits ? (profile.motivation ?? 1) : 1;
-  const result = run(profile, { ...start, energy: start.energy * unit }, stops, env, false);
+  const inner = { ...start, energy: start.energy * unit };
+  const result = stops.some((stop) => stop.arriveAt !== undefined)
+    ? scheduled(profile, inner, stops, env)
+    : run(profile, inner, stops, env, false);
   if (!result) throw new Error('simulation stopped');
   return unit === 1 ? result : scaleEnergies(result, 1 / unit);
+}
+
+/**
+ * v1.5.1: where the owl waits for its planned arrival – `waitKm` before the stop on the way
+ * there (at most half the way), on land: over water it moves closer to the stop until it is
+ * over land. An owl that is already waiting near the stop stays where it is.
+ */
+export function waitPoint(
+  from: Point,
+  to: Point,
+  waitKm: number,
+  env: Pick<FlightEnvironment, 'isLand'>,
+  waiting = false,
+): Point {
+  const total = distanceKm(from, to);
+  if (waiting && total <= waitKm + 1) return from;
+  if (total < EPS_KM) return to;
+  for (let km = Math.min(waitKm, total / 2); km > 0.25; km -= 0.5) {
+    const point = roundPoint(interpolate(to, from, km / total));
+    if (env.isLand(point.lat, point.lon)) return point;
+  }
+  return to;
+}
+
+/**
+ * v1.5.1: a simulation with planned arrivals (SPEC 9.4.2). For each stop with `arriveAt` the
+ * owl flies as usual; if it would be there earlier, it naps at its wait point (`waitPoint`) as
+ * long as needed. The nap is found by trying: arriving too early makes it longer. Longer naps
+ * never make the owl arrive earlier (the nap recovers like a sleep on the way), so this ends.
+ */
+function scheduled(
+  profile: FlightProfile,
+  start: FlightState,
+  stops: readonly PlannedStop[],
+  env: FlightEnvironment,
+): Simulation | null {
+  let plan: RunStop[] = [...stops];
+  const minDelay = (FLIGHT.SCHEDULE_MIN_DELAY_MINUTES * TIME.MINUTE) / (profile.timeScale ?? 1);
+  for (const stop of stops) {
+    if (stop.arriveAt === undefined) continue;
+    const direct = run(profile, start, plan, env, false);
+    const first = direct?.arrivals.find((arrival) => arrival.index === stop.index);
+    if (!direct || !first || first.at >= stop.arriveAt - minDelay) continue;
+    const at = plan.indexOf(stop);
+    let previous: RunStop | undefined;
+    for (const candidate of plan.slice(0, at))
+      if (candidate.holdMs === undefined) previous = candidate;
+    const from = previous ? previous.point : start.position;
+    const point = waitPoint(
+      from,
+      stop.point,
+      stop.waitKm ?? FLIGHT.SCHEDULE_WAIT_MIN_KM,
+      env,
+      !previous && start.waiting === true,
+    );
+    let holdMs = stop.arriveAt - first.at;
+    let best = plan;
+    for (let attempt = 0; attempt < 8 && holdMs > 0; attempt++) {
+      const candidate = [...plan.slice(0, at), { index: -1, point, holdMs }, ...plan.slice(at)];
+      const result = run(profile, start, candidate, env, false);
+      const arrival = result?.arrivals.find((entry) => entry.index === stop.index);
+      if (!arrival) break;
+      best = candidate;
+      const missing = stop.arriveAt - arrival.at;
+      if (Math.abs(missing) <= SCHEDULE_TOLERANCE_MS) break;
+      holdMs = Math.max(0, holdMs + missing);
+    }
+    plan = best;
+  }
+  return run(profile, start, plan, env, false);
 }
 
 function scaleEnergies(result: Simulation, factor: number): Simulation {
@@ -197,7 +292,7 @@ function scaleEnergies(result: Simulation, factor: number): Simulation {
 function run(
   profile: FlightProfile,
   start: FlightState,
-  stops: readonly PlannedStop[],
+  stops: readonly RunStop[],
   env: FlightEnvironment,
   probe: boolean,
 ): Simulation | null {
@@ -237,7 +332,7 @@ function run(
   };
 
   /** Shortest sleep at `here` after which the owl reaches `stop` without another sleep. */
-  const sleepNeeded = (here: Point, stop: PlannedStop): number => {
+  const sleepNeeded = (here: Point, stop: RunStop): number => {
     const fullMs = Math.max(0, (profile.maxEnergy - energy) / regenPerMs);
     const reaches = (ms: number): boolean =>
       run(
@@ -283,6 +378,31 @@ function run(
       t = end;
       energy = after;
     }
+  };
+
+  /**
+   * v1.5.1: the nap before a recipient until the planned arrival – recovers as a sleep on the
+   * way up to the maximum (a chick keeps its energy); once full, a second segment keeps it.
+   */
+  const hold = (until: number, at: Point): void => {
+    const regen = adult ? regenPerMs : 0;
+    const fullAt = regen > 0 ? t + Math.max(0, profile.maxEnergy - energy) / regen : until;
+    const parts = fullAt < until ? [fullAt, until] : [until];
+    for (const end of parts) {
+      const after = Math.min(profile.maxEnergy, energy + regen * (end - t));
+      segments.push({
+        kind: 'sleep',
+        t0: Math.round(t),
+        t1: Math.round(end),
+        at: roundPoint(at),
+        e0: roundEnergy(energy),
+        e1: roundEnergy(after),
+        wait: true,
+      });
+      t = end;
+      energy = after;
+    }
+    chickFlown = 0;
   };
 
   if (start.pausedUntil !== undefined && start.pausedUntil > t) {
@@ -377,6 +497,11 @@ function run(
     km = total;
     close();
     position = to;
+    // v1.5.1: a wait point (no delivery): nap until it is time for the last stretch.
+    if (stop.holdMs !== undefined) {
+      if (!probe && stop.holdMs > 0) hold(t + stop.holdMs, to);
+      continue;
+    }
     arrivals.push({ index: stop.index, at: Math.round(t), energy: roundEnergy(energy) });
     segments.push({
       kind: 'stop',
@@ -419,6 +544,8 @@ export interface PositionInfo {
   readonly energy: number;
   /** v0.7: 'rest' – resting at a recipient. */
   readonly phase: 'before' | 'fly' | 'sleep' | 'rest' | 'stop' | 'done';
+  /** v1.5.1: the sleep is the nap before a recipient until the planned arrival. */
+  readonly waiting?: boolean;
 }
 
 /**
@@ -459,6 +586,7 @@ export function positionAt(segments: readonly Segment[], at: number): PositionIn
       position: segment.at,
       energy: segment.e0 + (segment.e1 - segment.e0) * fraction,
       phase: segment.kind,
+      ...(segment.kind === 'sleep' && segment.wait ? { waiting: true } : {}),
     };
   }
   return { position: segment.at, energy: segment.e0, phase: 'stop' };
@@ -473,7 +601,15 @@ export function stateAt(segments: readonly Segment[], at: number): FlightState |
   let pausedUntil: number | undefined;
   // A chick's rest continues (its energy does not change). An adult's sleep is cut: from its
   // energy so far the re-plan decides anew how long it still has to sleep (v0.5).
-  if (segment && segment.kind === 'sleep' && at < segment.t1 && segment.e1 === segment.e0)
+  // v1.5.1: the nap before a recipient is planned anew from the planned arrival (`waiting`).
+  const waiting = segment?.kind === 'sleep' && segment.wait === true && at < segment.t1;
+  if (
+    segment &&
+    segment.kind === 'sleep' &&
+    !waiting &&
+    at < segment.t1 &&
+    segment.e1 === segment.e0
+  )
     pausedUntil = segment.t1;
   // v0.7: a rest at a recipient continues until its last rest segment ends.
   let restUntil: number | undefined;
@@ -499,6 +635,7 @@ export function stateAt(segments: readonly Segment[], at: number): FlightState |
     ...(pausedUntil !== undefined ? { pausedUntil } : {}),
     ...(restUntil !== undefined ? { restUntil } : {}),
     chickFlownMs: Math.max(0, chickFlownMs),
+    ...(waiting ? { waiting: true } : {}),
   };
 }
 
@@ -523,7 +660,8 @@ export function segmentsUntil(segments: readonly Segment[], at: number): Segment
     }
     // v0.5: an adult's running sleep is cut at `at` (the re-plan decides anew how long it
     // still sleeps); a chick's rest is continued by the re-plan (pausedUntil).
-    if (segment.kind === 'sleep' && segment.e1 !== segment.e0) {
+    // v1.5.1: a running nap before a recipient is cut as well (it is planned anew).
+    if (segment.kind === 'sleep' && (segment.e1 !== segment.e0 || segment.wait)) {
       kept.push({ ...segment, t1: Math.round(at), e1: roundEnergy(info.energy) });
     }
     // v0.7: a running rest is cut, too; the re-plan continues or ends it.

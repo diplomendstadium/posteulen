@@ -206,12 +206,15 @@ function deliver(ctx: Context, flight: FlightRow, stop: RouteStop, at: number, a
       after(() => ctx.hub.notify(userId, 'owls'));
     }
   }
-  // v1.3.1: owl biscuits or treats go into the player's pouch (SPEC 9.1.6, 10.8).
+  // v1.3.1: owl biscuits or treats (v1.5.1 also mealworms) go into the player's pouch (SPEC
+  // 9.1.6, 10.8).
   const bag = event?.gift_biscuits
     ? { kind: 'biscuits' as const, count: event.gift_biscuits }
     : event?.gift_treats
       ? { kind: 'treats' as const, count: event.gift_treats }
-      : null;
+      : event?.gift_mealworms
+        ? { kind: 'mealworms' as const, count: event.gift_mealworms }
+        : null;
   if (bag) {
     addToBag(ctx.db, userId, bag.kind, bag.count);
     addSystemMessage(

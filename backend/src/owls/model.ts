@@ -207,6 +207,8 @@ export interface OwlView {
     readonly daylight: boolean;
     /** v0.5.1: asleep on the way right now (sleeping picture). */
     readonly sleeping: boolean;
+    /** v1.5.1: the nap before a recipient until the planned arrival (planned delivery). */
+    readonly waiting: boolean;
     /** v0.7: resting at a recipient right now – with whom (null: no contact) and until when. */
     readonly resting: { readonly name: string | null; readonly until: number } | null;
     /** v1.1: the next recipient on the way and the expected arrival there (as on the map). */
@@ -364,6 +366,7 @@ export function owlView(
       absence = {
         daylight: position ? isDay(now, position.lat, position.lon) : true,
         sleeping: info?.phase === 'sleep',
+        waiting: info?.waiting === true,
         resting: resting
           ? { name: displayName(ctx.db, resting.userId), until: resting.restUntil ?? now }
           : null,

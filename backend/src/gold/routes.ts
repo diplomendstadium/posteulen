@@ -18,6 +18,7 @@ import { planFlight } from '../flights/service.ts';
 import {
   checkLetters,
   checkRecipients,
+  checkSchedule,
   chooseOwl,
   depart,
   newLetters,
@@ -144,12 +145,15 @@ export function registerGoldRoutes(app: FastifyInstance, ctx: Context): void {
     const owl = chooseOwl(ctx, me, body.owlId, now, { parchment: 'small', gold: true });
     // v0.7: a visiting owl only carries a reply letter.
     if (owl.guest) throw new HttpError(400, 'owl_not_ready');
+    // v1.5.1: planned delivery (SPEC 8.4, 9.4.2).
+    checkSchedule(ctx, me, [body.recipient], body.arriveAt);
     const planned = planFlight(ctx, {
       holderId: me,
       owl,
       recipients: [body.recipient],
       returnsHome: owl.returnsHome,
       now,
+      ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
     });
     const letters = body.withCover ? newLetters([body.recipient], now) : [];
     const token = randomId();
@@ -164,6 +168,7 @@ export function registerGoldRoutes(app: FastifyInstance, ctx: Context): void {
         recipients: [body.recipient],
         letters,
         gold: body.amount,
+        ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
       },
       TOKEN_MS,
       now,

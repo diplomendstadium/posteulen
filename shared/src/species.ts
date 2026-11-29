@@ -124,6 +124,11 @@ export const OWL_IMAGE_KINDS = [
   { kind: 'chick3Night', suffix: 'Kueken3-Nacht' },
   { kind: 'chickFeeding', suffix: 'Kueken-Fuettern' },
   { kind: 'chickPetting', suffix: 'Kueken-Streicheln' },
+  // v1.5.1: the second look in the Christmas season – by day, by night and napping at home
+  // (SPEC 9.2.6; 44 kinds, the phoenix has 24).
+  { kind: 'secondXmasDay', suffix: 'Zweit-Weihnachten-Tag' },
+  { kind: 'secondXmasNight', suffix: 'Zweit-Weihnachten-Nacht' },
+  { kind: 'secondXmasNap', suffix: 'Zweit-Weihnachten-Schlaf' },
 ] as const;
 
 /** Picture kinds a mythical species does not have: no eggs, no chicks, never sick. */
@@ -145,6 +150,9 @@ const NOT_MYTHICAL: readonly string[] = [
   'chick3Night',
   'chickFeeding',
   'chickPetting',
+  'secondXmasDay',
+  'secondXmasNight',
+  'secondXmasNap',
 ];
 
 /** The image kinds a species has (no chick or brooding picture for mythical species). */

@@ -217,6 +217,27 @@ export function checkRecipients(
   }
 }
 
+/**
+ * v1.5.1: a planned arrival (planned delivery, SPEC 8.4, 9.4.2) only with the setting switched
+ * on and only to people – not to bots and not with a visiting owl (it belongs to someone else).
+ */
+export function checkSchedule(
+  ctx: Context,
+  senderId: string,
+  recipients: readonly string[],
+  arriveAt: number | undefined,
+  guest = false,
+): void {
+  if (arriveAt === undefined) return;
+  const on = ctx.db.get<{ scheduled_delivery: number }>(
+    'SELECT scheduled_delivery FROM users WHERE id = ?',
+    senderId,
+  );
+  if (on?.scheduled_delivery !== 1) throw new HttpError(400, 'schedule_off');
+  if (guest || recipients.some((id) => isBotId(ctx, id)))
+    throw new HttpError(400, 'schedule_not_here');
+}
+
 export function publicKeys(
   ctx: Context,
   userIds: readonly string[],
@@ -313,6 +334,13 @@ export function depart(
 ): { flightId: string; route: RouteStop[]; owl: ChosenOwl } {
   // v1.4.2: no letters of players while the free space for the database is used up (13).
   if (letters.length > 0) requireStorage(ctx, now);
+  checkSchedule(
+    ctx,
+    token.senderId,
+    token.recipients,
+    token.arriveAt,
+    guestRefOwl(token.owlId) !== null,
+  );
   if (guestRefOwl(token.owlId) !== null) {
     // v0.7: a visiting owl carries only a letter back to its holder – no gold, no gift.
     if (token.purpose !== 'letter' || token.kind !== 'letter')
@@ -356,6 +384,8 @@ export function depart(
     purpose: token.purpose as Purpose,
     gold: token.gold,
     chick: token.chick === true,
+    // v1.5.1: planned delivery (checked above).
+    ...(token.arriveAt !== undefined ? { arriveAt: token.arriveAt } : {}),
     // v0.7: rest at each recipient – letters to people only (not to bots).
     restMs:
       token.purpose === 'letter' && !isBotId(ctx, token.recipients[0] ?? '')

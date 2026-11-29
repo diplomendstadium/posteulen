@@ -83,6 +83,15 @@ export const EventGift = v.union([
   v.strictObject({
     treats: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(CENTRAL_BOTS.GIFT_BAG_MAX)),
   }),
+  // v1.5.1: mealworms for chicks (1–10, SPEC 9.1.6, 10.8).
+  v.strictObject({
+    mealworms: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(CENTRAL_BOTS.GIFT_BAG_MAX),
+    ),
+  }),
 ]);
 
 export const EventInput = v.strictObject({

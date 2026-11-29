@@ -31,6 +31,7 @@ import { countStat } from '../central/model.ts';
 import {
   checkLetters,
   checkRecipients,
+  checkSchedule,
   chooseOwl,
   depart,
   guestsOf,
@@ -134,6 +135,8 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
     requireStorage(ctx, now);
     checkRecipients(ctx, me, body.recipients, now);
     const owl = chooseOwl(ctx, me, body.owlId, now, { parchment: body.parchment });
+    // v1.5.1: planned delivery only with the setting, to people, not with a visiting owl.
+    checkSchedule(ctx, me, body.recipients, body.arriveAt, owl.guest !== undefined);
     if (body.recipients.length > owl.maxRecipients) throw new HttpError(400, 'owl_recipients');
     // v0.7: a visiting owl takes a reply only to its holder.
     if (owl.guest && body.recipients[0] !== owl.guest.flight.holder_id)
@@ -152,6 +155,7 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
         letters,
         gold: 0,
         restHours: owl.guest ? 0 : body.rest,
+        ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
       },
       TOKEN_MS,
       now,

@@ -20,6 +20,14 @@ export const OwlRef = v.union([
   v.pipe(v.string(), v.regex(/^guest:[A-Za-z0-9_-]{22}$/)),
 ]);
 
+/**
+ * v1.5.1: planned delivery (SPEC 8.4, 9.4.2) – when the owl should arrive at the (first)
+ * recipient, in ms since 1970. Missing: as early as possible.
+ */
+export const ArriveAt = v.optional(
+  v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(8_640_000_000_000_000)),
+);
+
 /** v0.7: rest at each recipient in hours (0 = none). */
 export const RestHours = v.optional(
   v.picklist(LETTER.REST_HOURS_CHOICES as unknown as readonly [number, ...number[]]),
@@ -75,11 +83,22 @@ export const GoldPrepare = v.strictObject({
   ),
   owlId: OwlRef,
   withCover: v.boolean(),
+  arriveAt: ArriveAt,
 });
 
 export const GiftPrepare = v.strictObject({
   recipient: Id,
   withCover: v.boolean(),
+  arriveAt: ArriveAt,
+});
+
+/**
+ * v1.5.1: the earliest arrival of an own owl or a chick given to a contact – for choosing the
+ * planned arrival of a gift (SPEC 8.4, 9.2.7).
+ */
+export const GiftEarliest = v.strictObject({
+  owlId: Id,
+  recipient: Id,
 });
 
 export const CoverSend = v.strictObject({
@@ -95,6 +114,7 @@ export const ChickGiftPrepare = v.strictObject({
   chickId: Id,
   recipient: Id,
   withCover: v.boolean(),
+  arriveAt: ArriveAt,
 });
 
 /** v1.3: an interaction in the rescue centre (SPEC 8.13). */

@@ -209,7 +209,7 @@ describe('the pouch (v1.3.1, SPEC 9.1.6)', () => {
       (await anna.agent.json('POST', '/api/vouchers/redeem', { code: treats.code })).body,
     ).toEqual({ kind: 'treats', count: 1 });
     const sync = await anna.agent.json<{ profile: { bag: unknown } }>('GET', '/api/sync');
-    expect(sync.body.profile.bag).toEqual({ biscuits: 2, treats: 1 });
+    expect(sync.body.profile.bag).toEqual({ biscuits: 2, treats: 1, mealworms: 0 });
     setGold(app, anna, 500);
     const owl = await buyOwl(app, anna);
     app.db.run('UPDATE owls SET energy = 10 WHERE id = ?', owl);

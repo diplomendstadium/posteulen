@@ -182,6 +182,10 @@ export const LetterSettings = v.strictObject({
   links: v.optional(v.boolean()),
   /** v1.3: ASCII mode – the editor offers a monospaced font per letter (missing: unchanged). */
   ascii: v.optional(v.boolean()),
+  /** v1.5.1: hide feeding that costs gold right now (missing: unchanged). */
+  hidePaid: v.optional(v.boolean()),
+  /** v1.5.1: the planned delivery (missing: unchanged). */
+  scheduled: v.optional(v.boolean()),
 });
 
 /** Preferred language of the account (v0.4, settings and flag). */

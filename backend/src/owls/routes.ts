@@ -34,6 +34,7 @@ import {
   ChickGiftPrepare,
   CoverSend,
   FlightPreview,
+  GiftEarliest,
   GiftPrepare,
   Loan,
   LOAN_REF_PREFIX,
@@ -84,6 +85,7 @@ import { isBotId } from '../bots/registry.ts';
 import {
   checkLetters,
   checkRecipients,
+  checkSchedule,
   chooseChick,
   chooseOwl,
   depart,
@@ -252,7 +254,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
           maxEnergy: species.maxEnergy,
         });
       // v1.5.0: a chick knows only two interactions – a mealworm (0.1 gold, strictly once a
-      // day, never from the pouch, no energy) and petting (SPEC 9.3, 9.9).
+      // day, no energy; v1.5.1 from the pouch while it holds some) and petting (SPEC 9.3, 9.9).
       const chick = !guest && owl.is_chick === 1;
       if (chick && (kind === 'water' || kind === 'snack'))
         throw new HttpError(400, 'owl_chick_care');
@@ -265,7 +267,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
       if (kind === 'snack' && owl.snacked_on === today && fullNow())
         throw new HttpError(400, 'owl_snacked_today');
       // v1.3.1: from the pouch while it holds some, free for privileged players (9.1.6, 9.1.7).
-      if (chick && kind === 'feed') pay(ctx.db, me, 'mealworm', GOLD.MEALWORM_PRICE, now);
+      if (chick && kind === 'feed') payCare(ctx.db, me, 'mealworm', GOLD.MEALWORM_PRICE, now);
       else if (kind === 'feed') payCare(ctx.db, me, 'feed', GOLD.FEED_PRICE, now);
       if (kind === 'snack') payCare(ctx.db, me, 'snack', GOLD.SNACK_PRICE, now);
       const energy = chick
@@ -446,6 +448,30 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     return { owls };
   });
 
+  /**
+   * v1.5.1: the earliest arrival of an own owl or chick given to a contact – the start of the
+   * choice of a planned arrival (planned delivery, SPEC 8.4, 9.2.7). Nothing is stored.
+   */
+  app.post('/api/flights/earliest', { preHandler: authenticated }, async (request) => {
+    if (ctx.limits.expensive.hit(accountClientKey(request, userOf(request).id), ctx.now()) > 0)
+      throw new HttpError(429, 'rate_limited');
+    const body = parse(GiftEarliest, request.body);
+    const me = userOf(request).id;
+    const now = ctx.now();
+    checkRecipients(ctx, me, [body.recipient], now);
+    const own = ownOwl(ctx, me, body.owlId);
+    const chick = own.is_chick === 1;
+    const planned = planFlight(ctx, {
+      holderId: me,
+      owl: chick ? chooseChick(ctx, me, own.id, now) : chooseOwl(ctx, me, own.id, now),
+      recipients: [body.recipient],
+      returnsHome: false,
+      now,
+      chick,
+    });
+    return { arrivesAt: planned.route[0]?.arrivesAt ?? now };
+  });
+
   /** Give an owl away, optionally with a cover letter (9.2.7). */
   app.post('/api/owls/:id/gift/prepare', { preHandler: authenticated }, async (request) => {
     if (ctx.limits.expensive.hit(accountClientKey(request, userOf(request).id), ctx.now()) > 0)
@@ -461,12 +487,15 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     checkRecipients(ctx, me, [body.recipient], now);
     // v1.4: only to someone below the most own owls (9.2.3).
     requireRoom(ctx, body.recipient);
+    // v1.5.1: planned delivery (SPEC 8.4, 9.4.2).
+    checkSchedule(ctx, me, [body.recipient], body.arriveAt);
     const planned = planFlight(ctx, {
       holderId: me,
       owl: chooseOwl(ctx, me, id, now),
       recipients: [body.recipient],
       returnsHome: false,
       now,
+      ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
     });
     const letters = body.withCover ? newLetters([body.recipient], now) : [];
     const token = randomId();
@@ -481,6 +510,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
         recipients: [body.recipient],
         letters,
         gold: 0,
+        ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
       },
       TOKEN_MS,
       now,
@@ -613,6 +643,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     if (chick.name === null) throw new HttpError(400, 'owl_unnamed');
     checkRecipients(ctx, me, [body.recipient], now);
     requireRoom(ctx, body.recipient);
+    checkSchedule(ctx, me, [body.recipient], body.arriveAt);
     const planned = planFlight(ctx, {
       holderId: me,
       owl: chooseChick(ctx, me, body.chickId, now),
@@ -620,6 +651,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
       returnsHome: false,
       now,
       chick: true,
+      ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
     });
     const letters = body.withCover ? newLetters([body.recipient], now) : [];
     const token = randomId();
@@ -635,6 +667,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
         letters,
         gold: 0,
         chick: true,
+        ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
       },
       TOKEN_MS,
       now,

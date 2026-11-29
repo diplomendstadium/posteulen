@@ -84,6 +84,15 @@ export const FLIGHT = {
   CHICK_SPEED_KMH: 10,
   CHICK_FLY_HOURS: 1,
   CHICK_REST_HOURS: 1,
+  /**
+   * v1.5.1: planned delivery (SPEC 8.4, 9.4.2): the owl arrives at most this long after the
+   * earliest possible arrival; it waits napping 10–30 km before the first recipient.
+   */
+  SCHEDULE_MAX_DELAY_HOURS: 72,
+  SCHEDULE_WAIT_MIN_KM: 10,
+  SCHEDULE_WAIT_MAX_KM: 30,
+  /** Shorter delays than this are not planned (the owl flies straight there). */
+  SCHEDULE_MIN_DELAY_MINUTES: 5,
 } as const;
 
 export const OWL = {

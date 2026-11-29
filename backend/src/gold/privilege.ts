@@ -6,8 +6,9 @@
  * the privilege ends. They may give gold and owls without the rule of 9.1.5, need no rest of
  * more than 100 gold after a transfer and may own more than 50 owls.
  *
- * The pouch holds owl biscuits and treats a player got from a bot or a voucher. While there are
- * some left, feeding or giving a snack costs nothing and takes one from the pouch.
+ * The pouch holds owl biscuits, treats and (v1.5.1) mealworms a player got from a bot or a
+ * voucher. While there are some left, feeding, giving a snack or a chick's mealworm costs nothing
+ * and takes one from the pouch.
  */
 import { normalizeName } from '@posteulen/shared/names.ts';
 import type { Context } from '../context.ts';
@@ -52,13 +53,18 @@ export function pay(
   return true;
 }
 
-export type CareGood = 'feed' | 'snack';
+export type CareGood = 'feed' | 'snack' | 'mealworm';
 
-const BAG_COLUMN = { feed: 'bag_biscuits', snack: 'bag_treats' } as const;
+const BAG_COLUMN = {
+  feed: 'bag_biscuits',
+  snack: 'bag_treats',
+  mealworm: 'bag_mealworms',
+} as const;
 
 /**
- * Pays an owl biscuit or a treat: free for a privileged player, from the pouch while it holds
- * some, otherwise with gold (full cover). Returns where it came from.
+ * Pays an owl biscuit, a treat or (v1.5.1) a chick's mealworm: free for a privileged player,
+ * from the pouch while it holds some, otherwise with gold (full cover). Returns where it came
+ * from.
  */
 export function payCare(
   db: Database,
@@ -78,21 +84,34 @@ export function payCare(
   return 'gold';
 }
 
-export type BagKind = 'biscuits' | 'treats';
+export type BagKind = 'biscuits' | 'treats' | 'mealworms';
 
-/** Puts owl biscuits or treats into the pouch (voucher, gift of a bot). */
+const BAG_KIND_COLUMN = {
+  biscuits: 'bag_biscuits',
+  treats: 'bag_treats',
+  mealworms: 'bag_mealworms',
+} as const;
+
+/** Puts owl biscuits, treats or (v1.5.1) mealworms into the pouch (voucher, gift of a bot). */
 export function addToBag(db: Database, userId: string, kind: BagKind, count: number): void {
   if (!Number.isInteger(count) || count <= 0) throw new Error('invalid bag count');
-  const column = kind === 'biscuits' ? 'bag_biscuits' : 'bag_treats';
+  const column = BAG_KIND_COLUMN[kind];
   db.run(`UPDATE users SET ${column} = ${column} + ? WHERE id = ?`, count, userId);
 }
 
-export function bagOf(db: Database, userId: string): { biscuits: number; treats: number } {
-  const row = db.get<{ bag_biscuits: number; bag_treats: number }>(
-    'SELECT bag_biscuits, bag_treats FROM users WHERE id = ?',
+export function bagOf(
+  db: Database,
+  userId: string,
+): { biscuits: number; treats: number; mealworms: number } {
+  const row = db.get<{ bag_biscuits: number; bag_treats: number; bag_mealworms: number }>(
+    'SELECT bag_biscuits, bag_treats, bag_mealworms FROM users WHERE id = ?',
     userId,
   );
-  return { biscuits: row?.bag_biscuits ?? 0, treats: row?.bag_treats ?? 0 };
+  return {
+    biscuits: row?.bag_biscuits ?? 0,
+    treats: row?.bag_treats ?? 0,
+    mealworms: row?.bag_mealworms ?? 0,
+  };
 }
 
 // ── Adminpanel (SPEC 13) ─────────────────────────────────────────────────────────────────

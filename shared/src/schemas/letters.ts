@@ -2,7 +2,7 @@
 import * as v from 'valibot';
 import { LETTER } from '../constants.ts';
 import { Base64Url, Id, ShortText } from './common.ts';
-import { OwlRef, Recipients, RestHours } from './owls.ts';
+import { ArriveAt, OwlRef, Recipients, RestHours } from './owls.ts';
 
 export const ContactRequest = v.strictObject({
   name: ShortText(100),
@@ -21,6 +21,8 @@ export const LetterPrepare = v.strictObject({
   owlId: OwlRef,
   /** v0.7: rest at each recipient (hours). */
   rest: RestHours,
+  /** v1.5.1: planned arrival at the first recipient (missing: as early as possible). */
+  arriveAt: ArriveAt,
 });
 
 export const LetterSend = v.strictObject({

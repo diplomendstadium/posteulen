@@ -706,6 +706,42 @@ describe('bots of the control centre (SPEC 10.6–10.10)', () => {
     expect(lettersOf(bot, anna.id)).toHaveLength(2);
   });
 
+  it('mealworms in a letter go into the pouch (v1.5.1)', async () => {
+    const anna = await person(app, 'Anna', BERLIN);
+    const bot = await newBot('Kapitän Ahoi', { owlMode: 'loan', restHours: 0 });
+    await activate(bot);
+    expect(
+      (
+        await centre.json('POST', `/api/bots/${bot}/events`, {
+          dueAt: app.clock.now + TIME.HOUR,
+          move: null,
+          letter: null,
+          gift: { mealworms: 3 },
+          context: '',
+        })
+      ).body,
+    ).toMatchObject({ code: 'gift_needs_letter' });
+    await planLetter(bot, app.clock.now + TIME.HOUR, { gift: { mealworms: 4 } });
+    const planned = await centre.json<{ planned: { gift: unknown }[] }>(
+      'GET',
+      `/api/bots/${bot}/events`,
+    );
+    expect(planned.body.planned.map((event) => event.gift)).toEqual([{ mealworms: 4 }]);
+    await settle(app.clock.now + 8 * TIME.HOUR);
+    expect(app.db.get('SELECT bag_mealworms FROM users WHERE id = ?', anna.id)).toEqual({
+      bag_mealworms: 4,
+    });
+    const message = app.db.get<{ params: string }>(
+      "SELECT params FROM system_messages WHERE user_id = ? AND type = 'bag_gift'",
+      anna.id,
+    );
+    expect(JSON.parse(message?.params ?? '{}')).toEqual({
+      name: 'Kapitän Ahoi',
+      kind: 'mealworms',
+      count: 4,
+    });
+  });
+
   it('export and import: adds, never overwrites; past events are not sent again; conflicts first', async () => {
     const anna = await person(app, 'Anna', BERLIN);
     const bot = await newBot('Kapitän Ahoi', { owlMode: 'loan', restHours: 0 });

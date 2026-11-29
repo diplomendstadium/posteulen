@@ -29,6 +29,7 @@ import { checkLetterMilestone } from '../messages/milestones.ts';
 import { sendOwlsOnVacation } from '../owls/vacation.ts';
 import type { Context } from '../context.ts';
 import { randomId, utcDay } from '../security/ids.ts';
+import { HttpError } from '../http/errors.ts';
 import { credit } from '../gold/ledger.ts';
 import { addSystemMessage } from '../messages/system.ts';
 import { displayName } from '../contacts/model.ts';
@@ -56,6 +57,12 @@ export interface RouteStop {
   rest?: number;
   /** v0.7: end of the running rest. */
   restUntil?: number;
+  /**
+   * v1.5.1: planned delivery – the planned arrival at this (first) recipient and how far before
+   * it the owl naps until then (km, 10–30, SPEC 9.4.2).
+   */
+  arriveAt?: number;
+  waitKm?: number;
 }
 
 export interface FlightRow {
@@ -186,6 +193,11 @@ export interface PlanRequest {
   readonly botPeerId?: string;
   /** v0.8.3: start somewhere else than at the holder's home (estimates for planned bot events). */
   readonly from?: Point;
+  /**
+   * v1.5.1: planned arrival at the first recipient (planned delivery, SPEC 9.4.2). Earlier than
+   * possible: as early as possible; later than 3 days after that: `arrive_too_late`.
+   */
+  readonly arriveAt?: number;
 }
 
 export interface PlannedFlight {
@@ -223,23 +235,57 @@ export function planFlight(ctx: Context, request: PlanRequest): PlannedFlight {
       energy: 0,
     });
   }
-  const simulation = simulate(
-    profile,
-    // v0.7: the owl's own energy (the profile converts it for the motivated trip).
-    { at: request.now, position: home, energy: request.owl.energy },
-    route.map((stop, index) => plannedStop(stop, index)),
-    flightEnvironment(ctx),
-  );
+  const plan = (): Simulation =>
+    simulate(
+      profile,
+      // v0.7: the owl's own energy (the profile converts it for the motivated trip).
+      { at: request.now, position: home, energy: request.owl.energy },
+      route.map((stop, index) => plannedStop(stop, index)),
+      flightEnvironment(ctx),
+    );
+  let simulation = plan();
   applyArrivals(route, simulation);
+  // v1.5.1: planned delivery – nap before the first recipient until the planned arrival.
+  const first = route.find((stop) => stop.type === 'deliver');
+  if (request.arriveAt !== undefined && first) {
+    const arriveAt = scheduledArrival(ctx, first.arrivesAt, request.arriveAt);
+    if (arriveAt !== null) {
+      first.arriveAt = arriveAt;
+      first.waitKm = waitKm(ctx);
+      simulation = plan();
+      applyArrivals(route, simulation);
+    }
+  }
   return { route, simulation, profile };
 }
 
-/** A stop of the route for the simulation (v0.7: with its rest). */
+/**
+ * v1.5.1: the planned arrival as it is flown – null if it is not later than possible (the owl
+ * flies straight there), at most 3 days after the earliest arrival (with 30 minutes of grace
+ * for a choice made a little earlier; beyond: `arrive_too_late`).
+ */
+export function scheduledArrival(ctx: Context, earliest: number, wanted: number): number | null {
+  const latest = earliest + FLIGHT.SCHEDULE_MAX_DELAY_HOURS * TIME.HOUR;
+  if (wanted > latest + 30 * TIME.MINUTE) throw new HttpError(400, 'arrive_too_late');
+  const minDelay = (FLIGHT.SCHEDULE_MIN_DELAY_MINUTES * TIME.MINUTE) / ctx.flightTimeScale;
+  return wanted >= earliest + minDelay ? Math.min(wanted, latest) : null;
+}
+
+/** v1.5.1: how far before the recipient the owl waits – 10 to 30 km at random (0.1 km). */
+function waitKm(ctx: Context): number {
+  const span = FLIGHT.SCHEDULE_WAIT_MAX_KM - FLIGHT.SCHEDULE_WAIT_MIN_KM;
+  return Math.round((FLIGHT.SCHEDULE_WAIT_MIN_KM + ctx.random() * span) * 10) / 10;
+}
+
+/** A stop of the route for the simulation (v0.7: with its rest; v1.5.1 planned arrival). */
 function plannedStop(stop: RouteStop, index: number): PlannedStop {
   return {
     index,
     point: { lat: stop.lat, lon: stop.lon },
     ...(stop.type === 'deliver' && (stop.rest ?? 0) > 0 ? { restMs: stop.rest } : {}),
+    ...(stop.type === 'deliver' && stop.arriveAt !== undefined
+      ? { arriveAt: stop.arriveAt, waitKm: stop.waitKm ?? FLIGHT.SCHEDULE_WAIT_MIN_KM }
+      : {}),
   };
 }
 

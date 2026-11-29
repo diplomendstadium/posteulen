@@ -44,8 +44,24 @@ echo "Image geprüft (SHA-512)."
 [[ -f vm_key ]] || ssh-keygen -q -t ed25519 -N '' -f vm_key -C posteulen-vm-test
 # Eigener Signaturschlüssel nur für Test-Tags (v0.6.1: Updates prüfen Signaturen standardmäßig).
 [[ -f vm_sign_key ]] || ssh-keygen -q -t ed25519 -N '' -f vm_sign_key -C posteulen-vm-sign
+# v1.5.1: Reste früherer Läufe (je bis zu 25 GB) entfernen – außer einer VM, die mit KEEP_VM=1
+# noch läuft. Bleiben dürfen nur Image, Prüfsummen, Schlüssel und last-run.log.
+for old in "$CACHE"/run.*; do
+  [[ -d $old ]] || continue
+  if [[ -f $old/qemu.pid ]] && kill -0 "$(cat "$old/qemu.pid")" 2>/dev/null; then continue; fi
+  rm -rf -- "$old"
+done
 run_dir=$(mktemp -d "$CACHE/run.XXXXXX")
-trap 'if [[ ${KEEP_VM:-0} != 1 && -f $run_dir/qemu.pid ]]; then kill "$(cat "$run_dir/qemu.pid")" 2>/dev/null || true; fi' EXIT
+# Am Ende: VM beenden, Protokolle nach last-run.log, Laufordner löschen (mit KEEP_VM=1 bleibt
+# beides bis zum nächsten Lauf stehen).
+# shellcheck disable=SC2317 # wird über trap aufgerufen
+finish() {
+  [[ ${KEEP_VM:-0} == 1 ]] && return
+  if [[ -f $run_dir/qemu.pid ]]; then kill "$(cat "$run_dir/qemu.pid")" 2>/dev/null || true; fi
+  cat "$run_dir"/scenario.log "$run_dir"/tor-only.log >"$CACHE/last-run.log" 2>/dev/null || true
+  rm -rf -- "$run_dir"
+}
+trap finish EXIT
 
 say "Test-Versionen aus HEAD bauen"
 work="$run_dir/repo"
@@ -171,6 +187,6 @@ if [[ ${POSTEULEN_VM_TOR_ONLY:-1} != 0 ]]; then
 fi
 
 echo
-echo "Protokoll: $run_dir/scenario.log"
+echo "Protokoll: $CACHE/last-run.log"
 [[ $status -eq 0 ]] && echo "VM-TEST BESTANDEN" || echo "VM-TEST FEHLGESCHLAGEN"
 exit "$status"

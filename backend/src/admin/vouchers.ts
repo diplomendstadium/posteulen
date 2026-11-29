@@ -1,5 +1,6 @@
 /**
- * v0.7: vouchers for gold or an owl (SPEC 13, 8.10); v1.3.1 also owl biscuits or treats. The admin creates them; each can be
+ * v0.7: vouchers for gold or an owl (SPEC 13, 8.10); v1.3.1 also owl biscuits or treats, v1.5.1
+ * mealworms. The admin creates them; each can be
  * redeemed once within 90 days in the settings. Codes are stored only as HMAC (like invitation
  * codes) with the last four characters for the list; who redeemed one is not stored.
  */
@@ -12,7 +13,7 @@ import type { Context } from '../context.ts';
 import { HttpError } from '../http/errors.ts';
 import { hmac, randomId, utcDay } from '../security/ids.ts';
 import { credit } from '../gold/ledger.ts';
-import { addToBag } from '../gold/privilege.ts';
+import { addToBag, type BagKind } from '../gold/privilege.ts';
 import { hasRoom } from '../owls/limit.ts';
 import { assignLook } from '../owls/look.ts';
 
@@ -26,8 +27,12 @@ function voucherHmac(ctx: Context, code: string): Buffer {
 export type VoucherContent =
   | { kind: 'gold'; gold: number }
   | { kind: 'owl'; species: string }
-  /** v1.3.1: owl biscuits or treats for the pouch (SPEC 9.1.6). */
-  | { kind: 'biscuits' | 'treats'; count: number };
+  /** v1.3.1: owl biscuits or treats, v1.5.1 mealworms for the pouch (SPEC 9.1.6). */
+  | { kind: BagKind; count: number };
+
+function isBagKind(kind: string): kind is BagKind {
+  return kind === 'biscuits' || kind === 'treats' || kind === 'mealworms';
+}
 
 type VoucherKind = VoucherContent['kind'];
 
@@ -50,7 +55,7 @@ export function createVoucher(
     content.kind,
     content.kind === 'gold' ? content.gold : null,
     content.kind === 'owl' ? content.species : null,
-    content.kind === 'biscuits' || content.kind === 'treats' ? content.count : null,
+    isBagKind(content.kind) && 'count' in content ? content.count : null,
     now,
     expiresAt,
   );
@@ -97,7 +102,7 @@ export function redeemVoucher(
 ):
   | { kind: 'gold'; amount: number }
   | { kind: 'owl'; species: string }
-  | { kind: 'biscuits' | 'treats'; count: number } {
+  | { kind: BagKind; count: number } {
   const row = ctx.db.get<{
     id: string;
     kind: VoucherKind;
@@ -119,7 +124,7 @@ export function redeemVoucher(
     credit(ctx.db, userId, 'voucher', amount, now);
     return { kind: 'gold', amount };
   }
-  if (row.kind === 'biscuits' || row.kind === 'treats') {
+  if (isBagKind(row.kind)) {
     const count = row.count ?? 0;
     if (count > 0) addToBag(ctx.db, userId, row.kind, count);
     return { kind: row.kind, count };

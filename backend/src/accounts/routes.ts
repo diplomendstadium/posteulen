@@ -143,6 +143,15 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: Context): void 
         ctx.db.run('UPDATE users SET links_clickable = ? WHERE id = ?', body.links ? 1 : 0, me);
       if (body.ascii !== undefined)
         ctx.db.run('UPDATE users SET ascii_mode = ? WHERE id = ?', body.ascii ? 1 : 0, me);
+      // v1.5.1: hide paid feeding and the planned delivery (SPEC 8.10).
+      if (body.hidePaid !== undefined)
+        ctx.db.run('UPDATE users SET hide_paid_care = ? WHERE id = ?', body.hidePaid ? 1 : 0, me);
+      if (body.scheduled !== undefined)
+        ctx.db.run(
+          'UPDATE users SET scheduled_delivery = ? WHERE id = ?',
+          body.scheduled ? 1 : 0,
+          me,
+        );
       // v0.8.5: a shorter period takes effect with the next weekly clean-up (Monday 04:00 UTC),
       // like every deletion by age; burning letters still works at once.
     });
