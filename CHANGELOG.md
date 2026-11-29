@@ -3,6 +3,30 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v1.5.1 – Pünktlich wie ein Eulenwecker
+
+Wünsche des Auftraggebers (SPEC Anhang F, D-535 bis D-545).
+
+**Neu:**
+
+- **Geplante Zustellung:** Neue Einstellung bei den Briefen (Standard aus). Ist sie an, gibt es bei Briefen an Menschen, beim Gold verschicken und beim Verschenken einer Eule oder eines Kükens die Wahl „Ankunft“: „So früh wie möglich“ (immer vorgewählt) oder „Später ankommen lassen“ mit Datum und Uhrzeit, höchstens drei Tage später als möglich. Die Eule fliegt sofort los und hält 10–30 km vor dem (ersten) Empfänger an Land ein Nickerchen, bis es Zeit für die letzten Kilometer ist – sie kommt auf etwa eine Minute genau an. Eulenübersicht und Karte zeigen das Nickerchen; zieht der Empfänger um, wartet sie bei seinem neuen Wohnort. Nicht bei Briefen an Bots und nicht mit Gast-Eulen. Das Warten zählt nicht als geflogene Kilometer.
+- **Kostenpflichtige Fütterungen ausblenden:** Neue Einstellung bei den Briefen (Standard aus). Eulenkeks, Lieblingsleckerli und Mehlwurm verschwinden dann, solange sie Gold kosten würden – bei eigenen Eulen, Gast-Eulen und in der Rettungsstation. Mit Vorrat im Beutel (oder Sonderstatus) bleiben sie; Kaufen und Leihen von Eulen sind nicht betroffen.
+- **Mehlwürmer im Beutel:** Bots können einem Brief 1–10 Mehlwürmer beilegen, Gutscheine bringen 1–50. Solange welche im Beutel sind, kostet der Mehlwurm eines Kükens nichts. Der Beutel-Hinweis nennt alle drei Vorräte.
+- **Weihnachtsbilder der Zweiteulen:** Eulen mit zweitem Aussehen tragen in der Weihnachtszeit eigene Weihnachtsbilder – bei Tag, bei Nacht und beim Nickerchen zu Hause.
+
+**Geändert:**
+
+- Der VM-Test (`npm run test:vm`) löscht seinen Laufordner unter `~/.cache/posteulen-vm` am Ende selbst und räumt liegen gebliebene zu Beginn weg (vorher blieben je Lauf bis zu 25 GB liegen). PROMPT: Reste von Tests ohne Rückfrage wegräumen.
+- Update-Nachricht, Hilfe, Regelwissen des Erklärbärs, Startseite (ein Satz im Infotext), README, SPEC und PROMPT auf Deutsch und Englisch aktualisiert. Die gelieferten Bilder (Ordner „Zweiteulen Weihnachten“) sind nach Anhang B umbenannt in `images/` eingepflegt (Tippfehler bereinigt) und der Lieferordner gelöscht.
+
+**Tests:** `shared/test/v151.test.ts` (geplante Ankunft in der Simulation, Wartepunkt, Neuplanung, Küken; Zweitbilder zu Weihnachten), `backend/test/v151.test.ts` (Brief, Gold und Geschenk mit geplanter Ankunft, `flights/earliest`, Grenzen, Umzug während des Wartens, Mehlwürmer aus Beutel und Gutschein, Einstellungen, Migration 0030 mit Bestandsdaten), `e2e/v151.spec.ts`; ergänzt `backend/test/v080.test.ts` (Mehlwürmer als Bot-Beilage), angepasst `v02.test.ts`, `v03.test.ts`, `v131.test.ts`, `shared/test/constants.test.ts`, `e2e/db-helpers.ts`; `e2e/owls.spec.ts`, `v03.spec.ts`, `v0100.spec.ts` und `v142.spec.ts` lassen jetzt in der Weihnachtszeit (ab dem 1. Advent) die Weihnachtsbilder und das Weihnachtspergament zu.
+
+### Hinweise für Betreiber
+
+- **Migration `0030_v151.sql`** (Schema-Version 30): neue Spalten `users.bag_mealworms`, `users.hide_paid_care`, `users.scheduled_delivery` (beide Einstellungen aus) und `central_bot_events.gift_mealworms`; die Tabelle `vouchers` wird für die Gutscheinart `mealworms` neu angelegt (vorhandene Gutscheine bleiben erhalten). Laufende Flüge sind nicht betroffen.
+- **Neue Bilder:** 60 Weihnachtsbilder der Zweiteulen (je Art Tag, Nacht und Schlaf); der Build erzeugt daraus wie immer WebP-Dateien. Keine neuen Abhängigkeiten, keine neuen Dienste, keine neuen Ziele für ausgehende Verbindungen.
+- Update wie immer mit `sudo posteulen-update`.
+
 ## v1.5.0 – Mehlwürmer und Mondschein im Nest
 
 Wünsche des Auftraggebers (SPEC Anhang F, D-525 bis D-534).
