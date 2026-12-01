@@ -299,7 +299,7 @@ cmd_apply() {
   # Nicht gleichzeitig mit einem Update (es wendet den Schalter am Ende ohnehin selbst an).
   exec 9>/run/posteulen-update.lock
   flock -w 1800 9 || return 0
-  [[ -d $PE_TOR_ETC ]] || { "$RELEASE/deploy/configure.sh" >/dev/null || true; return 0; }
+  [[ -d $PE_TOR_ETC ]] || { "$RELEASE/deploy/configure.sh" --reload-if-changed >/dev/null || true; return 0; }
   if tor_wanted; then
     # Läuft Tor schon (z. B. der erste Abgleich nach der Installation), bleibt es dabei –
     # ein Neustart würde die Onion-Adresse unnötig für eine Weile unerreichbar machen.
@@ -315,7 +315,8 @@ cmd_apply() {
     systemctl stop "$PE_TOR_UNIT" >/dev/null 2>&1 || true
   fi
   # Caddy: Onion-Location nur, solange Tor läuft.
-  "$RELEASE/deploy/configure.sh" >/dev/null || tor_problem "Die Caddy-Konfiguration ließ sich nicht anpassen." "configure.sh ist fehlgeschlagen." "„sudo $PE_CURRENT/deploy/configure.sh“ von Hand ausführen."
+  # v1.5.2: Caddy nur neu laden, wenn sich etwas geändert hat (sonst GOAWAY für alle Besucher).
+  "$RELEASE/deploy/configure.sh" --reload-if-changed >/dev/null || tor_problem "Die Caddy-Konfiguration ließ sich nicht anpassen." "configure.sh ist fehlgeschlagen." "„sudo $PE_CURRENT/deploy/configure.sh“ von Hand ausführen."
   cmd_check
 }
 

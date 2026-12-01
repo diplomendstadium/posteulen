@@ -5,7 +5,7 @@ Abschnitt **Hinweise für Betreiber**.
 
 ## v1.5.2 – Gut sichtbar beigelegt
 
-Wünsche des Auftraggebers (SPEC Anhang F, D-546 bis D-553).
+Wünsche des Auftraggebers (SPEC Anhang F, D-546 bis D-554).
 
 **Neu:**
 
@@ -16,6 +16,7 @@ Wünsche des Auftraggebers (SPEC Anhang F, D-546 bis D-553).
 
 **Behoben:**
 
+- **Caddy wurde nach einer Installation grundlos neu geladen:** Der erste Abgleich des Tor-Schalters wartete, bis die Installation fertig war, und lud Caddy dann neu – offene Verbindungen endeten dabei abrupt (HTTP/2 GOAWAY). Das war die Ursache des wiederkehrenden Fehlers „Konto nach Neuaufbau“ im VM-Test. `tor.sh apply` lädt Caddy jetzt nur noch neu, wenn sich die Caddyfile geändert hat (`configure.sh --reload-if-changed`); von Hand aufgerufen lädt `configure.sh` wie bisher immer neu.
 - Der Begleitbrief zu einer Eule, die ein Bot verschenkt, nannte den Namen der Bot-Eule, die ihn brachte, statt der geschenkten Eule. Jetzt steht dort die Art der neuen Eule (sie hat noch keinen Namen).
 
 **Geändert:**
@@ -29,6 +30,7 @@ Wünsche des Auftraggebers (SPEC Anhang F, D-546 bis D-553).
 ### Hinweise für Betreiber
 
 - **Migration `0031_v152.sql`** (Schema-Version 31): neue Spalten `central_bot_deliveries.language` und `central_bot_deliveries.rewrite` (mit Index). Bestehende Daten bleiben unverändert.
+- `deploy/configure.sh` und `deploy/tor.sh` geändert (siehe „Behoben“); das Update spielt beide wie immer selbst ein.
 - Keine neuen Bilder, Abhängigkeiten, Dienste oder Ziele für ausgehende Verbindungen.
 - Update wie immer mit `sudo posteulen-update`.
 

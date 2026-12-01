@@ -4,7 +4,13 @@
 # v0.9: mit www-Weiterleitung (wenn www im DNS auf diesen Server zeigt) und Onion-Seite (SPEC 16.5).
 # v1.4.2: Eine Tor-only-Instanz (SPEC 16.6) hat keine Domain – nur die drei Onion-Seiten.
 # Lokale Anpassungen in /etc/posteulen/local/ werden nie überschrieben (SPEC 16.3).
+# v1.5.2: --reload-if-changed (nur tor.sh apply) lädt Caddy nur neu, wenn sich die Caddyfile
+# geändert hat – sonst schlösse jeder Abgleich des Tor-Schalters (auch der erste nach der
+# Installation) grundlos alle offenen Verbindungen (HTTP/2 GOAWAY). Von Hand aufgerufen lädt
+# das Skript Caddy wie bisher immer neu, damit auch geänderte Dateien in local/ greifen.
 set -euo pipefail
+reload_if_changed=0
+[[ ${1:-} == --reload-if-changed ]] && reload_if_changed=1
 SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=deploy/lib.sh
 source "$SELF_DIR/lib.sh"
@@ -89,6 +95,12 @@ if ! caddy validate --config "$caddyfile.new" --adapter caddyfile >/dev/null 2>&
   rm -f "$caddyfile.new"
   die "Die erzeugte Caddyfile ist ungültig." "Eigene Dateien in $PE_LOCAL prüfen."
 fi
+caddy_changed=1
+cmp -s "$caddyfile.new" "$caddyfile" && caddy_changed=0
 mv "$caddyfile.new" "$caddyfile"
-if systemctl is-active --quiet caddy; then systemctl reload caddy; else systemctl enable --now caddy; fi
+if ! systemctl is-active --quiet caddy; then
+  systemctl enable --now caddy
+elif [[ $reload_if_changed -eq 0 || $caddy_changed -eq 1 ]]; then
+  systemctl reload caddy
+fi
 ok "Konfiguration geschrieben (Units, Caddyfile, Befehle)."
