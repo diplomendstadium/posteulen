@@ -362,15 +362,19 @@ function flightEnded(ctx: Context, flight: FlightRow, at: number): void {
     );
     if (delivery.event_id) checkArchive(ctx, delivery.event_id, at);
   }
-  // The next letter for this player may wait for this owl (SPEC 10.7).
+  ownOwlFree(ctx, flight.holder_id, flight.bot_peer_id ?? '', at);
+}
+
+/** The bot's owl for this player is free again: the next letter may go now (SPEC 10.7). */
+export function ownOwlFree(ctx: Context, botId: string, userId: string, at: number): void {
   ctx.db.run(
     "UPDATE central_bot_deliveries SET not_before = ? WHERE bot_id = ? AND user_id = ? AND state = 'pending' AND not_before > ?",
     at,
-    flight.holder_id,
-    flight.bot_peer_id ?? '',
+    botId,
+    userId,
     at,
   );
-  ctx.queue.schedule('cbot_kick', `${flight.holder_id}:${flight.bot_peer_id ?? ''}`, at);
+  ctx.queue.schedule('cbot_kick', `${botId}:${userId}`, at);
 }
 
 /**

@@ -1,7 +1,8 @@
 /**
  * v0.8: what the control centre changes (SPEC 10.6, 10.8, 10.12): bots (draft → active ⇄ paused),
- * their settings and their planned events. Events can be edited and deleted until they run; a
- * letter that has taken off is never changed afterwards. There are no repeating events.
+ * their settings and their planned events. Planned events can be edited and deleted freely; once
+ * they ran, only their texts, pictures and context (v1.5.2, `event-changes.ts`). There are no
+ * repeating events.
  */
 import { checkBotName } from '@posteulen/shared/names.ts';
 import type { BotSettingsType, EventInputType } from '@posteulen/shared/schemas/bots.ts';
@@ -123,6 +124,30 @@ export function changeState(
   setBotState(ctx, bot.id, state, now);
 }
 
+/** The four texts and the pictures of an event letter (SPEC 5.9, 10.8, 10.11). */
+export function checkLetter(
+  ctx: Context,
+  botId: string,
+  letter: Pick<NonNullable<EventInputType['letter']>, 'texts' | 'media'>,
+  parchment: 'small' | 'large',
+): void {
+  const texts = [
+    letter.texts.de.first,
+    letter.texts.de.follow,
+    letter.texts.en.first,
+    letter.texts.en.follow,
+  ];
+  for (const text of texts) {
+    const error = letterTextError(text, parchment);
+    if (error) throw new HttpError(400, error === 'too_long' ? 'letter_too_long' : 'event_texts');
+  }
+  if (new Set(letter.media).size !== letter.media.length) throw new HttpError(400, 'bad_request');
+  for (const media of letter.media) {
+    if (!ctx.db.get('SELECT 1 FROM central_bot_media WHERE id = ? AND bot_id = ?', media, botId))
+      throw new HttpError(400, 'media_unknown');
+  }
+}
+
 /** Columns of an event from the form (checked like every letter, SPEC 5.9, 10.8). */
 export function eventColumns(
   ctx: Context,
@@ -147,24 +172,7 @@ export function eventColumns(
   if (!input.move && !input.letter && !input.gift) throw new HttpError(400, 'event_empty');
   if (input.move && !validBotHome(ctx, input.move.lat, input.move.lon))
     throw new HttpError(400, 'home_not_land');
-  if (input.letter) {
-    const texts = [
-      input.letter.texts.de.first,
-      input.letter.texts.de.follow,
-      input.letter.texts.en.first,
-      input.letter.texts.en.follow,
-    ];
-    for (const text of texts) {
-      const error = letterTextError(text, input.letter.parchment);
-      if (error) throw new HttpError(400, error === 'too_long' ? 'letter_too_long' : 'event_texts');
-    }
-    if (new Set(input.letter.media).size !== input.letter.media.length)
-      throw new HttpError(400, 'bad_request');
-    for (const media of input.letter.media) {
-      if (!ctx.db.get('SELECT 1 FROM central_bot_media WHERE id = ? AND bot_id = ?', media, botId))
-        throw new HttpError(400, 'media_unknown');
-    }
-  }
+  if (input.letter) checkLetter(ctx, botId, input.letter, input.letter.parchment);
   if (input.gift && 'species' in input.gift && !botSpeciesAllowed(input.gift.species))
     throw new HttpError(400, 'bad_request');
   // v1.3.1: owl biscuits and treats (v1.5.1 also mealworms) are put into a letter (SPEC 10.8).

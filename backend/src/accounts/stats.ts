@@ -95,11 +95,27 @@ export function giftBlockOf(ctx: Context, userId: string, now: number): GiftBloc
 }
 
 /**
- * Checks the rule before a gift of gold or an owl; the player only learns that only active
- * players can give something every two weeks (`gift_not_allowed`, SPEC 9.1.5).
+ * v1.5.2: when a player who gave something in the last 14 days may give again: midnight (UTC)
+ * after the 14 days of the window (SPEC 9.1.5). Null if that is not what holds them back.
+ */
+export function giftAgainAt(ctx: Context, userId: string, now: number): number | null {
+  if (giftBlockOf(ctx, userId, now) !== 'recent_gift') return null;
+  const day = ctx.db.get<{ last_gift_day: string | null }>(
+    'SELECT last_gift_day FROM users WHERE id = ?',
+    userId,
+  )?.last_gift_day;
+  return day ? Date.parse(`${day}T00:00:00Z`) + GIFTS.WINDOW_DAYS * TIME.DAY : null;
+}
+
+/**
+ * Checks the rule before a gift of gold or an owl. The player learns only that only active
+ * players can give something every two weeks (`gift_not_allowed`, SPEC 9.1.5) – or, v1.5.2,
+ * that they already gave something in the last two weeks (`gift_recent`).
  */
 export function requireGiftAllowed(ctx: Context, userId: string, now: number): void {
-  if (giftBlockOf(ctx, userId, now) !== null) throw new HttpError(403, 'gift_not_allowed');
+  const block = giftBlockOf(ctx, userId, now);
+  if (block === 'recent_gift') throw new HttpError(403, 'gift_recent');
+  if (block !== null) throw new HttpError(403, 'gift_not_allowed');
 }
 
 /** The day log only needs the last two weeks (04:00 clean-up). */

@@ -211,7 +211,7 @@ test.describe('Eulen (Stufe 3, SPEC 8.5, 8.7, 9.2, 9.3, 17.4)', () => {
     });
     await other.goto('/app/briefe');
     await other.getByRole('link', { name: new RegExp(anna.name) }).click({ timeout: 30_000 });
-    await expect(other.getByText('Begleitbrief zur Eule Ohrchen')).toBeVisible({ timeout: 30_000 });
+    await expect(other.getByText('Mit dabei: die Eule Ohrchen')).toBeVisible({ timeout: 30_000 });
     await expect(other.getByText('Pass gut auf Ohrchen auf!')).toBeVisible();
     await other.goto('/app/eulen');
     await expect(other.getByRole('heading', { name: 'Ohrchen', exact: true })).toBeVisible();

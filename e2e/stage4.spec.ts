@@ -130,7 +130,7 @@ test.describe('Stufe 4 (SPEC 7, 9.6–9.9, 17.4)', () => {
     );
     await other.goto('/app/briefe');
     await other.getByRole('link', { name: new RegExp(anna.name) }).click({ timeout: 30_000 });
-    await expect(other.getByText('Begleitbrief zum Küken Daune')).toBeVisible({ timeout: 30_000 });
+    await expect(other.getByText('Mit dabei: das Küken Daune')).toBeVisible({ timeout: 30_000 });
     await other.goto('/app/eulen');
     await expect(other.getByRole('heading', { name: 'Daune', exact: true })).toBeVisible();
     await expect(other.getByText(/Küken – erwachsen ab/)).toBeVisible();

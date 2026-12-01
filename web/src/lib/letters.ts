@@ -1,4 +1,5 @@
 /** Writing and reading letters in the browser (SPEC 5.8, 8.4). */
+import type { Enclosure } from '@posteulen/shared/enclosure.ts';
 import { sanitizeLetterText, type Parchment } from '@posteulen/shared/text-rules.ts';
 import type { LetterStyle } from '@posteulen/shared/crypto/letter.ts';
 import { api, ApiError } from './api.ts';
@@ -29,8 +30,8 @@ export interface ApiLetter {
     /** v0.7: the holder of a visiting owl that carried my reply (null: not a contact). */
     readonly holderName?: string | null;
   };
-  /** Cover letter to gold: the amount in tenths. */
-  readonly coverGold?: number;
+  /** v1.5.2: what came with the letter: gold (tenths), an owl, a chick, a bot's pouch gift. */
+  readonly enclosure?: Enclosure | null;
   readonly role: 'sender' | 'recipient';
   readonly ciphertext: string | null;
   readonly wrap: string | null;

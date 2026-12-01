@@ -30,6 +30,14 @@ export function date(ms: number): string {
   return format({ day: '2-digit', month: '2-digit', year: 'numeric' }, ms);
 }
 
+/**
+ * v1.5.2: day, month written out and time, e.g. "12. Dezember um 01:00" (British: "12 December
+ * at 01:00") – a fixed moment in a sentence, never a countdown.
+ */
+export function dayAndTime(ms: number): string {
+  return format({ day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }, ms);
+}
+
 /** Time of day, in the notation of the language. */
 export function time(ms: number): string {
   return format({ hour: '2-digit', minute: '2-digit' }, ms);

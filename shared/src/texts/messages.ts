@@ -48,6 +48,16 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '1.5.2',
+    title: 'Gut sichtbar beigelegt: Version 1.5.2',
+    paragraphs: [
+      'Die Posteulen haben ihre Satteltaschen neu beschriftet:',
+      '• Was eine Eule zusammen mit einem Brief bringt, steht jetzt gut sichtbar auf einem Schildchen oben auf dem Pergament – Gold, eine Eule, ein Küken oder Eulenkekse, Leckerlis und Mehlwürmer von einem Bot. So übersiehst du kein Mitbringsel mehr.',
+      '• Hast du in den letzten zwei Wochen schon Gold oder eine Eule verschenkt, sagt dir die Eulenübersicht jetzt genau das – und ab wann du wieder etwas verschenken kannst. Mit zu wenig Fleiß hat das nichts zu tun.',
+      'Frohes Schreiben!',
+    ],
+  },
+  {
     version: '1.5.1',
     title: 'Pünktlich wie ein Eulenwecker: Version 1.5.1',
     paragraphs: [
@@ -549,6 +559,16 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '1.5.2',
+    title: 'Clearly labelled: version 1.5.2',
+    paragraphs: [
+      'The post owls have relabelled their saddlebags:',
+      '• Whatever an owl brings along with a letter is now shown clearly on a little label at the top of the parchment – gold, an owl, a chick, or owl biscuits, treats and mealworms from a bot. So you will never miss a little present again.',
+      '• If you have already given away gold or an owl in the last two weeks, your owl overview now says exactly that – and from when you can give something again. It has nothing to do with not being active enough.',
+      'Happy writing!',
+    ],
+  },
   {
     version: '1.5.1',
     title: 'As punctual as an owl alarm clock: version 1.5.1',

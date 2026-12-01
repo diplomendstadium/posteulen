@@ -49,7 +49,13 @@ import {
   type DeliveryRow,
   type EventRow,
 } from './model.ts';
-import { checkArchive, ownOwlOut, owlModeOf, startBotFlight } from './flights.ts';
+import {
+  checkArchive,
+  ownOwlOut,
+  owlModeOf,
+  scheduleSpontaneous,
+  startBotFlight,
+} from './flights.ts';
 
 const REPLY_TOKENS = 8000;
 const SUMMARY_TOKENS = 4000;
@@ -138,7 +144,24 @@ export class CentralRunner {
           ORDER BY d.not_before, d.created_at, d.id LIMIT 1`,
         now,
       );
-      if (!delivery) return;
+      if (!delivery) {
+        // v1.5.2: personalised letters of an edited event (SPEC 10.8).
+        const rewrite = this.ctx.db.get<DeliveryRow>(
+          'SELECT * FROM central_bot_deliveries WHERE rewrite = 1 ORDER BY started_at, id LIMIT 1',
+        );
+        if (!rewrite) return;
+        try {
+          await this.rewrite(rewrite);
+        } catch (error) {
+          // Never loop on the same letter: it gets the new text without a personal reaction.
+          this.ctx.db.transaction(() => this.plainRewrite(rewrite, true));
+          this.log(
+            error instanceof Error ? error.message : 'Unerwarteter Fehler.',
+            'Der Brief bekam den geänderten Text ohne persönliche Anpassung.',
+          );
+        }
+        continue;
+      }
       try {
         await this.process(delivery);
       } catch (error) {
@@ -242,7 +265,116 @@ export class CentralRunner {
       text = result.text;
       personalized = true;
     }
-    this.start(bot, delivery, event, text, personalized ? answered : [], mode, variant);
+    this.start(bot, delivery, event, text, personalized ? answered : [], mode, variant, language);
+  }
+
+  /**
+   * v1.5.2: an unread letter the AI had personalised, after its event was edited: the AI adapts
+   * the new text to the same letters of the player again. Until then the old text stays; if the
+   * letter is read in between, it stays as it is. Without AI it gets the new text unchanged and
+   * the player's letters wait for an answer again (the next letter of the bot answers them).
+   */
+  private async rewrite(delivery: DeliveryRow): Promise<void> {
+    const ctx = this.ctx;
+    const bot = centralBot(ctx, delivery.bot_id);
+    const event = delivery.event_id ? eventById(ctx, delivery.event_id) : undefined;
+    const letter = delivery.letter_id
+      ? ctx.db.get<{ id: string; read: number; sent_at: number }>(
+          'SELECT id, read, sent_at FROM letters WHERE id = ?',
+          delivery.letter_id,
+        )
+      : undefined;
+    if (!bot || event?.has_letter !== 1 || !letter || letter.read === 1) {
+      ctx.db.run('UPDATE central_bot_deliveries SET rewrite = 0 WHERE id = ?', delivery.id);
+      return;
+    }
+    const language = delivery.language ?? languageOf(ctx, delivery.user_id);
+    const planned = eventText(event, delivery.variant ?? 'follow', language);
+    const answered = ctx.db.all<ConversationLetter>(
+      `SELECT l.id, l.sender_id, l.sent_at, l.plaintext, l.ai_text, l.owl_name, l.owl_species, f.owl_sex
+         FROM central_bot_inbox i
+         JOIN letters l ON l.id = i.letter_id
+         LEFT JOIN flights f ON f.id = l.flight_id
+        WHERE i.answered_by = ? AND l.plaintext IS NOT NULL
+        ORDER BY l.sent_at, l.id`,
+      letter.id,
+    );
+    let text: string | null = null;
+    const filtered = await this.filtered(answered);
+    if ('problem' in filtered) {
+      this.log(filtered.detail, 'Der Brief bekam den geänderten Text ohne persönliche Anpassung.');
+    } else if (filtered.letters.length === 0) {
+      text = planned;
+    } else {
+      const result = await this.ask(bot, delivery.user_id, language, event.context, {
+        planned,
+        letters: filtered.letters,
+        before: letter.sent_at,
+        without: [letter.id, ...answered.map((item) => item.id)],
+      });
+      if ('text' in result) text = result.text;
+      else
+        this.log(result.detail, 'Der Brief bekam den geänderten Text ohne persönliche Anpassung.');
+    }
+    ctx.db.transaction(() => {
+      const fresh = ctx.db.get<DeliveryRow>(
+        'SELECT * FROM central_bot_deliveries WHERE id = ? AND rewrite = 1',
+        delivery.id,
+      );
+      const current = eventById(ctx, event.id);
+      if (!fresh || !current) return;
+      // Edited again in the meantime: the next round uses the newest text.
+      if (eventText(current, delivery.variant ?? 'follow', language) !== planned) return;
+      // Nothing left for a reaction (filter): the planned text answers the letters as before.
+      if (text === null || text === planned) this.plainRewrite(fresh, text === null);
+      else {
+        this.writeLetter(fresh, current, text);
+        ctx.db.run('UPDATE central_bot_deliveries SET rewrite = 0 WHERE id = ?', fresh.id);
+      }
+    });
+    const user = delivery.user_id;
+    ctx.hub.notify(user, 'chats');
+  }
+
+  /** v1.5.2: the new text of the event without a personal reaction (inside a transaction). */
+  private plainRewrite(delivery: DeliveryRow, reopen: boolean): void {
+    const ctx = this.ctx;
+    const event = delivery.event_id ? eventById(ctx, delivery.event_id) : undefined;
+    ctx.db.run(
+      'UPDATE central_bot_deliveries SET rewrite = 0, personalized = 0 WHERE id = ?',
+      delivery.id,
+    );
+    if (!event || !delivery.letter_id) return;
+    const language = delivery.language ?? languageOf(ctx, delivery.user_id);
+    const text = eventText(event, delivery.variant ?? 'follow', language);
+    if (!this.writeLetter(delivery, event, text)) return;
+    // Without the AI's reaction the player's letters wait for an answer again (SPEC 10.9).
+    if (!reopen) return;
+    for (const open of ctx.db.all<{ letter_id: string }>(
+      'SELECT letter_id FROM central_bot_inbox WHERE answered_by = ?',
+      delivery.letter_id,
+    )) {
+      ctx.db.run(
+        "UPDATE central_bot_inbox SET state = 'arrived', answered_by = NULL WHERE letter_id = ?",
+        open.letter_id,
+      );
+      ctx.db.run('UPDATE letters SET read = 0 WHERE id = ?', open.letter_id);
+    }
+    scheduleSpontaneous(ctx, delivery.bot_id, delivery.user_id, ctx.now());
+  }
+
+  /** v1.5.2: writes a new text into a letter nobody has read yet. */
+  private writeLetter(delivery: DeliveryRow, event: EventRow, text: string): boolean {
+    const media = mediaOf(event);
+    return (
+      this.ctx.db.run(
+        'UPDATE letters SET plaintext = ?, parchment = ?, media = ? WHERE id = ? AND read = 0',
+        text,
+        parchmentFor(text, event.parchment),
+        media.length > 0 ? JSON.stringify(media) : null,
+        delivery.letter_id,
+      ).changes === 1
+    );
   }
 
   /**
@@ -363,6 +495,9 @@ export class CentralRunner {
       >[];
       /** v0.8.3: the test of the control centre brings the bot's previous letter as history. */
       history?: readonly AiMessage[];
+      /** v1.5.2: rewriting a letter: only the conversation before it, without these letters. */
+      before?: number;
+      without?: readonly string[];
     },
   ): Promise<AiResult> {
     const ctx = this.ctx;
@@ -370,7 +505,7 @@ export class CentralRunner {
     if (!key) return { problem: 'no_key', detail: 'Es ist kein (gültiger) OpenAI-Key hinterlegt.' };
     const model = aiModel(ctx.db);
     const memory = userId
-      ? await this.memory(bot, userId, key, model)
+      ? await this.memory(bot, userId, key, model, request.before, request.without)
       : { summary: null, history: [...(request.history ?? [])] };
     if ('problem' in memory) return memory;
     if (!reserveCall(ctx.db, ctx.now(), 'bots'))
@@ -428,6 +563,8 @@ export class CentralRunner {
     userId: string,
     key: string,
     model: string,
+    before = Number.MAX_SAFE_INTEGER,
+    without: readonly string[] = [],
   ): Promise<{ summary: string | null; history: AiMessage[] } | AiProblem> {
     const ctx = this.ctx;
     const chat = ctx.db.get<{ bot_summary: string | null; bot_summarized_until: number | null }>(
@@ -436,18 +573,21 @@ export class CentralRunner {
       bot.id,
     );
     let summary = chat?.bot_summary ?? null;
-    const raw = ctx.db.all<ConversationLetter>(
-      `SELECT id, sender_id, sent_at, plaintext, ai_text FROM letters
-        WHERE ((sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?))
-          AND status = 'delivered' AND plaintext IS NOT NULL AND sent_at > ?
-          AND id NOT IN (SELECT letter_id FROM central_bot_inbox WHERE state = 'arrived')
-        ORDER BY sent_at, id`,
-      bot.id,
-      userId,
-      userId,
-      bot.id,
-      chat?.bot_summarized_until ?? -1,
-    );
+    const raw = ctx.db
+      .all<ConversationLetter>(
+        `SELECT id, sender_id, sent_at, plaintext, ai_text FROM letters
+          WHERE ((sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?))
+            AND status = 'delivered' AND plaintext IS NOT NULL AND sent_at > ? AND sent_at < ?
+            AND id NOT IN (SELECT letter_id FROM central_bot_inbox WHERE state = 'arrived')
+          ORDER BY sent_at, id`,
+        bot.id,
+        userId,
+        userId,
+        bot.id,
+        chat?.bot_summarized_until ?? -1,
+        before,
+      )
+      .filter((item) => !without.includes(item.id));
     // v1.4.3: the player's letters only in their filtered version (empty ones drop out).
     let history: ConversationLetter[] = [];
     for (const item of raw) {
@@ -507,6 +647,7 @@ export class CentralRunner {
     answered: readonly ConversationLetter[],
     mode: 'own' | 'loan',
     variant: 'first' | 'follow',
+    language: Language,
   ): void {
     const ctx = this.ctx;
     ctx.db.transaction(() => {
@@ -568,13 +709,14 @@ export class CentralRunner {
       }
       ctx.db.run(
         `UPDATE central_bot_deliveries SET state = 'started', variant = ?, letter_id = ?, flight_id = ?,
-                personalized = ?, started_at = ?, arrives_at = ? WHERE id = ?`,
+                personalized = ?, started_at = ?, arrives_at = ?, language = ? WHERE id = ?`,
         letterId ? variant : null,
         letterId,
         flight.flightId,
         answered.length > 0 ? 1 : 0,
         now,
         Math.round(flight.arrivesAt),
+        letterId ? language : null,
         delivery.id,
       );
     });

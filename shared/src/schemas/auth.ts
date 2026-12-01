@@ -129,8 +129,11 @@ export type LoginStartResponse =
 
 export const AdminReauthStart = v.strictObject({
   startLoginRequest: OpaqueStartLoginRequest,
-  /** v1.4.3: what the fresh login is for (missing: the password change). */
-  purpose: v.optional(v.picklist(['password', 'two_factor'])),
+  /**
+   * v1.4.3: what the fresh login is for (missing: the password change); v1.5.2 deleting an event
+   * of the control centre that ran.
+   */
+  purpose: v.optional(v.picklist(['password', 'two_factor', 'event_delete'])),
 });
 
 export const AdminPasswordStart = v.strictObject({

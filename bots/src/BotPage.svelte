@@ -127,7 +127,7 @@
     {#if tab === 'planned'}
       <PlannedEvents {bot} events={planned} onchanged={() => void load()} />
     {:else if tab === 'past'}
-      <PastEvents events={past} />
+      <PastEvents {bot} events={past} onchanged={() => void load()} />
     {:else}
       <BotSettingsForm {bot} onsaved={(fresh) => (bot = fresh)} />
       <section class="card danger-zone">

@@ -401,9 +401,12 @@ export const de = {
     returnsAt: 'Wieder zu Hause: ca. {time}',
     noOwl:
       'Gerade ist keine Eule einsatzbereit, und heute kannst du keine Leiheule mehr leihen (oder dir fehlen 0,1 Gold). Schau in die Menagerie oder warte, bis eine deiner Eulen zurück ist.',
-    coverGold: 'Begleitbrief zu {amount}',
-    coverOwl: 'Begleitbrief zur Eule {owl}',
-    coverChick: 'Begleitbrief zum Küken {owl}',
+    /** v1.5.2: what came with a letter – the same plate for every kind (SPEC 8.4). */
+    withGold: 'Mit dabei: {amount}',
+    withOwl: 'Mit dabei: die Eule {owl}',
+    withChick: 'Mit dabei: das Küken {owl}',
+    withSpecies: 'Mit dabei: eine Eule ({species})',
+    withItems: 'Mit dabei: {items}',
     send: 'Absenden',
     sent: 'Die Eule ist losgeflogen.',
     tooLong: 'Der Text ist zu lang.',
@@ -706,6 +709,9 @@ export const de = {
     perchRescueAlt: 'Leere Stange',
     /** v1.3: the rule on gifts, as the players learn it (SPEC 9.1.5). */
     giftRule: 'Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken.',
+    /** v1.5.2: held back only by a gift in the last two weeks (SPEC 9.1.5). */
+    giftRecent:
+      'Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt. Ab dem {time} kannst du wieder etwas verschenken.',
     stateBrooding: 'Brütet bis {until}.',
     stateMenagerie: 'Hilft im Eulenpostamt aus bis {until}.',
     loanUntil: 'Leiheule – muss bis {until} losfliegen.',
@@ -1505,7 +1511,7 @@ export const de = {
     variantFirst: 'Erstkontakt',
     variantFollow: 'Folgebrief',
     previewParchment: 'Pergament: {size}',
-    previewGift: 'Dazu: {gift}',
+    previewGift: 'Mit dabei: {gift}',
     aiTest: 'KI-Personalisierung testen',
     aiTestIntro:
       'Ein ausgedachter Spielerbrief – die KI zeigt, wie sie den Folgebrief dieses Events daraufhin anpassen würde (wer dem Bot schreibt, kennt ihn schon). Als bisheriger Verlauf dient der Brief des vorigen Events. Im echten Betrieb bekommt die KI die letzten 15 Briefe mit dem Spieler und eine Zusammenfassung der älteren. Es wird nichts verschickt, gespeichert oder gezählt (außer im KI-Kontingent).',
@@ -1548,6 +1554,19 @@ export const de = {
     reachHint:
       'ca. = geschätzt aus den Flügen zum nächsten und zum entferntesten Spieler mit den heutigen Einstellungen (ohne Wartezeit auf die eigene Bot-Eule).',
     pastArchived: 'Abgeschlossen: {time}',
+    /** v1.5.2: editing and deleting events that ran (SPEC 10.8, 10.10). */
+    pastEdit: 'Texte bearbeiten',
+    pastEditIntro:
+      'Dieses Event ist schon gelaufen. Du kannst nur noch die Texte, die Bilder und den Kontext ändern. Die Änderung erreicht nur Briefe, die noch niemand gelesen hat – auch solche, die gerade unterwegs sind. Briefe, die die KI persönlich auf einen Spielerbrief angepasst hatte, passt sie mit dem neuen Text noch einmal an; bis dahin behalten sie den alten Text. Gelesene Briefe bleiben, wie sie sind.',
+    pastEdited:
+      'Gespeichert. Ungelesene Briefe mit neuem Text: {changed}. Persönlich angepasste Briefe, die die KI neu anpasst: {rewriting}.',
+    pastDelete: 'Endgültig löschen',
+    pastDeleteTitle: 'Event endgültig löschen',
+    pastDeleteWarning:
+      'Achtung, das lässt sich nicht rückgängig machen! Das Event verschwindet mit allen seinen Briefen aus den Briefwechseln aller Spieler – auch mit Briefen, die schon gelesen wurden. Bot-Eulen dieses Events, die noch unterwegs sind oder bei Spielern rasten, verschwinden ersatzlos mit allem, was sie tragen. Gelöscht werden auch die Antworten der Spieler auf diesen Brief (bis zum nächsten Brief eines Events) und die spontanen Antworten des Bots darauf; Eulen von Spielern, die gerade eine solche Antwort tragen, kehren um. Geschenke, die schon angekommen sind (Gold, Eule, Beutel), bleiben bei den Spielern. Ein Umzug des Bots bleibt, ebenso die Gesamtstatistik des Bots.',
+    pastDeletePassword: 'Zur Bestätigung: Passwort des Kontrollzentrums',
+    pastDeleteRun: 'Event endgültig löschen',
+    pastDeleted: 'Gelöscht. Briefe des Events: {letters}. Antworten von Spielern: {replies}.',
     pastNumbers:
       '{recipients} Empfänger · {sent} abgeschickt · {delivered} zugestellt · {read} gelesen · {replies} Antworten',
     importTitle: 'Export und Import',
@@ -1612,6 +1631,8 @@ export const de = {
   },
   errors: {
     gift_not_allowed: 'Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken.',
+    gift_recent:
+      'Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt. Ein Geschenk ist alle zwei Wochen möglich.',
     rescue_done_today: 'Das hat diese Eule heute schon bekommen. Morgen wieder!',
     rescue_healed: 'Diese Eule ist schon wieder gesund.',
     rescue_not_healed: 'Diese Eule ist noch nicht wieder gesund.',
@@ -1730,7 +1751,9 @@ export const de = {
     home_not_land: 'Dieser Ort liegt im Wasser. Bitte einen Ort an Land wählen.',
     event_empty: 'Ein Event braucht einen Umzug, einen Brief oder ein Geschenk.',
     event_in_past: 'Der Zeitpunkt liegt in der Vergangenheit.',
-    event_started: 'Dieses Event läuft schon und lässt sich nicht mehr ändern.',
+    event_started:
+      'Dieses Event ist schon gelaufen. Texte, Bilder und Kontext änderst du unter „Vergangene Events“.',
+    event_planned: 'Dieses Event ist noch geplant. Bitte unter „Geplante Events“ bearbeiten.',
     event_texts: 'Bitte alle vier Fassungen des Briefs ausfüllen (ohne Emojis).',
     media_invalid: 'Das Bild lässt sich nicht lesen. Erlaubt sind JPEG, PNG und WebP.',
     media_too_large: 'Das Bild ist zu groß (höchstens 5 MB).',

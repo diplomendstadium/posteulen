@@ -102,6 +102,25 @@ export const EventInput = v.strictObject({
   context: Text(CENTRAL_BOTS.CONTEXT_MAX_CHARS),
 });
 
+/**
+ * v1.5.2: what can still change after an event ran (SPEC 10.8): the four texts and the pictures
+ * of its letter (only letters nobody has read yet change) and the context for the AI.
+ */
+export const EventContent = v.strictObject({
+  letter: v.nullable(
+    v.strictObject({
+      texts: v.strictObject({ de: LetterTexts, en: LetterTexts }),
+      media: v.pipe(v.array(Id), v.maxLength(CENTRAL_BOTS.MEDIA_PER_LETTER)),
+    }),
+  ),
+  context: Text(CENTRAL_BOTS.CONTEXT_MAX_CHARS),
+});
+
+/** v1.5.2: deleting an event that ran needs the password once more (SPEC 10.10). */
+export const EventPurge = v.strictObject({
+  token: Id,
+});
+
 /** The test of the AI personalisation: nothing is sent or stored (SPEC 10.12). */
 export const AiTest = v.strictObject({
   language: v.picklist(['de', 'en']),
@@ -198,4 +217,5 @@ export const ExportFile = v.strictObject({
 
 export type ExportFileType = v.InferOutput<typeof ExportFile>;
 export type EventInputType = v.InferOutput<typeof EventInput>;
+export type EventContentType = v.InferOutput<typeof EventContent>;
 export type BotSettingsType = v.InferOutput<typeof BotSettings>;

@@ -9,6 +9,7 @@ import { requireStorage } from '../ops/storage.ts';
 import { christmasPaperOf } from './season.ts';
 import { owlLabel } from '../owls/globe.ts';
 import { windowStart } from '@posteulen/shared/chat-window.ts';
+import { enclosureOf } from '@posteulen/shared/enclosure.ts';
 import type { FastifyInstance } from 'fastify';
 import { SECURITY } from '@posteulen/shared/constants.ts';
 import { toBase64Url } from '@posteulen/shared/crypto/encoding.ts';
@@ -291,9 +292,13 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
       media: string | null;
       christmas: number;
       owl_km: number | null;
+      gift_species: string | null;
+      gift_biscuits: number | null;
+      gift_treats: number | null;
+      gift_mealworms: number | null;
     }>(
       `SELECT l.*, COALESCE(NULLIF(f.gold, 0), e.gift_gold) AS gold_amount, f.owl_kind AS flight_owl_kind, f.holder_id AS flight_holder,
-              o.km_flown AS owl_km
+              o.km_flown AS owl_km, e.gift_species, e.gift_biscuits, e.gift_treats, e.gift_mealworms
          FROM letters l LEFT JOIN flights f ON f.id = l.flight_id
          LEFT JOIN owls o ON o.id = f.owl_id
          LEFT JOIN central_bot_events e ON e.id = l.bot_event_id
@@ -313,6 +318,7 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
       christmasPaper: christmasPaperOf(ctx, me, peer),
       letters: rows.map((row) => {
         const mine = row.sender_id === me;
+        const owlName = owlLabel({ name: row.owl_name, km_flown: row.owl_km ?? 0 });
         return {
           id: row.id,
           senderId: row.sender_id,
@@ -332,7 +338,7 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
           arrivalSeen: mine ? true : row.arrival_seen === 1,
           owl: {
             // v1.3: with 🌍 if the owl has flown around the Earth (SPEC 9.2.1).
-            name: owlLabel({ name: row.owl_name, km_flown: row.owl_km ?? 0 }),
+            name: owlName,
             species: row.owl_species,
             ...carrierOf(me, row, (id) =>
               // v0.8: a reply handed to the owl of a bot names the bot.
@@ -341,10 +347,10 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
                 : null,
             ),
           },
-          // What a cover letter belongs to (SPEC 8.4): amount of gold or the gifted owl. v1.2.2: the
-          // flight of a control-centre bot carries no gold – its gift is in the event, which can
-          // no longer be changed or deleted once it has started.
-          ...(row.kind === 'cover_gold' ? { coverGold: row.gold_amount ?? 0 } : {}),
+          // v1.5.2: what came with the letter (SPEC 8.4) – the same plate for gold, an owl, a chick
+          // and what a bot puts into the pouch. The gifts of a control-centre bot are in its event
+          // (its flight carries no gold, D-398); they never change after it ran.
+          enclosure: enclosureOf(row, owlName),
           role: mine ? 'sender' : 'recipient',
           ciphertext: row.ciphertext ? toBase64Url(row.ciphertext) : null,
           // Letters to and from bots are plain text (SPEC 10.1).

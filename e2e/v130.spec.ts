@@ -277,6 +277,12 @@ test.describe('Version 1.3.0: Oberfläche', () => {
     await expect(page.getByTestId('gift-rule')).toHaveText(
       /^ℹ\s*Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken\.$/,
     );
+    // v1.5.2: held back only by a gift in the last two weeks – the note says so, with a date.
+    query("UPDATE users SET last_gift_day = date('now') WHERE id = ?", idOf(me.name));
+    await page.reload();
+    await expect(page.getByTestId('gift-rule')).toHaveText(
+      /^ℹ\s*Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt\. Ab dem \d{1,2}\. \p{L}+ um \d\d:\d\d kannst du wieder etwas verschenken\.$/u,
+    );
   });
 
   test('ein Brief in Schreibmaschinenschrift für ASCII-Art – für beide Seiten', async ({

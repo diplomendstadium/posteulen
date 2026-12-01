@@ -137,6 +137,29 @@ test.describe('Bots-Kontrollzentrum (v0.8)', () => {
     await page.getByRole('tab', { name: 'Vergangene Events' }).click();
     await expect(page.getByTestId('past-event')).toHaveCount(1);
 
+    // v1.5.2: an event that ran – only texts, pictures and context; deleting asks for the password.
+    await page.getByRole('button', { name: 'Texte bearbeiten' }).click();
+    const form = page.getByTestId('event-form');
+    await expect(form).toContainText('Dieses Event ist schon gelaufen.');
+    await expect(form.getByLabel('Zeitpunkt (Ortszeit dieses Geräts)')).toHaveCount(0);
+    await form.getByLabel(/Deutsch – Erstkontakt/).fill('Ahoi! Neu überarbeitet.');
+    await form.getByRole('button', { name: 'Event speichern' }).click();
+    // Other accounts of the shared test instance have not read theirs yet; our player has.
+    await expect(page.getByRole('status')).toHaveText(
+      /^Gespeichert\. Ungelesene Briefe mit neuem Text: [\d.]+\. Persönlich angepasste Briefe, die die KI neu anpasst: 0\.$/,
+    );
+    await player.reload();
+    await expect(player.getByText('Ahoi! Ich bin neu in eurer Gegend.')).toBeVisible();
+    await expect(player.getByText('Ahoi! Neu überarbeitet.')).toHaveCount(0);
+    await page.getByTestId('past-event').getByRole('button', { name: 'Endgültig löschen' }).click();
+    const purge = page.getByTestId('event-purge');
+    await expect(purge).toContainText('Achtung, das lässt sich nicht rückgängig machen!');
+    await purge.getByLabel('Zur Bestätigung: Passwort des Kontrollzentrums').fill('falsch falsch');
+    await purge.getByRole('button', { name: 'Event endgültig löschen' }).click();
+    await expect(purge.getByRole('alert')).toContainText('Passwort');
+    await purge.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(page.getByTestId('event-purge')).toHaveCount(0);
+
     // Deleting needs the exact name; the player gets a system message.
     await page.getByRole('tab', { name: 'Einstellungen' }).click();
     await page.getByLabel('Zum Bestätigen den Namen des Bots eintippen').fill('Kapitän Ahoi');

@@ -81,7 +81,7 @@ export async function login(
 /** Fresh login before the password change or switching the second factor (v1.4.3 with code). */
 async function reauth(
   password: string,
-  purpose: 'password' | 'two_factor',
+  purpose: 'password' | 'two_factor' | 'event_delete',
   code?: string,
 ): Promise<{ token: string } | 'wrong' | 'code' | { wait: number }> {
   const client = await opaqueClient();
@@ -106,6 +106,17 @@ async function reauth(
     if (error instanceof ApiError && error.code === 'login_failed') return 'wrong';
     throw error;
   }
+}
+
+/**
+ * v1.5.2: a fresh login before an event of the control centre that ran is deleted for good
+ * (SPEC 10.10); the token is good for one deletion within five minutes.
+ */
+export function confirmEventDelete(
+  password: string,
+  code?: string,
+): Promise<{ token: string } | 'wrong' | 'code' | { wait: number }> {
+  return reauth(password, 'event_delete', code);
 }
 
 export interface TwoFactorState {

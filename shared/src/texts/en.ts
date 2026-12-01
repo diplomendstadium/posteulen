@@ -383,9 +383,11 @@ export const en: Texts = {
     returnsAt: 'Back home: around {time}',
     noOwl:
       'No owl is ready right now, and you cannot borrow another loan owl today (or you are short of 0.1 gold). Have a look in the Menagerie or wait until one of your owls is back.',
-    coverGold: 'Cover letter for {amount}',
-    coverOwl: 'Cover letter for the owl {owl}',
-    coverChick: 'Cover letter for the chick {owl}',
+    withGold: 'Comes with: {amount}',
+    withOwl: 'Comes with: the owl {owl}',
+    withChick: 'Comes with: the chick {owl}',
+    withSpecies: 'Comes with: an owl ({species})',
+    withItems: 'Comes with: {items}',
     send: 'Send',
     sent: 'The owl has taken off.',
     tooLong: 'The text is too long.',
@@ -673,6 +675,8 @@ export const en: Texts = {
     toRescue: 'To the rescue centre',
     perchRescueAlt: 'Empty perch',
     giftRule: 'Only active players can give away gold or an owl, once every two weeks.',
+    giftRecent:
+      'You have already given away gold or an owl in the last two weeks. From {time} you can give something again.',
     stateBrooding: 'Brooding until {until}.',
     stateMenagerie: 'Helping out at the owl post office until {until}.',
     loanUntil: 'Loan owl – must take off by {until}.',
@@ -1442,7 +1446,7 @@ export const en: Texts = {
     variantFirst: 'First contact',
     variantFollow: 'Follow-up letter',
     previewParchment: 'Parchment: {size}',
-    previewGift: 'With it: {gift}',
+    previewGift: 'Comes with: {gift}',
     aiTest: 'Test the AI personalisation',
     aiTestIntro:
       'An imagined letter of a player – the AI shows how it would adapt the follow-up letter of this event (whoever writes to the bot already knows it). The letter of the previous event serves as the conversation so far. In real use the AI gets the last 15 letters with the player and a summary of older ones. Nothing is sent, stored or counted (except in the AI quota).',
@@ -1484,6 +1488,18 @@ export const en: Texts = {
     reachHint:
       'approx. = estimated from the flights to the nearest and the farthest player with today’s settings (without waiting for the bot’s own owl).',
     pastArchived: 'Finished: {time}',
+    pastEdit: 'Edit texts',
+    pastEditIntro:
+      'This event has already run. You can only change its texts, pictures and context. The change reaches only letters nobody has read yet – including those still on their way. Letters the AI had personalised to a player’s letter are personalised again with the new text; until then they keep the old text. Letters already read stay as they are.',
+    pastEdited:
+      'Saved. Unread letters with the new text: {changed}. Personalised letters the AI adapts again: {rewriting}.',
+    pastDelete: 'Delete for good',
+    pastDeleteTitle: 'Delete event for good',
+    pastDeleteWarning:
+      'Careful, this cannot be undone! The event disappears with all its letters from the conversations of all players – including letters already read. Bot owls of this event still on their way or resting with players vanish without a trace, with everything they carry. The players’ replies to this letter (up to the next letter of an event) and the bot’s spontaneous answers to them are deleted as well; players’ owls carrying such a reply turn back. Gifts that have already arrived (gold, owl, pouch) stay with the players. A move of the bot stays, and so do the bot’s overall statistics.',
+    pastDeletePassword: 'To confirm: password of the control centre',
+    pastDeleteRun: 'Delete event for good',
+    pastDeleted: 'Deleted. Letters of the event: {letters}. Replies of players: {replies}.',
     pastNumbers:
       '{recipients} recipients · {sent} sent · {delivered} delivered · {read} read · {replies} replies',
     importTitle: 'Export and import',
@@ -1547,6 +1563,8 @@ export const en: Texts = {
   },
   errors: {
     gift_not_allowed: 'Only active players can give away gold or an owl, once every two weeks.',
+    gift_recent:
+      'You have already given away gold or an owl in the last two weeks. One gift every two weeks is possible.',
     rescue_done_today: 'This owl has already had that today. Again tomorrow!',
     rescue_healed: 'This owl is already well again.',
     rescue_not_healed: 'This owl is not well yet.',
@@ -1661,7 +1679,9 @@ export const en: Texts = {
     home_not_land: 'This place is in the water. Please choose a place on land.',
     event_empty: 'An event needs a move, a letter or a gift.',
     event_in_past: 'The time lies in the past.',
-    event_started: 'This event is already running and can no longer be changed.',
+    event_started:
+      'This event has already run. Change its texts, pictures and context under “Past events”.',
+    event_planned: 'This event is still planned. Please edit it under “Planned events”.',
     event_texts: 'Please fill in all four versions of the letter (without emojis).',
     media_invalid: 'The picture cannot be read. JPEG, PNG and WebP are allowed.',
     media_too_large: 'The picture is too large (at most 5 MB).',

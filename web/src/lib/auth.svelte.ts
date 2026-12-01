@@ -42,6 +42,8 @@ export interface Profile {
   readonly asciiMode?: boolean;
   /** v1.3: gold or an owl may be given right now (SPEC 9.1.5). */
   readonly canGift?: boolean;
+  /** v1.5.2: held back only by a gift in the last two weeks: from when it goes again. */
+  readonly giftAgainAt?: number | null;
   /** v1.4: a planned or running holiday (SPEC 8.10, 9.12). */
   readonly vacation?: {
     readonly startsAt: number;

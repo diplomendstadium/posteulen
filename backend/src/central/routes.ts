@@ -13,7 +13,9 @@ import {
   BotDelete,
   BotSettings,
   BotStateChange,
+  EventContent,
   EventInput,
+  EventPurge,
   ExportRequest,
 } from '@posteulen/shared/schemas/bots.ts';
 import { normalizeName } from '@posteulen/shared/names.ts';
@@ -40,6 +42,7 @@ import {
   updateSettings,
 } from './admin.ts';
 import { deleteCentralBot } from './service.ts';
+import { editStartedEvent, purgeEvent } from './event-changes.ts';
 import { normalizeImage, storeMedia } from './media.ts';
 import { applyImport, exportBots, planImport } from './transfer.ts';
 
@@ -270,6 +273,39 @@ export function registerBotsCentreRoutes(app: FastifyInstance, ctx: Context): vo
       return { ok: true };
     },
   );
+
+  // v1.5.2: an event that ran – texts, pictures and context (only unread letters change).
+  app.put('/api/bots/:id/events/:event/content', { preHandler: authenticated }, async (request) => {
+    const body = parse(EventContent, request.body);
+    const after: (() => void)[] = [];
+    const result = ctx.db.transaction(() =>
+      editStartedEvent(ctx, botOf(request), idParam(request, 'event'), body, ctx.now(), (work) =>
+        after.push(work),
+      ),
+    );
+    for (const work of after) work();
+    ctx.centralBots.kick();
+    return result;
+  });
+
+  // v1.5.2: deleting an event completely, also after it ran – only after a fresh login
+  // (SPEC 10.10, 10.12).
+  app.post('/api/bots/:id/events/:event/purge', { preHandler: authenticated }, async (request) => {
+    const body = parse(EventPurge, request.body);
+    const token = ctx.reauthTokens.get(body.token, ctx.now());
+    if (token?.subject !== 'bots' || token.purpose !== 'bots-event_delete')
+      throw new HttpError(403, 'reauth_required');
+    ctx.reauthTokens.delete(body.token);
+    const after: (() => void)[] = [];
+    const result = ctx.db.transaction(() =>
+      purgeEvent(ctx, botOf(request), idParam(request, 'event'), ctx.now(), (work) =>
+        after.push(work),
+      ),
+    );
+    for (const work of after) work();
+    ctx.centralBots.kick();
+    return result;
+  });
 
   // ── Bilder ──
   app.post(

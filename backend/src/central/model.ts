@@ -81,6 +81,10 @@ export interface DeliveryRow {
   readonly started_at: number | null;
   /** v0.8.3: planned on take-off, real on arrival. */
   readonly arrives_at: number | null;
+  /** v1.5.2: language of the letter (null: started before v1.5.2). */
+  readonly language: 'de' | 'en' | null;
+  /** v1.5.2: 1 = the AI personalises the letter again with the edited event text. */
+  readonly rewrite: number;
 }
 
 export interface PlayerRow {

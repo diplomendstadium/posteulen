@@ -44,7 +44,7 @@
     waterOwl,
     type Owl,
   } from '../lib/owls.ts';
-  import { dateTime, duration } from '../lib/format.ts';
+  import { dateTime, dayAndTime, duration } from '../lib/format.ts';
   import { menagerieWage, speciesPrice } from '@posteulen/shared/game/chance.ts';
   import { errorMessage } from '../lib/messages.ts';
   import { live, refreshTopics } from '../lib/live.svelte.ts';
@@ -99,6 +99,8 @@
   const giftBlocked = $derived(
     !giftAllowed && owls.some((owl) => owl.actions.gift || canSendGold(owl)),
   );
+  // v1.5.2: held back only by a gift in the last two weeks – say so, with the moment it goes again.
+  const giftAgainAt = $derived(account.profile?.giftAgainAt ?? null);
 
   /**
    * v1.4: only buttons that can be pressed right now stand under an owl (SPEC 8.5) – what does not
@@ -405,7 +407,11 @@
 {#if giftBlocked}
   <!-- v1.4: once above the cards instead of under every card (SPEC 9.1.5, 8.5). -->
   <p class="notice" data-testid="gift-rule">
-    <span aria-hidden="true">ℹ</span><span>{t.owls.giftRule}</span>
+    <span aria-hidden="true">ℹ</span><span
+      >{giftAgainAt !== null
+        ? fill(t.owls.giftRecent, { time: dayAndTime(giftAgainAt) })
+        : t.owls.giftRule}</span
+    >
   </p>
 {/if}
 

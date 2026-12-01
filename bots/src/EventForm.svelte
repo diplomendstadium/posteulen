@@ -3,6 +3,8 @@
    * v0.8: planning an event (SPEC 10.8): time, move, letter in four versions (first contact and
    * follow-up, German and English) with up to two pictures, gift, context for the AI. Before
    * saving: preview as the players will see it, and a test of the AI personalisation.
+   * v1.5.2: an event that ran keeps time, move, gift, parchment and owl; only its texts, pictures
+   * and context change (only letters nobody has read yet, SPEC 10.8).
    */
   import { CENTRAL_BOTS, LETTER, TIME } from '@posteulen/shared/constants.ts';
   import { SPECIES } from '@posteulen/shared/species.ts';
@@ -18,12 +20,13 @@
     bot,
     event = null,
     ondone,
-  }: { bot: BotView; event?: EventView | null; ondone: () => void } = $props();
+  }: { bot: BotView; event?: EventView | null; ondone: (note?: string) => void } = $props();
 
   const species = SPECIES.filter((item) => !item.mythical || item.forBots);
 
   // The form starts from the event being edited (or empty) and is then edited freely.
   const start = (() => event)();
+  const started = start !== null && start.state !== 'planned';
   let due = $state(toLocalInput(start?.dueAt ?? Date.now() + TIME.DAY));
   let withMove = $state(start?.move !== null && start?.move !== undefined);
   let moveLat = $state<number | null>(start?.move?.lat ?? null);
@@ -135,6 +138,20 @@
   const save = (submit: SubmitEvent) => {
     submit.preventDefault();
     return run(async () => {
+      if (event && started) {
+        const result = await api<{ changed: number; rewriting: number }>(
+          'PUT',
+          `/api/bots/${bot.id}/events/${event.id}/content`,
+          {
+            letter: withLetter
+              ? { texts: $state.snapshot(letter.texts), media: $state.snapshot(letter.media) }
+              : null,
+            context,
+          },
+        );
+        ondone(fill(t.centre.pastEdited, { ...result }));
+        return;
+      }
       if (event) await api('PUT', `/api/bots/${bot.id}/events/${event.id}`, body());
       else await api('POST', `/api/bots/${bot.id}/events`, body());
       ondone();
@@ -191,13 +208,18 @@
 
 <form class="card" onsubmit={(submit) => void save(submit)} data-testid="event-form">
   <h2>{event ? t.centre.eventEdit : t.centre.eventNew}</h2>
-  <label for="event-due">{t.centre.dueAt}</label>
-  <input id="event-due" type="datetime-local" bind:value={due} required />
-  <p class="hint">{fill(t.admin.timeZoneNote, { zone: deviceTimeZone() })}</p>
+  {#if started}
+    <p class="hint" role="note">{t.centre.pastEditIntro}</p>
+  {:else}
+    <label for="event-due">{t.centre.dueAt}</label>
+    <input id="event-due" type="datetime-local" bind:value={due} required />
+    <p class="hint">{fill(t.admin.timeZoneNote, { zone: deviceTimeZone() })}</p>
 
-  <label class="choice"><input type="checkbox" bind:checked={withMove} /> {t.centre.withMove}</label
-  >
-  {#if withMove}
+    <label class="choice"
+      ><input type="checkbox" bind:checked={withMove} /> {t.centre.withMove}</label
+    >
+  {/if}
+  {#if withMove && !started}
     <fieldset>
       <legend>{t.centre.moveTo}</legend>
       <div class="coords">
@@ -222,23 +244,27 @@
     </fieldset>
   {/if}
 
-  <label class="choice"
-    ><input type="checkbox" bind:checked={withLetter} /> {t.centre.withLetter}</label
-  >
+  {#if !started}
+    <label class="choice"
+      ><input type="checkbox" bind:checked={withLetter} /> {t.centre.withLetter}</label
+    >
+  {/if}
   {#if withLetter}
     <fieldset>
       <legend>{t.centre.withLetter}</legend>
-      <label for="event-parchment">{t.centre.parchment}</label>
-      <select id="event-parchment" bind:value={letter.parchment}>
-        <option value="small">{t.centre.parchmentSmall}</option>
-        <option value="large">{t.centre.parchmentLarge}</option>
-      </select>
-      <label for="event-owl">{t.centre.eventOwl}</label>
-      <select id="event-owl" bind:value={letter.owlMode}>
-        <option value="default">{t.centre.owlDefault}</option>
-        <option value="own">{t.centre.owlOwn}</option>
-        <option value="loan">{t.centre.owlLoan}</option>
-      </select>
+      {#if !started}
+        <label for="event-parchment">{t.centre.parchment}</label>
+        <select id="event-parchment" bind:value={letter.parchment}>
+          <option value="small">{t.centre.parchmentSmall}</option>
+          <option value="large">{t.centre.parchmentLarge}</option>
+        </select>
+        <label for="event-owl">{t.centre.eventOwl}</label>
+        <select id="event-owl" bind:value={letter.owlMode}>
+          <option value="default">{t.centre.owlDefault}</option>
+          <option value="own">{t.centre.owlOwn}</option>
+          <option value="loan">{t.centre.owlLoan}</option>
+        </select>
+      {/if}
       {#each fields as [language, variant, label] (label)}
         <label for={`text-${language}-${variant}`}>{t.centre[label]}</label>
         <textarea
@@ -274,49 +300,52 @@
     </fieldset>
   {/if}
 
-  <fieldset>
-    <legend>{t.centre.gift}</legend>
-    <label class="choice"
-      ><input type="radio" value="none" bind:group={giftKind} /> {t.centre.giftNone}</label
-    >
-    <label class="choice"
-      ><input type="radio" value="gold" bind:group={giftKind} /> {t.centre.giftGold}</label
-    >
-    <label class="choice"
-      ><input type="radio" value="owl" bind:group={giftKind} /> {t.centre.giftOwl}</label
-    >
-    <label class="choice"
-      ><input type="radio" value="biscuits" bind:group={giftKind} /> {t.centre.giftBiscuits}</label
-    >
-    <label class="choice"
-      ><input type="radio" value="treats" bind:group={giftKind} /> {t.centre.giftTreats}</label
-    >
-    <label class="choice"
-      ><input type="radio" value="mealworms" bind:group={giftKind} />
-      {t.centre.giftMealworms}</label
-    >
-    {#if giftKind === 'gold'}
-      <label for="gift-gold">{t.centre.giftAmount}</label>
-      <input id="gift-gold" type="number" min="0.1" max="100" step="0.1" bind:value={giftGold} />
-    {:else if giftKind === 'owl'}
-      <label for="gift-species">{t.centre.giftSpecies}</label>
-      <select id="gift-species" bind:value={giftSpecies}>
-        {#each species as item (item.id)}<option value={item.id}>{speciesName(item.id)}</option
-          >{/each}
-      </select>
-    {:else if giftKind === 'biscuits' || giftKind === 'treats' || giftKind === 'mealworms'}
-      <label for="gift-count">{t.centre.giftCount}</label>
-      <input
-        id="gift-count"
-        type="number"
-        min="1"
-        max={CENTRAL_BOTS.GIFT_BAG_MAX}
-        step="1"
-        bind:value={giftCount}
-      />
-      {#if !withLetter}<p class="hint" role="note">{t.centre.giftNeedsLetter}</p>{/if}
-    {/if}
-  </fieldset>
+  {#if !started}
+    <fieldset>
+      <legend>{t.centre.gift}</legend>
+      <label class="choice"
+        ><input type="radio" value="none" bind:group={giftKind} /> {t.centre.giftNone}</label
+      >
+      <label class="choice"
+        ><input type="radio" value="gold" bind:group={giftKind} /> {t.centre.giftGold}</label
+      >
+      <label class="choice"
+        ><input type="radio" value="owl" bind:group={giftKind} /> {t.centre.giftOwl}</label
+      >
+      <label class="choice"
+        ><input type="radio" value="biscuits" bind:group={giftKind} />
+        {t.centre.giftBiscuits}</label
+      >
+      <label class="choice"
+        ><input type="radio" value="treats" bind:group={giftKind} /> {t.centre.giftTreats}</label
+      >
+      <label class="choice"
+        ><input type="radio" value="mealworms" bind:group={giftKind} />
+        {t.centre.giftMealworms}</label
+      >
+      {#if giftKind === 'gold'}
+        <label for="gift-gold">{t.centre.giftAmount}</label>
+        <input id="gift-gold" type="number" min="0.1" max="100" step="0.1" bind:value={giftGold} />
+      {:else if giftKind === 'owl'}
+        <label for="gift-species">{t.centre.giftSpecies}</label>
+        <select id="gift-species" bind:value={giftSpecies}>
+          {#each species as item (item.id)}<option value={item.id}>{speciesName(item.id)}</option
+            >{/each}
+        </select>
+      {:else if giftKind === 'biscuits' || giftKind === 'treats' || giftKind === 'mealworms'}
+        <label for="gift-count">{t.centre.giftCount}</label>
+        <input
+          id="gift-count"
+          type="number"
+          min="1"
+          max={CENTRAL_BOTS.GIFT_BAG_MAX}
+          step="1"
+          bind:value={giftCount}
+        />
+        {#if !withLetter}<p class="hint" role="note">{t.centre.giftNeedsLetter}</p>{/if}
+      {/if}
+    </fieldset>
+  {/if}
 
   <label for="event-context">{t.centre.context}</label>
   <textarea
@@ -377,7 +406,9 @@
   {#if error}<p class="error" role="alert">⚠ {error}</p>{/if}
   <p class="actions">
     <button class="button" type="submit" disabled={busy}>{t.centre.saveEvent}</button>
-    <button class="button secondary" type="button" onclick={ondone}>{t.centre.cancel}</button>
+    <button class="button secondary" type="button" onclick={() => ondone()}
+      >{t.centre.cancel}</button
+    >
   </p>
 </form>
 

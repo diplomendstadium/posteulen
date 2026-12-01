@@ -1,15 +1,42 @@
 <script lang="ts">
-  /** v0.8: the archive – events that ran, newest first, with aggregated numbers (SPEC 10.8). */
+  /**
+   * v0.8: the archive – events that ran, newest first, with aggregated numbers (SPEC 10.8).
+   * v1.5.2: their texts, pictures and context can still change (only unread letters), and they
+   * can be deleted for good after a fresh login (SPEC 10.10).
+   */
   import { fill, speciesName, t } from '../../admin/src/lib/i18n.svelte.ts';
   import { dateTime, gold } from './lib/format.ts';
+  import EventForm from './EventForm.svelte';
+  import EventPurge from './EventPurge.svelte';
   import EventReach from './EventReach.svelte';
-  import type { EventView } from './lib/types.ts';
+  import type { BotView, EventView } from './lib/types.ts';
 
-  let { events }: { events: readonly EventView[] } = $props();
+  let {
+    bot,
+    events,
+    onchanged,
+  }: { bot: BotView; events: readonly EventView[]; onchanged: () => void } = $props();
+
+  let editing = $state<EventView | null>(null);
+  let deleting = $state<string | null>(null);
+  let notice = $state<string | null>(null);
+
+  function done(note?: string): void {
+    editing = null;
+    deleting = null;
+    notice = note ?? null;
+    onchanged();
+  }
 </script>
 
 <h2 class="plate">{t.centre.pastTitle}</h2>
 <p class="card">{t.centre.pastRetention}</p>
+{#if notice}<p class="card notice" role="status">{notice}</p>{/if}
+{#if editing}
+  {#key editing}
+    <EventForm {bot} event={editing} ondone={done} />
+  {/key}
+{/if}
 {#if events.length === 0}
   <p class="card">{t.centre.pastNone}</p>
 {:else}
@@ -62,6 +89,37 @@
             </p>
           </details>
         {/if}
+        <p class="actions">
+          {#if event.state !== 'skipped'}
+            <button
+              class="button secondary"
+              type="button"
+              onclick={() => {
+                notice = null;
+                deleting = null;
+                editing = event;
+              }}>{t.centre.pastEdit}</button
+            >
+          {/if}
+          <button
+            class="button danger"
+            type="button"
+            aria-expanded={deleting === event.id}
+            onclick={() => {
+              notice = null;
+              editing = null;
+              deleting = deleting === event.id ? null : event.id;
+            }}>{t.centre.pastDelete}</button
+          >
+        </p>
+        {#if deleting === event.id}
+          <EventPurge
+            botId={bot.id}
+            eventId={event.id}
+            ondone={done}
+            oncancel={() => (deleting = null)}
+          />
+        {/if}
       </li>
     {/each}
   </ul>
@@ -77,5 +135,15 @@
 
   .text {
     white-space: pre-wrap;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .notice {
+    font-weight: 700;
   }
 </style>

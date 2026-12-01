@@ -15,6 +15,7 @@
   import { vault } from '../lib/vault.svelte.ts';
   import { showSceneImage } from '../lib/overlay.svelte.ts';
   import { deckleClass } from '../lib/deckle.ts';
+  import { bagItem } from '../lib/purse.ts';
   import { scrollToLatest, scrollToLetter } from '../lib/scroll.ts';
   import { clearReplyWith, clearWriteWith, replyWith, writeWith } from '../lib/reply.svelte.ts';
 
@@ -141,12 +142,28 @@
     }
   }
 
-  function coverText(letter: ShownLetter): string | null {
-    if (letter.kind === 'cover_gold')
-      return fill(t.letters.coverGold, { amount: goldText(letter.coverGold ?? 0) });
-    if (letter.kind === 'cover_owl') return fill(t.letters.coverOwl, { owl: letter.owl.name });
-    if (letter.kind === 'cover_chick') return fill(t.letters.coverChick, { owl: letter.owl.name });
-    return null;
+  /**
+   * v1.5.2: what came with the letter, one plate for every kind (SPEC 8.4): gold, an owl, a
+   * chick, an owl from a bot (by species) and owl biscuits, treats or mealworms from a bot.
+   */
+  function enclosure(letter: ShownLetter): { icon: string; text: string } | null {
+    const item = letter.enclosure;
+    if (!item) return null;
+    if ('gold' in item)
+      return { icon: '🪙', text: fill(t.letters.withGold, { amount: goldText(item.gold) }) };
+    if ('owl' in item) return { icon: '🦉', text: fill(t.letters.withOwl, { owl: item.owl }) };
+    if ('chick' in item)
+      return { icon: '🐣', text: fill(t.letters.withChick, { owl: item.chick }) };
+    if ('species' in item)
+      return {
+        icon: '🦉',
+        text: fill(t.letters.withSpecies, { species: speciesName(item.species) }),
+      };
+    const icons = { biscuits: '🍪', treats: '🍬', mealworms: '🪱' } as const;
+    return {
+      icon: icons[item.bag],
+      text: fill(t.letters.withItems, { items: bagItem(item.bag, item.count) }),
+    };
   }
 
   /**
@@ -276,7 +293,12 @@
         data-christmas={letter.christmas ? christmasPaper : undefined}
         use:tilt
       >
-        {#if coverText(letter)}<p class="cover">{coverText(letter)}</p>{/if}
+        {#if enclosure(letter)}
+          {@const plate = enclosure(letter)}
+          <p class="enclosure" data-testid="enclosure">
+            <span aria-hidden="true">{plate?.icon}</span><span>{plate?.text}</span>
+          </p>
+        {/if}
         {#if letter.text !== null}
           <LetterText text={letter.text} mono={letter.style === 'mono'} />
           {#if letter.media && letter.media.length > 0 && letter.role === 'recipient'}
@@ -520,9 +542,10 @@
     transform: none;
   }
 
-  /* v1.1: on Christmas parchment the cover note takes its ink. */
-  .sheet[data-christmas] .cover {
+  /* v1.1: on Christmas parchment the note of what came with the letter takes its ink. */
+  .sheet[data-christmas] .enclosure {
     color: inherit;
+    border-color: currentColor;
   }
 
   /* v1.2: the small print below the sheet, on a plate (no text directly on the page). */
@@ -550,7 +573,7 @@
 
   .meta,
   .status,
-  .cover,
+  .enclosure,
   .invalid,
   .pending {
     font-family: var(--font-body);
@@ -568,8 +591,17 @@
     }
   }
 
-  .cover {
-    margin: 0 0 0.25rem;
+  /* v1.5.2: what came with the letter – one clearly visible plate for every kind (SPEC 8.4). */
+  .enclosure {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 0.75rem;
+    padding: 0.3rem 0.7rem;
+    border: 2px dashed var(--wood-dark);
+    border-radius: var(--radius);
     font-weight: 700;
     color: var(--wood-dark);
   }
