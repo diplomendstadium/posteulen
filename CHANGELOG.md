@@ -3,6 +3,35 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v1.5.2 – Gut sichtbar beigelegt
+
+Wünsche des Auftraggebers (SPEC Anhang F, D-546 bis D-553).
+
+**Neu:**
+
+- **„Mit dabei“ im Briefwechsel:** Was mit einem Brief kommt, steht bei beiden Seiten einheitlich auf einem deutlichen Schild oben auf dem Bogen – „Mit dabei: 2,5 Gold“, „… die Eule Hedwig“, „… das Küken Pip“, „… eine Eule (Schneeeule)“ bei Geschenken von Bots, „… 3 Eulenkekse“, „… Leckerlis“, „… Mehlwürmer“ aus Events von Bots (vorher stand bei Beutel-Gaben nichts am Brief). Die API liefert je Brief `enclosure` statt `coverGold`.
+- **Geschenk-Hinweis mit Zeitpunkt:** Hält nur ein Geschenk der letzten zwei Wochen vom Verschenken ab, steht in der Eulenübersicht „Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt. Ab dem [Tag] um [Uhrzeit] kannst du wieder etwas verschenken.“ statt des allgemeinen Satzes über aktive Spieler. Profil `giftAgainAt`, Fehler `gift_recent`.
+- **Bots-Kontrollzentrum – gelaufene Events bearbeiten:** Unter „Vergangene Events“ der Knopf „Texte bearbeiten“: Texte, Bilder und Kontext eines Events, das schon lief. Nur ungelesene Briefe bekommen die Änderung; Briefe, die die KI persönlich auf einen Spielerbrief angepasst hatte, passt sie mit dem neuen Text neu an (ohne KI: neuer Text, und die Spielerbriefe warten wieder auf eine Antwort).
+- **Bots-Kontrollzentrum – gelaufene Events vollständig löschen:** Knopf „Endgültig löschen“ mit deutlicher Warnung und erneuter Eingabe des Passworts (bei Zwei-Faktor-Anmeldung mit Code). Es verschwinden alle Briefe des Events, Bot-Eulen unterwegs samt Ladung, die Antworten der Spieler bis zum nächsten Event-Brief und die spontanen Antworten des Bots; Eulen von Spielern mit einer solchen Antwort kehren um. Angekommene Geschenke, ein Umzug und die Tageszähler bleiben.
+
+**Behoben:**
+
+- Der Begleitbrief zu einer Eule, die ein Bot verschenkt, nannte den Namen der Bot-Eule, die ihn brachte, statt der geschenkten Eule. Jetzt steht dort die Art der neuen Eule (sie hat noch keinen Namen).
+
+**Geändert:**
+
+- **SPEC für Updates leichter zu lesen:** Abschnitt 0 enthält Lesehinweise für Neubau und Update, 15 Kernregeln und eine Lesekarte (Abschnitt → Code). Das Entscheidungsprotokoll (Anhang N, rund ein Fünftel der SPEC) steht jetzt in `ENTSCHEIDUNGEN.md` und wird bei Updates nur durchsucht. PROMPT: Bei Folgeversionen liest der Agent Abschnitt 0 und die betroffenen Abschnitte vollständig, vom CHANGELOG nur den obersten Abschnitt; der VM-Test läuft vor dem Signieren des neuen Tags.
+- **Sicherheitskorrektur in den Entwicklungswerkzeugen:** `cross-spawn` (indirekt über ESLint) von 7.0.6 auf 7.1.2 (GHSA-ghv9-86vm-4v8m, betrifft nur Windows; Ausnahme von der 14-Tage-Regel für Sicherheitskorrekturen). Die laufende App ist nicht betroffen.
+- Update-Nachricht, Hilfe, Regelwissen des Erklärbärs, README, SPEC und PROMPT auf Deutsch und Englisch aktualisiert; die Vorschau im Kontrollzentrum spricht wie der Briefwechsel von „Mit dabei“.
+
+**Tests:** `backend/test/v152.test.ts` (Bearbeiten nur ungelesener Briefe, erneute KI-Anpassung und Rückfall ohne KI, vollständiges Löschen nur nach erneuter Anmeldung, Antworten und Eulen unterwegs, angekommene Geschenke bleiben, Beigaben, Geschenk-Hinweis), `shared/test/v152.test.ts`; ergänzt `e2e/v080.spec.ts` (Kontrollzentrum) und `e2e/v130.spec.ts` (Hinweis mit Zeitpunkt); angepasst `backend/test/v080.test.ts`, `e2e/owls.spec.ts`, `e2e/stage4.spec.ts`.
+
+### Hinweise für Betreiber
+
+- **Migration `0031_v152.sql`** (Schema-Version 31): neue Spalten `central_bot_deliveries.language` und `central_bot_deliveries.rewrite` (mit Index). Bestehende Daten bleiben unverändert.
+- Keine neuen Bilder, Abhängigkeiten, Dienste oder Ziele für ausgehende Verbindungen.
+- Update wie immer mit `sudo posteulen-update`.
+
 ## v1.5.1 – Pünktlich wie ein Eulenwecker
 
 Wünsche des Auftraggebers (SPEC Anhang F, D-535 bis D-545).
