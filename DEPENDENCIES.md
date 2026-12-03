@@ -85,6 +85,17 @@ Das Werkzeug kommt ohne npm-Abhängigkeiten aus (eigene Rasterung, Douglas–Peu
 
 Die Liste wird im Browser nur beim Erstellen eines Kontos und beim Passwortwechsel nachgeladen (eigener Chunk, etwa 190 KB, komprimiert etwa 90 KB).
 
+**Wortlisten des Passwortvorschlags** (`tools/passwords/wordlists.ts`, ab v1.5.3; SHA-256 im Skript festgeschrieben):
+
+| Daten | Version | Lizenz | Zweck |
+|---|---|---|---|
+| `german_words.shortlist.wordlist` aus github.com/diplomendstadium/wortlisten (leicht veränderte Fassung von github.com/dys2p/wordlists-de) | Commit `c22181bfaf76` | Unlicense, CC0 oder BSD-3 (Vorlage dys2p); Liste des Auftraggebers | 7.776 deutsche Wörter für den Passwortvorschlag bei der Registrierung (SPEC 7.2, 8.2), `shared/src/security/wordlist-de-data.ts` |
+| EFF Large Wordlist for Passphrases (`eff_large_wordlist.txt`, Electronic Frontier Foundation) | Stand 2016-07-18 | CC BY 3.0 US (Namensnennung im Dateikopf) | 7.776 englische Wörter für den Passwortvorschlag, `shared/src/security/wordlist-en-data.ts` |
+
+Beide Listen lädt der Browser nur auf der Seite „Konto erstellen“ und nur in der Sprache der Seite (eigene Chunks, je etwa 60–70 KB, komprimiert etwa 25 KB).
+
+**Externer Dienst (kein Paket):** Der tägliche Abgleich mit [osv.dev](https://osv.dev) (Open Source Vulnerabilities, betrieben von Google, API frei nutzbar) sendet nur Namen und Versionen der npm-Pakete (SPEC 13 Punkt 13); keine neue Abhängigkeit (`curl` und Node.js sind schon da).
+
 ## Server (APT, Debian 13)
 
 | Paket | Quelle | Lizenz | Zweck |
@@ -97,9 +108,10 @@ Die Liste wird im Browser nur beim Erstellen eines Kontos und beim Passwortwechs
 | `shellcheck` 0.10.0 | Debian (nur Entwicklung und Test, D-36) | GPL-3.0 | Skriptprüfung |
 | `qemu-system-x86`, `xorriso` | Debian (nur Entwicklungsrechner) | GPL-2.0 | VM-Test (D-22) |
 
-## Bekannte Funde (`npm audit`, Stand 2026-11-27: keine offenen)
+## Bekannte Funde (`npm audit`, Stand 2026-12-03: keine offenen)
 
 | Paket | Schwere | Advisory | Weg | Bewertung |
 |---|---|---|---|---|
 | `minimatch` 10.2.6 | mittel | GHSA-g3hv-75wg-m249 (DoS bei Glob-Mustern) | eslint, typescript-eslint (nur Entwicklung) | **Behoben:** per `overrides` auf 11.0.4 (`package.json`) |
+| `minimatch` 11.0.4 | hoch | GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75 (Laufzeit beim Übersetzen langer Muster, `escape()`, Speicher des Muster-Caches) | eslint, typescript-eslint (nur Entwicklung) | **Behoben (v1.5.3):** `overrides` auf 11.0.9 (17 Tage alt; zieht `@isaacs/nonrecursive-glob-match` 1.1.0 nach) |
 | `@serenity-kit/opaque` 1.1.0 | – (kein Advisory) | Changelog 1.1.1 (noch nicht veröffentlicht): Speicherleck im WASM bei Aufrufen mit falsch geformten Parametern; nach einigen tausend Aufrufen bricht die Instanz | Laufzeit | Abgefangen: Jede Eingabe wird vor dem Aufruf strikt per Schema geprüft (Typ, Base64url, exakte Länge); was die Bibliothek trotzdem nicht lesen kann (z. B. kein gültiger Punkt), ergibt seit v0.6.1 `400` statt `500` (`backend/src/auth/opaque-guard.ts`). Gemessen (D-178): 60 000 solche Aufrufe → etwa 20 MB mehr Speicher, die Instanz bleibt funktionsfähig. Auf 1.1.1 wechseln, sobald veröffentlicht (Stand 2026-11-08: neueste Version 1.1.0) |

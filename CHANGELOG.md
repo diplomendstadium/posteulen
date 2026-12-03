@@ -3,6 +3,38 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v1.5.3 – Frischer Wind unter den Flügeln
+
+Wünsche des Auftraggebers (SPEC Anhang F, D-555 bis D-560).
+
+**Neu:**
+
+- **Passwortvorschlag bei „Konto erstellen“:** Unter dem Passwortfeld steht jetzt „Wie wäre es z. B. mit: …“ mit einer Passphrase aus vier Wörtern – großer Anfangsbuchstabe, ein gewürfelter Trenner (`-`, `/`, `!`, `?`, `&`, `.` oder keiner), etwa 54 Bit. Deutsch aus der Wortliste des Auftraggebers, Englisch aus der EFF Large Wordlist (je 7.776 Wörter). Gewürfelt nur im Browser (`crypto.getRandomValues`) und bei jedem Laden neu; der Vorschlag erreicht nie den Server.
+- **Admin-Info per Systemnachricht:** Im Adminpanel lassen sich bis zu drei Spieler eintragen (dauerhaft oder befristet), die Neuigkeiten aus dem Panel als Systemnachricht bekommen – ohne Push: jeden neuen Eintrag im Fehlerprotokoll mit allen Einzelheiten (auch aus den Root-Skripten), jede Nachricht der Nutzer mit Text (ohne Absender), eine Stunde vor jedem Event des Bots-Kontrollzentrums, was es enthält, und montags um 08:00 UTC einen Wochenbericht mit den Zahlen des Panels. Beginn und Ende in spielpassender Sprache („Post aus dem Eulenturm“, „Abschied aus dem Eulenturm“); die Nachrichten verschwinden nach 90 Tagen und sofort, wenn der Zugang endet.
+- **Täglicher Abgleich mit osv.dev:** Der Server fragt einmal am Tag die öffentliche Schwachstellen-Datenbank osv.dev, ob die npm-Pakete der installierten Version bekannte Sicherheitslücken haben. osv.dev erfährt dabei die Adresse des Servers und die Paketversionen, nichts über Nutzer oder Inhalte. Ergebnis unter „Server der Instanz“ (mit Link je Fund), neue Funde im Fehlerprotokoll; ein fehlgeschlagener Abgleich ist nie eine Entwarnung. Schalter im Adminpanel (Standard an; aus = „nicht geprüft“).
+
+**Geändert:**
+
+- **Karte deutlich flüssiger:** Den Hintergrund zeichnet die Karte jetzt auf ein Canvas statt als SVG; Namen, Städte und Marker bleiben SVG. Weit herausgezoomt zeichnet sie Land, Seen, Grenzen und Flüsse in gröberen Detailstufen (im Browser berechnet, keine größeren Kartendaten), und während einer Geste liegt eine Übersicht der Umgebung unter dem Bild. Gemessen mit vierfach gedrosselter CPU: Herauszoomen über 14 Mausrad-Schritte dauerte vorher etwa 15 Sekunden mit einzelnen Frames bis 5 Sekunden, jetzt etwa 1,5 Sekunden mit einem einzigen langen Frame am Ende.
+- **Bots-Kontrollzentrum:** Texte eines gelaufenen Events lassen sich nur noch nach erneuter Eingabe des Passworts (und gegebenenfalls des Codes) speichern – eine Änderung kann viele KI-Aufrufe auslösen.
+- **Sicherheitskorrektur in den Entwicklungswerkzeugen:** `minimatch` (indirekt über ESLint) per `overrides` von 11.0.4 auf 11.0.9 (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75). Die laufende App ist nicht betroffen (`npm audit --omit=dev`: 0 Funde).
+- Update-Nachricht, Hilfe, Startseite, Regelwissen des Erklärbärs, Datenschutzerklärung (Nachrichten an den Admin gehen auch an die Admin-Info), README, SPEC und PROMPT auf Deutsch und Englisch aktualisiert.
+
+**Behoben:**
+
+- **Karte bei Registrierung und Umzug:** Ein Tipp, bevor die Kartendaten geladen waren, wurde mit der vorläufigen Weltansicht umgerechnet und konnte einen falschen Ort wählen. Jetzt zählt er erst, wenn die Karte da ist.
+- **Rettungsstation:** Eine gesund gepflegte wilde Eule, die in die Freiheit fliegt, zeigte das Bild „Tagflug“ bzw. „Nachtflug“ (eine Eule mit Post). Jetzt erscheint wie beim Abhauen gelangweilter Eulen das Bild „Frei“ bzw. „Frei Nacht“ – bei allen Arten.
+
+**Tests:** `backend/test/v153.test.ts` (Passwort beim Bearbeiten gelaufener Events, Admin-Info: Eintragen, Höchstzahl, Widerrufen und Ablauf mit Aufräumen, Weiterleitung neuer Fehlerprotokoll-Einträge und Nachrichten, Event-Hinweis eine Stunde vorher, Wochenbericht, beide Sprachen; osv.dev: Paketliste, Antwort, Ergebnisdatei, Schalter, Root-Helfer mit Fake-Anfrage; Migration 0032), `shared/test/v153.test.ts` (Passphrase, Detailstufen), `e2e/v153.spec.ts` (Passwortvorschlag, Bild „Frei“), ergänzt `e2e/admin.spec.ts` (osv.dev, Admin-Info) und `e2e/v080.spec.ts` (Passwort beim Bearbeiten), angepasst an die Canvas-Karte `e2e/account-helpers.ts`, `e2e/account.spec.ts` (Karte erst gezeichnet, im Bild und ruhig, dann tippen), `e2e/owls.spec.ts`, `e2e/v07.spec.ts`, `e2e/v120.spec.ts`. Der VM-Test prüft `posteulen-osv.service`.
+
+### Hinweise für Betreiber
+
+- **Migration `0032_v153.sql`** (Schema-Version 32): neue Tabelle `admin_info_recipients` und ein Index für die Admin-Info-Nachrichten. Bestehende Daten bleiben unverändert.
+- **Neuer Zeitgeber `posteulen-osv.timer`** (täglich 06:15 UTC plus bis zu einer Stunde Zufall) mit `posteulen-osv.service`; das Update installiert und startet beide selbst. Er läuft nach einem Rückfall auf eine ältere Version nicht.
+- **Neues Ziel für ausgehende Verbindungen:** einmal am Tag `https://api.osv.dev` (HTTPS, Port 443). Wer das nicht möchte, schaltet den Abgleich im Adminpanel unter „Server der Instanz“ ab.
+- Keine neuen Bilder, Pakete oder npm-Abhängigkeiten. Die Wortlisten des Passwortvorschlags liegen im Repository (DEPENDENCIES.md).
+- Update wie immer mit `sudo posteulen-update`.
+
 ## v1.5.2 – Gut sichtbar beigelegt
 
 Wünsche des Auftraggebers (SPEC Anhang F, D-546 bis D-554).
