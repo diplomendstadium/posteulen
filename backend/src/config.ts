@@ -41,6 +41,9 @@ export interface Config {
   readonly autoUpdateFile: string;
   /** v1.4.3: the switch of the nightly updates, read by deploy/auto-update.sh (SPEC 16.3). */
   readonly autoUpdateSwitchFile: string;
+  /** v1.5.3: result and switch of the daily check at osv.dev (SPEC 13 item 13). */
+  readonly osvFile: string;
+  readonly osvSwitchFile: string;
   readonly logLevel: string;
   /**
    * v1.4.2: the instance runs in the Tor network only (SPEC 16.6, `install.sh --tor-only`): no
@@ -131,6 +134,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     blocklistFile: path.join(dataDir, 'blocklists'),
     autoUpdateFile: path.join(dataDir, 'auto-update'),
     autoUpdateSwitchFile: path.join(dataDir, 'auto-update-switch'),
+    osvFile: path.join(dataDir, 'osv'),
+    osvSwitchFile: path.join(dataDir, 'osv-switch'),
     logLevel: env['POSTEULEN_LOG_LEVEL'] ?? 'info',
     torOnly,
   };

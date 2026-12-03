@@ -1,0 +1,10 @@
+[Unit]
+Description=PostEulen – Abgleich mit osv.dev täglich
+
+[Timer]
+OnCalendar=*-*-* 06:15:00 UTC
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -2,7 +2,7 @@
  * Privacy policy and imprint in English (v0.4): translation of the standard texts in
  * legal.ts, with the same section ids. Whoever runs an instance adapts both on their own.
  */
-import { ACCOUNT, FEEDBACK, LETTER, OPERATIONS } from '../constants.ts';
+import { ADMIN_INFO, ACCOUNT, FEEDBACK, LETTER, OPERATIONS } from '../constants.ts';
 import { en } from './en.ts';
 import type { HelpSection } from './help.ts';
 
@@ -25,7 +25,7 @@ export const PRIVACY_SECTIONS_EN: readonly HelpSection[] = [
         'Letters between people: only encrypted. The server can read sender, recipient, times, parchment size, delivery and read status (only yes/no).',
         'Game state: gold, the last 20 bookings, owls with their values and flights, the start and end of your holidays (holiday mode).',
         'Bot chats and system messages: in plain text (see below).',
-        `Messages to the admin (voluntary, from the settings): in plain text and without the sender, for ${FEEDBACK.RETENTION_DAYS} days. The account only keeps the day of the last message (for the limit of one message a day).`,
+        `Messages to the admin (voluntary, from the settings): in plain text and without the sender, for ${FEEDBACK.RETENTION_DAYS} days. The account only keeps the day of the last message (for the limit of one message a day). If the admin has named up to three players for the admin info, they get the text without the sender as a system message, too; there it is deleted after ${ADMIN_INFO.RETENTION_DAYS} days, and at once when their access ends.`,
         'Notifications: the address of your push subscription and notifications not yet confirmed (without content).',
         `Name locks: for deleted or old names only a non-reversible check value, for ${ACCOUNT.NAME_LOCK_DAYS} days.`,
       ],

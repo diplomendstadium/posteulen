@@ -13,6 +13,7 @@ import {
   type FlightRow,
 } from '../flights/service.ts';
 import { centralBot, eligiblePlayers, eventById } from './model.ts';
+import { scheduleEventNotice } from '../admin/admin-info-store.ts';
 import { registerCentralFlightHooks, scheduleSpontaneous } from './flights.ts';
 
 type After = (work: () => void) => void;
@@ -21,6 +22,8 @@ type After = (work: () => void) => void;
 export function scheduleEvent(ctx: Context, eventId: string, dueAt: number): void {
   ctx.queue.cancel('cbot_event', eventId);
   ctx.queue.schedule('cbot_event', eventId, dueAt);
+  // v1.5.3: the admin info hears about it an hour before (SPEC 13 item 16).
+  scheduleEventNotice(ctx, eventId, dueAt);
 }
 
 /**

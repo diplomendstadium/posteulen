@@ -291,6 +291,10 @@ export const ACCOUNT = {
   USER_NAME_MIN_CHARS: 3,
   USER_NAME_MAX_CHARS: 20,
   PASSWORD_MIN_CHARS: 15,
+  /** v1.5.3: words of the passphrase suggested at registration (SPEC 7.2, 8.2; 7 776 each). */
+  PASSPHRASE_WORDS: 4,
+  /** v1.5.3: one of these joins all words of a suggestion ('' = none), drawn at random. */
+  PASSPHRASE_SEPARATORS: ['-', '/', '!', '?', '&', '.', ''],
   PASSWORD_MAX_CHARS: 256,
   NAME_LOCK_DAYS: 90,
   /** Moves per calendar month (UTC), however close together (7.3). */
@@ -422,6 +426,27 @@ export const FEEDBACK = {
   MAX_CHARS: 300,
   /** Deleted this many days after they arrived. */
   RETENTION_DAYS: 90,
+} as const;
+
+/** v1.5.3: news from the admin panel as system messages for chosen players (SPEC 13 item 16). */
+export const ADMIN_INFO = {
+  /** At most this many players at a time. */
+  MAX_RECIPIENTS: 3,
+  /** Their messages go after this many days (like the messages to the admin). */
+  RETENTION_DAYS: 90,
+  /** An event of the control centre is announced this many minutes before it runs. */
+  EVENT_LEAD_MINUTES: 60,
+  /** The weekly report: Monday (UTC day of the week, 0 = Sunday) at this hour UTC. */
+  WEEKLY_DAY: 1,
+  WEEKLY_HOUR_UTC: 8,
+} as const;
+
+/**
+ * v1.5.3: the daily check of the installed packages at osv.dev (SPEC 13 item 13): at most this
+ * many findings are listed in the panel (all of them in the error log).
+ */
+export const OSV = {
+  MAX_LISTED: 50,
 } as const;
 
 /** v1.2.4: the history of broadcasts in the admin panel (SPEC 13 item 6). */

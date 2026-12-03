@@ -48,6 +48,17 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '1.5.3',
+    title: 'Frischer Wind unter den Flügeln: Version 1.5.3',
+    paragraphs: [
+      'Die Kartenzeichner im Eulenturm haben ihre Federn gespitzt und ihre Atlanten neu gebunden:',
+      '• Die Karte gleitet jetzt viel ruhiger, wenn du hinein- oder herauszoomst oder sie verschiebst – auch auf älteren Handys. Weit herausgezoomt zeichnet sie Küsten und Flüsse etwas gröber, so wie es ein Kartograf mit dem breiten Pinsel tun würde.',
+      '• Wer ein neues Konto anlegt, bekommt jetzt gleich einen Vorschlag für ein gut merkbares, starkes Passwort aus vier Wörtern. Er wird nur auf deinem Gerät ausgewürfelt und bei jedem Besuch der Seite neu.',
+      '• Fliegt eine gesund gepflegte Eule aus der Rettungsstation zurück in die Freiheit, siehst du sie jetzt so, wie es sich gehört: frei und ohne Brief im Schnabel.',
+      'Frohes Schreiben!',
+    ],
+  },
+  {
     version: '1.5.2',
     title: 'Gut sichtbar beigelegt: Version 1.5.2',
     paragraphs: [
@@ -559,6 +570,17 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '1.5.3',
+    title: 'A fresh breeze under the wings: version 1.5.3',
+    paragraphs: [
+      'The map makers in the owl tower have sharpened their quills and rebound their atlases:',
+      '• The map now glides much more calmly when you zoom in or out or move it – on older phones, too. Zoomed far out, it draws coasts and rivers a little more coarsely, just as a cartographer would with a broad brush.',
+      '• Anyone creating a new account now gets a suggestion for a strong, easy-to-remember password made of four words. It is rolled only on your device, and anew every time you visit the page.',
+      '• When an owl nursed back to health flies from the rescue centre back into freedom, you now see it as it should be: free, and without a letter in its beak.',
+      'Happy writing!',
+    ],
+  },
   {
     version: '1.5.2',
     title: 'Clearly labelled: version 1.5.2',

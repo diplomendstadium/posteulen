@@ -11,6 +11,10 @@
  *
  * The switch of the nightly updates lies in the settings (`auto_update`, default on) and is
  * mirrored into `auto-update-switch`, which the night helper reads.
+ *
+ * v1.5.3: `osv` (`deploy/server-check.sh osv`, once a day): known security holes in the npm
+ * packages of the installed version according to osv.dev; its switch (`osv_check`, default on)
+ * is mirrored into `osv-switch`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +22,7 @@ import { VERSION } from '@posteulen/shared/version.ts';
 import type { Context } from '../context.ts';
 import type { Database } from '../db/database.ts';
 import { logError } from '../ops/error-log.ts';
+import { parseOsv, type OsvState } from '../ops/osv.ts';
 
 const MAX_FILE_BYTES = 64 * 1024;
 
@@ -77,6 +82,8 @@ export interface ServerInfo {
         readonly checkedAt: number | null;
         readonly results: readonly BlocklistResult[];
       };
+  /** v1.5.3: the daily check at osv.dev (`enabled`: the switch in the panel). */
+  readonly osv: OsvState & { readonly enabled: boolean };
 }
 
 /** `key=value` lines; anything else is skipped. */
@@ -163,30 +170,69 @@ export function autoUpdateEnabled(db: Database): boolean {
 }
 
 /**
- * Writes the switch file for the night helper if its content differs (also at every start, e.g.
+ * Writes a switch file for a root helper if its content differs (also at every start, e.g.
  * after restoring a backup). A failure is logged; the helper then keeps the previous state.
  */
-export function syncAutoUpdateSwitch(ctx: Context): void {
-  const file = ctx.config.autoUpdateSwitchFile;
-  const wanted = autoUpdateEnabled(ctx.db) ? 'on\n' : 'off\n';
+function writeSwitch(
+  ctx: Context,
+  file: string,
+  on: boolean,
+  component: string,
+  what: string,
+): void {
+  const wanted = on ? 'on\n' : 'off\n';
   try {
     if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === wanted) return;
-    const temporary = path.join(path.dirname(file), `.auto-update-switch.${process.pid}`);
+    const temporary = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}`);
     fs.writeFileSync(temporary, wanted, { mode: 0o644 });
     fs.renameSync(temporary, file);
   } catch (error) {
     logError(
       ctx.db,
       {
-        component: 'Automatische Updates',
+        component,
         severity: 'error',
-        what: 'Der Schalter für die automatischen Updates konnte nicht an den Server weitergegeben werden.',
+        what,
         cause: error instanceof Error ? error.message : 'Unbekannter Fehler.',
         action: `Rechte von ${path.dirname(file)} prüfen und den Schalter erneut setzen.`,
       },
       ctx.now(),
     );
   }
+}
+
+export function syncAutoUpdateSwitch(ctx: Context): void {
+  writeSwitch(
+    ctx,
+    ctx.config.autoUpdateSwitchFile,
+    autoUpdateEnabled(ctx.db),
+    'Automatische Updates',
+    'Der Schalter für die automatischen Updates konnte nicht an den Server weitergegeben werden.',
+  );
+}
+
+/** v1.5.3: the daily check at osv.dev is on unless the admin switched it off (default on). */
+export function osvEnabled(db: Database): boolean {
+  return setting(db, 'osv_check') !== '0';
+}
+
+export function syncOsvSwitch(ctx: Context): void {
+  writeSwitch(
+    ctx,
+    ctx.config.osvSwitchFile,
+    osvEnabled(ctx.db),
+    'Sicherheitslücken',
+    'Der Schalter für den Abgleich mit osv.dev konnte nicht an den Server weitergegeben werden.',
+  );
+}
+
+export function setOsvCheck(ctx: Context, enabled: boolean): void {
+  ctx.db.run(
+    `INSERT INTO settings (key, value) VALUES ('osv_check', ?)
+     ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+    enabled ? '1' : '0',
+  );
+  syncOsvSwitch(ctx);
 }
 
 export function setAutoUpdate(ctx: Context, enabled: boolean): void {
@@ -234,5 +280,6 @@ export function serverInfo(ctx: Context): ServerInfo {
     blocklists: ctx.config.torOnly
       ? { torOnly: true }
       : { torOnly: false, checkedAt: blocklists.checkedAt, results: blocklists.results },
+    osv: { enabled: osvEnabled(ctx.db), ...parseOsv(readSmall(ctx.config.osvFile)) },
   };
 }

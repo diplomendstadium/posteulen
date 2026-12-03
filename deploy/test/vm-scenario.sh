@@ -44,6 +44,16 @@ blocklists_written() {
     grep -Eq "^result dbl.spamhaus.org $DOMAIN (clean|listed|unknown)$" "$file" &&
     grep -Eq "^result stevenblack [a-z.]+ (clean|listed|unknown)$" "$file"
 }
+# v1.5.3: der Abgleich mit osv.dev schreibt einen Zustand (ohne Netz der VM: failed, nie ok
+# ohne Antwort); abgeschaltet steht dort off.
+osv_written() {
+  local file=/var/lib/posteulen/osv
+  systemctl start posteulen-osv.service &&
+    grep -Eq '^checked_at=[0-9]+$' "$file" && grep -Eq '^state=(ok|failed)$' "$file" &&
+    runuser -u posteulen -- sh -c 'printf "off\n" >/var/lib/posteulen/osv-switch' &&
+    systemctl start posteulen-osv.service && grep -q '^state=off$' "$file" &&
+    runuser -u posteulen -- sh -c 'printf "on\n" >/var/lib/posteulen/osv-switch'
+}
 auto_update_off() {
   runuser -u posteulen -- sh -c 'printf "off\n" >/var/lib/posteulen/auto-update-switch'
   systemctl start posteulen-autoupdate.service &&
@@ -284,6 +294,10 @@ if [[ -f /etc/systemd/system/posteulen-check.timer ]]; then
     "grep -q '^Unit=posteulen-nightly.service' /etc/systemd/system/posteulen-backup.timer && grep -q '^OnSuccess=posteulen-autoupdate.service' /etc/systemd/system/posteulen-nightly.service"
   check "Server-Infos: Laufzeit, Debian, PostEulen (als posteulen)" server_info_written
   check "Blocklisten geprüft (Ergebnis je Liste)" blocklists_written
+  if [[ -f /etc/systemd/system/posteulen-osv.timer ]]; then
+    check "Zeitgeber für osv.dev aktiv" systemctl is-active --quiet posteulen-osv.timer
+    check "Abgleich mit osv.dev schreibt ok/failed, abgeschaltet off" osv_written
+  fi
   check "Automatische Updates abgeschaltet: der Lauf endet sofort" auto_update_off
   check "posteulen-cli report schreibt ins Fehlerprotokoll" report_written
 fi

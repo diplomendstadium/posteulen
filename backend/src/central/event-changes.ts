@@ -51,7 +51,7 @@ export function editStartedEvent(
   ctx: Context,
   bot: CentralBotRow,
   eventId: string,
-  input: EventContentType,
+  input: Omit<EventContentType, 'token'>,
   now: number,
   after: After,
 ): { changed: number; rewriting: number } {

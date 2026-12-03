@@ -196,6 +196,7 @@ describe('editing an event that ran (SPEC 10.8)', () => {
     expect(
       (
         await centre.json('PUT', `/api/bots/${bot}/events/${later}/content`, {
+          token: await reauthToken('event_edit'),
           letter: { texts, media: [] },
           context: '',
         })
@@ -205,12 +206,14 @@ describe('editing an event that ran (SPEC 10.8)', () => {
     expect(
       (
         await centre.json('PUT', `/api/bots/${bot}/events/${event}/content`, {
+          token: await reauthToken('event_edit'),
           letter: null,
           context: '',
         })
       ).status,
     ).toBe(400);
     const edited = await centre.json('PUT', `/api/bots/${bot}/events/${event}/content`, {
+      token: await reauthToken('event_edit'),
       letter: { texts, media: [] },
       context: 'Neuer Kontext.',
     });
@@ -244,6 +247,7 @@ describe('editing an event that ran (SPEC 10.8)', () => {
     };
     ai.answers = ['KI-Brief: Grünes Meer, liebe Grüße!'];
     const edited = await centre.json('PUT', `/api/bots/${bot}/events/${second}/content`, {
+      token: await reauthToken('event_edit'),
       letter: { texts, media: [] },
       context: '',
     });
@@ -260,6 +264,7 @@ describe('editing an event that ran (SPEC 10.8)', () => {
     ai.answers = [new Error('kaputt')];
     texts.de.follow = 'Das Meer ist heute blau.';
     await centre.json('PUT', `/api/bots/${bot}/events/${second}/content`, {
+      token: await reauthToken('event_edit'),
       letter: { texts, media: [] },
       context: '',
     });
@@ -274,6 +279,7 @@ describe('editing an event that ran (SPEC 10.8)', () => {
     expect(
       (
         await centre.json('PUT', `/api/bots/${bot}/events/${second}/content`, {
+          token: await reauthToken('event_edit'),
           letter: { texts, media: [] },
           context: '',
         })

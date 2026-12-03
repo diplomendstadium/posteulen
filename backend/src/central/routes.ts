@@ -275,14 +275,20 @@ export function registerBotsCentreRoutes(app: FastifyInstance, ctx: Context): vo
   );
 
   // v1.5.2: an event that ran – texts, pictures and context (only unread letters change).
+  // v1.5.3: only after a fresh login (it may cost many AI calls, SPEC 10.8); the token is used up
+  // only by a change that went through, so a rejected text can be corrected without it.
   app.put('/api/bots/:id/events/:event/content', { preHandler: authenticated }, async (request) => {
-    const body = parse(EventContent, request.body);
+    const { token, ...body } = parse(EventContent, request.body);
+    const reauth = ctx.reauthTokens.get(token, ctx.now());
+    if (reauth?.subject !== 'bots' || reauth.purpose !== 'bots-event_edit')
+      throw new HttpError(403, 'reauth_required');
     const after: (() => void)[] = [];
     const result = ctx.db.transaction(() =>
       editStartedEvent(ctx, botOf(request), idParam(request, 'event'), body, ctx.now(), (work) =>
         after.push(work),
       ),
     );
+    ctx.reauthTokens.delete(token);
     for (const work of after) work();
     ctx.centralBots.kick();
     return result;

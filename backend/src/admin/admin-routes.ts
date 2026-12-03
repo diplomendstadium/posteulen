@@ -28,7 +28,8 @@ import { registerAdminOperations } from './operations.ts';
 import { registerPanelAuth } from './panel-auth.ts';
 import { setPanelTorEnabled, setTorEnabled, torOverview } from '../ops/tor.ts';
 import { serverLoad } from './server-load.ts';
-import { serverInfo, setAutoUpdate } from './server-info.ts';
+import { serverInfo, setAutoUpdate, setOsvCheck } from './server-info.ts';
+import { grantAdminInfo, listAdminInfo, revokeAdminInfo } from './admin-info.ts';
 
 /** v1.4.3: the switch of the nightly automatic updates (SPEC 13 item 13, 16.3). */
 const AutoUpdate = v.strictObject({ enabled: v.boolean() });
@@ -62,6 +63,13 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: Context): void {
   app.put('/api/settings/auto-update', { preHandler: authenticated }, async (request) => {
     const body = parse(AutoUpdate, request.body);
     setAutoUpdate(ctx, body.enabled);
+    return serverInfo(ctx);
+  });
+
+  // v1.5.3: the daily check at osv.dev (default on); off, the panel says „nicht geprüft“.
+  app.put('/api/settings/osv', { preHandler: authenticated }, async (request) => {
+    const body = parse(AutoUpdate, request.body);
+    setOsvCheck(ctx, body.enabled);
     return serverInfo(ctx);
   });
 
@@ -146,6 +154,31 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: Context): void {
     const now = ctx.now();
     const after: (() => void)[] = [];
     ctx.db.transaction(() => revokePrivilege(ctx, body.name, now, (work) => after.push(work)));
+    for (const work of after) work();
+    return { ok: true };
+  });
+
+  // ── Admin-Info (v1.5.3, SPEC 13 item 16): bis zu drei Spieler bekommen Neuigkeiten ──
+  app.get('/api/admin-info', { preHandler: authenticated }, async () => ({
+    players: listAdminInfo(ctx, ctx.now()),
+  }));
+
+  app.post('/api/admin-info', { preHandler: authenticated }, async (request) => {
+    const body = parse(PrivilegeGrant, request.body);
+    const now = ctx.now();
+    const after: (() => void)[] = [];
+    const entry = ctx.db.transaction(() =>
+      grantAdminInfo(ctx, body.name, body.until, now, (work) => after.push(work)),
+    );
+    for (const work of after) work();
+    return entry;
+  });
+
+  app.post('/api/admin-info/revoke', { preHandler: authenticated }, async (request) => {
+    const body = parse(PrivilegeRevoke, request.body);
+    const now = ctx.now();
+    const after: (() => void)[] = [];
+    ctx.db.transaction(() => revokeAdminInfo(ctx, body.name, now, (work) => after.push(work)));
     for (const work of after) work();
     return { ok: true };
   });

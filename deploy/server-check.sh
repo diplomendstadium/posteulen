@@ -5,6 +5,9 @@
 #                               Debian (apt) und PostEulen, ob Debian einen Neustart verlangt
 #   server-check.sh blocklists  täglich (posteulen-blocklists.timer): stehen Domain oder Adressen
 #                               des Servers auf großen öffentlichen Blocklisten? Nicht bei Tor-only.
+#   server-check.sh osv         täglich (posteulen-osv.timer, v1.5.3): haben die npm-Pakete der
+#                               installierten Version bekannte Sicherheitslücken (osv.dev)? osv.dev
+#                               erfährt dabei nur Paketnamen und Versionen, nichts über Nutzer.
 #
 # Die Ergebnisse landen als kleine Dateien im Datenverzeichnis (server-info, blocklists), die das
 # Backend nur liest. Der Hauptdienst selbst fragt weder apt noch das Netz.
@@ -222,6 +225,58 @@ check_blocklists() {
   done
 }
 
+# ── Täglich: bekannte Sicherheitslücken (osv.dev) ─────────────────────────────────────────
+
+readonly OSV_URL=https://api.osv.dev/v1/querybatch
+
+# Schickt die Anfrage $1 an die Adresse $3 und legt die Antwort in $2 ab.
+osv_post() {
+  timeout 150 curl --silent --show-error --fail --proto '=https' --tlsv1.2 --max-time 120 \
+    --header 'Content-Type: application/json' --data-binary "@$1" --output "$2" "$3"
+}
+
+# Fragt osv.dev nach den npm-Paketen der installierten Version (ohne Entwicklungswerkzeuge) und
+# schreibt das Ergebnis nach $PE_DATA/osv. Abgeschaltet im Adminpanel: „state=off“ („nicht
+# geprüft“). Ein Fehler ist nie eine Entwarnung: „state=failed“ und ein Eintrag im
+# Fehlerprotokoll. Neue Funde (nicht schon beim letzten Abgleich gemeldet) kommen einzeln ins
+# Fehlerprotokoll. Die Argumente sind nur für Tests: $1 = Release (Standard: das aktive),
+# $2 = Adresse, $3 = bisheriges Ergebnis, $4 = Schalter.
+# shellcheck disable=SC2120 # Die Argumente sind optional (Tests).
+check_osv() {
+  local release=${1:-$PE_CURRENT} url=${2:-$OSV_URL} state=${3:-$PE_DATA/osv}
+  local switch=${4:-$PE_OSV_SWITCH} tmp count line id name version
+  local cli=$release/backend/src/ops/osv-cli.ts lock=$release/package-lock.json
+  if [[ $(cat "$switch" 2>/dev/null || true) == off ]]; then
+    printf 'checked_at=%s\nstate=off\n' "$(now)" | write_state osv
+    return 0
+  fi
+  tmp=$(mktemp -d)
+  chmod 0755 "$tmp"
+  if as_service node "$cli" query "$lock" >"$tmp/query.json" 2>"$tmp/error" &&
+    count=$(as_service node "$cli" count "$lock" 2>>"$tmp/error") &&
+    osv_post "$tmp/query.json" "$tmp/answer.json" "$url" 2>>"$tmp/error" &&
+    as_service node "$cli" findings "$lock" "$tmp/answer.json" >"$tmp/findings" 2>>"$tmp/error"; then
+    grep '^finding ' "$state" 2>/dev/null | sort >"$tmp/before" || true
+    { printf 'checked_at=%s\nstate=ok\npackages=%s\n' "$(now)" "$count"; cat "$tmp/findings"; } |
+      write_state osv
+    while IFS= read -r line; do
+      grep -qxF "$line" "$tmp/before" && continue
+      read -r _ id name version <<<"$line"
+      ops_report Sicherheitslücken warning \
+        "Bekannte Sicherheitslücke $id im Paket $name $version." \
+        "Täglicher Abgleich der installierten Pakete mit der öffentlichen Datenbank osv.dev." \
+        "Einzelheiten unter https://osv.dev/vulnerability/$id. Abhilfe bringt eine neue Version von PostEulen (automatische Updates oder sudo posteulen-update); bis dahin prüfen, ob die Lücke diese Instanz überhaupt betrifft."
+    done <"$tmp/findings"
+  else
+    printf 'checked_at=%s\nstate=failed\n' "$(now)" | write_state osv
+    ops_report Sicherheitslücken warning \
+      "Der tägliche Abgleich mit osv.dev ist fehlgeschlagen – das ist keine Entwarnung." \
+      "$(head -c 300 "$tmp/error" | tr '\n' ' ')" \
+      "Netzverbindung des Servers prüfen. Der Abgleich läuft morgen von selbst wieder; sofort: sudo systemctl start posteulen-osv.service"
+  fi
+  rm -rf "$tmp"
+}
+
 # Nur beim Aufruf, nicht beim Einlesen (die Tests lesen die Funktionen ein).
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   require_root
@@ -229,6 +284,7 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   case ${1:-} in
     updates) check_updates ;;
     blocklists) check_blocklists ;;
-    *) die "Aufruf: server-check.sh <updates|blocklists>" ;;
+    osv) check_osv "" ;;
+    *) die "Aufruf: server-check.sh <updates|blocklists|osv>" ;;
   esac
 fi

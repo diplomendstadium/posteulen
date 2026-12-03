@@ -3,6 +3,7 @@
  * status. Parameters are plain values (names at the time of the event, amounts).
  */
 import type { Context } from '../context.ts';
+import type { Database } from '../db/database.ts';
 import { randomId } from '../security/ids.ts';
 
 export type SystemMessageType =
@@ -61,7 +62,46 @@ export type SystemMessageType =
   | 'vacation_ended'
   | 'vacation_ended_early'
   /** v1.5.0: 1,000, 5,000 … letters between people on the instance (SPEC 11.1). */
-  | 'letters_milestone';
+  | 'letters_milestone'
+  /**
+   * v1.5.3: news from the admin panel for up to three players chosen by the admin (SPEC 13
+   * item 16): granted and ended, a new entry of the error log, a message to the admin, an event
+   * of the control centre an hour ahead, the weekly report.
+   */
+  | 'admin_info_granted'
+  | 'admin_info_ended'
+  | 'admin_info_error'
+  | 'admin_info_feedback'
+  | 'admin_info_event'
+  | 'admin_info_weekly';
+
+/**
+ * Stores a system message without telling open apps (v1.5.3: also usable where only the database
+ * is at hand, e.g. the error log written by `posteulen-cli report`). Keeps the latest 500.
+ */
+export function storeSystemMessage(
+  db: Database,
+  userId: string,
+  type: SystemMessageType,
+  params: Record<string, string | number>,
+  now: number,
+  arrivalImage: string | null = null,
+): void {
+  db.run(
+    'INSERT INTO system_messages (id, user_id, type, params, created_at, arrival_image) VALUES (?, ?, ?, ?, ?, ?)',
+    randomId(),
+    userId,
+    type,
+    JSON.stringify(params),
+    now,
+    arrivalImage,
+  );
+  db.run(
+    'DELETE FROM system_messages WHERE user_id = ? AND id NOT IN (SELECT id FROM system_messages WHERE user_id = ? ORDER BY created_at DESC LIMIT 500)',
+    userId,
+    userId,
+  );
+}
 
 export function addSystemMessage(
   ctx: Context,
@@ -73,20 +113,7 @@ export function addSystemMessage(
   /** Species whose arrival image belongs to this message (delivery without a letter, 9.2.6). */
   arrivalImage: string | null = null,
 ): void {
-  ctx.db.run(
-    'INSERT INTO system_messages (id, user_id, type, params, created_at, arrival_image) VALUES (?, ?, ?, ?, ?, ?)',
-    randomId(),
-    userId,
-    type,
-    JSON.stringify(params),
-    now,
-    arrivalImage,
-  );
-  ctx.db.run(
-    'DELETE FROM system_messages WHERE user_id = ? AND id NOT IN (SELECT id FROM system_messages WHERE user_id = ? ORDER BY created_at DESC LIMIT 500)',
-    userId,
-    userId,
-  );
+  storeSystemMessage(ctx.db, userId, type, params, now, arrivalImage);
   const notify = (): void => ctx.hub.notify(userId, 'system');
   if (after) after(notify);
   else notify();

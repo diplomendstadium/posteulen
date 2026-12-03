@@ -308,6 +308,7 @@ export function deleteEvent(ctx: Context, bot: CentralBotRow, eventId: string, n
   if (event.state !== 'planned' || event.due_at <= now) throw new HttpError(409, 'event_started');
   ctx.db.run('DELETE FROM central_bot_events WHERE id = ?', eventId);
   ctx.queue.cancel('cbot_event', eventId);
+  ctx.queue.cancel('admin_info_event', eventId);
   // Letters that waited for this event may need a reply of their own now.
   reconsiderReplies(ctx, bot.id, now);
   pruneMedia(ctx, now, bot.id);

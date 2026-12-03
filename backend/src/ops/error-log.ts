@@ -10,6 +10,7 @@
  */
 import { OPERATIONS, SECURITY, TIME } from '@posteulen/shared/constants.ts';
 import type { Database } from '../db/database.ts';
+import { sendAdminInfo } from '../admin/admin-info-store.ts';
 
 export type Severity = 'info' | 'warning' | 'error';
 
@@ -45,6 +46,20 @@ export function logError(db: Database, entry: ErrorEntry, now: number): void {
       entry.what,
       entry.cause,
       entry.action,
+    );
+    // v1.5.3: every new entry (not a recurrence counted up) goes to the admin info (SPEC 13
+    // item 16) – as written, in German, like in the panel.
+    sendAdminInfo(
+      db,
+      'admin_info_error',
+      {
+        severity: entry.severity,
+        component: entry.component,
+        what: entry.what,
+        cause: entry.cause,
+        action: entry.action,
+      },
+      now,
     );
   }
   pruneErrorLog(db, now);

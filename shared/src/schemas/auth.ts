@@ -131,9 +131,9 @@ export const AdminReauthStart = v.strictObject({
   startLoginRequest: OpaqueStartLoginRequest,
   /**
    * v1.4.3: what the fresh login is for (missing: the password change); v1.5.2 deleting an event
-   * of the control centre that ran.
+   * of the control centre that ran; v1.5.3 changing the texts of such an event (SPEC 10.8).
    */
-  purpose: v.optional(v.picklist(['password', 'two_factor', 'event_delete'])),
+  purpose: v.optional(v.picklist(['password', 'two_factor', 'event_delete', 'event_edit'])),
 });
 
 export const AdminPasswordStart = v.strictObject({

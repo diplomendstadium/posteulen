@@ -1,0 +1,18 @@
+# PostEulen – täglicher Abgleich der installierten npm-Pakete mit der öffentlichen Datenbank
+# bekannter Sicherheitslücken osv.dev (v1.5.3, SPEC 13 Punkt 13). Gesendet werden nur Paketnamen
+# und Versionen; abschaltbar im Adminpanel („nicht geprüft“).
+[Unit]
+Description=PostEulen – Abgleich mit osv.dev (bekannte Sicherheitslücken)
+ConditionPathExists=/opt/posteulen/current/deploy/server-check.sh
+ConditionPathExists=/opt/posteulen/current/backend/src/ops/osv-cli.ts
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/posteulen/current/deploy/server-check.sh osv
+TimeoutStartSec=10min
+Nice=19
+IOSchedulingClass=idle
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes

@@ -131,6 +131,8 @@ export const de = {
     password: 'Passwort',
     passwordHint:
       'Mindestens 15 Zeichen. Am besten ein Satz, den nur du kennst – nicht dein Nutzername und keine bekannte Zeichenfolge.',
+    /** v1.5.3: a passphrase drawn in the browser on every visit (SPEC 8.2). */
+    passwordSuggestion: 'Wie wäre es z. B. mit:',
     passwordRepeat: 'Passwort wiederholen',
     inviteCode: 'Einladungscode',
     home: 'Fiktiver Wohnort',
@@ -1185,6 +1187,21 @@ export const de = {
     blockNoAddress: 'keine öffentliche Adresse gefunden',
     blockUnknownHint:
       '„Nicht prüfbar“ heißt: Die Liste beantwortet die Frage von diesem Server aus nicht (oft, weil er einen großen öffentlichen DNS-Resolver benutzt) oder war gerade nicht erreichbar.',
+    /** v1.5.3: the daily check at osv.dev (SPEC 13 item 13). */
+    osvTitle: 'Bekannte Sicherheitslücken (osv.dev)',
+    osvIntro:
+      'Einmal am Tag fragt der Server bei der öffentlichen Schwachstellen-Datenbank osv.dev nach, ob die Bausteine (npm-Pakete) der installierten Version bekannte Sicherheitslücken haben. Dabei erfährt osv.dev (betrieben von Google) die Adresse des Servers und welche Pakete in welcher Version hier laufen – nichts über Nutzer oder Inhalte. Neue Funde stehen zusätzlich im Fehlerprotokoll. Ein fehlgeschlagener Abgleich ist nie eine Entwarnung.',
+    osvSwitch: 'Täglicher Abgleich mit osv.dev',
+    osvSavedOn: 'Der Abgleich mit osv.dev ist eingeschaltet.',
+    osvSavedOff: 'Der Abgleich mit osv.dev ist abgeschaltet.',
+    osvOff: 'Nicht geprüft – der Abgleich ist abgeschaltet.',
+    osvNever: 'Noch nicht geprüft. Der Abgleich läuft einmal am Tag am frühen Morgen (UTC).',
+    osvFailed:
+      '⚠ Abgleich fehlgeschlagen – das ist keine Entwarnung. Einzelheiten im Fehlerprotokoll.',
+    osvClean: 'Keine bekannten Sicherheitslücken in {count} Paketen.',
+    osvFound: '⚠ {found} bekannte Sicherheitslücken in den {count} geprüften Paketen:',
+    osvMore: '… und {count} weitere (alle im Fehlerprotokoll).',
+    osvChecked: 'Zuletzt geprüft: {time}.',
     /** v0.8.3: all times of the panels in the time zone of the device. */
     timeZoneNote: 'Alle Uhrzeiten in der Zeitzone dieses Geräts ({zone}).',
     loginHeading: 'Anmeldung für die Verwaltung',
@@ -1270,6 +1287,16 @@ export const de = {
     privilegedRevokeConfirm: 'Sonderstatus von {name} jetzt widerrufen?',
     privilegedNone: 'Niemand hat gerade den Sonderstatus.',
     privilegedPast: 'Bitte ein Ende in der Zukunft wählen.',
+    /** v1.5.3: news from the admin panel for chosen players (SPEC 13 item 16). */
+    adminInfoTitle: 'Admin-Info per Systemnachricht',
+    adminInfoIntro:
+      'Bis zu drei Spieler bekommen Neuigkeiten aus dem Adminpanel als Systemnachricht (ohne Push): jeden neuen Eintrag im Fehlerprotokoll (auch Blocklisten, Sicherheitslücken, Speicherplatz, Tor und automatische Updates), jede Nachricht der Nutzer mit vollem Text (ohne Absender), eine Stunde vor jedem Event des Bots-Kontrollzentrums, was es enthält, und jeden Montag die Zahlen dieser Seite. Die Spieler erfahren, wann die Admin-Info beginnt und endet. Diese Nachrichten verschwinden nach 90 Tagen und sofort, wenn der Zugang endet. Gib die Admin-Info nur Menschen, denen du die Inhalte anvertrauen würdest.',
+    adminInfoGrant: 'Admin-Info einrichten',
+    adminInfoGranted: '{name} bekommt jetzt die Admin-Info.',
+    adminInfoRevokeConfirm:
+      'Admin-Info für {name} jetzt beenden? Die bisherigen Admin-Nachrichten verschwinden aus dem Systemchat.',
+    adminInfoNone: 'Niemand bekommt gerade die Admin-Info.',
+    adminInfoFull: 'Es bekommen schon drei Spieler die Admin-Info. Beende zuerst einen Zugang.',
     feedbackTitle: 'Nachrichten der Nutzer',
     feedbackIntro:
       'Kurze Nachrichten aus den Einstellungen der App (höchstens 300 Zeichen, eine pro Konto und Tag), ohne Absender. Sie werden nach 90 Tagen automatisch gelöscht.',
@@ -1560,6 +1587,9 @@ export const de = {
       'Dieses Event ist schon gelaufen. Du kannst nur noch die Texte, die Bilder und den Kontext ändern. Die Änderung erreicht nur Briefe, die noch niemand gelesen hat – auch solche, die gerade unterwegs sind. Briefe, die die KI persönlich auf einen Spielerbrief angepasst hatte, passt sie mit dem neuen Text noch einmal an; bis dahin behalten sie den alten Text. Gelesene Briefe bleiben, wie sie sind.',
     pastEdited:
       'Gespeichert. Ungelesene Briefe mit neuem Text: {changed}. Persönlich angepasste Briefe, die die KI neu anpasst: {rewriting}.',
+    /** v1.5.3: changing an event that ran needs the password (SPEC 10.8). */
+    pastEditPasswordHint:
+      'Weil eine Änderung viele KI-Aufrufe auslösen kann, fragt das Kontrollzentrum vor dem Speichern noch einmal nach seinem Passwort.',
     pastDelete: 'Endgültig löschen',
     pastDeleteTitle: 'Event endgültig löschen',
     pastDeleteWarning:
@@ -1640,6 +1670,9 @@ export const de = {
     user_not_found: 'Ein Konto mit diesem Namen gibt es nicht.',
     privilege_until: 'Bitte ein Ende in der Zukunft wählen.',
     privilege_not_found: 'Dieser Spieler hat keinen Sonderstatus.',
+    admin_info_until: 'Bitte ein Ende in der Zukunft wählen.',
+    admin_info_full: 'Es bekommen schon drei Spieler die Admin-Info. Beende zuerst einen Zugang.',
+    admin_info_not_found: 'Dieser Spieler bekommt keine Admin-Info.',
     gift_needs_letter:
       'Eulenkekse, Leckerlis und Mehlwürmer liegen einem Brief bei – bitte einen Brief anlegen.',
     stale: 'Inzwischen ist hier ein anderes Konto angemeldet. Bitte lade die Seite neu.',

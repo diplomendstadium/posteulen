@@ -114,6 +114,11 @@ export const EventContent = v.strictObject({
     }),
   ),
   context: Text(CENTRAL_BOTS.CONTEXT_MAX_CHARS),
+  /**
+   * v1.5.3: changing an event that ran may cost many AI calls (personalised letters are adapted
+   * again), so it needs the password once more, too (SPEC 10.8).
+   */
+  token: Id,
 });
 
 /** v1.5.2: deleting an event that ran needs the password once more (SPEC 10.10). */

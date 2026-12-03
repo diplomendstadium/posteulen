@@ -123,6 +123,7 @@ export const en: Texts = {
     password: 'Password',
     passwordHint:
       'At least 15 characters. A sentence only you know works best – not your user name and no well-known string.',
+    passwordSuggestion: 'How about, for example:',
     passwordRepeat: 'Repeat password',
     inviteCode: 'Invitation code',
     home: 'Fictional home',
@@ -1130,6 +1131,19 @@ export const en: Texts = {
     blockNoAddress: 'no public address found',
     blockUnknownHint:
       '“Cannot be checked” means the list does not answer the question from this server (often because it uses a large public DNS resolver) or could not be reached just now.',
+    osvTitle: 'Known security holes (osv.dev)',
+    osvIntro:
+      'Once a day the server asks the public vulnerability database osv.dev whether the building blocks (npm packages) of the installed version have known security holes. osv.dev (run by Google) learns the address of the server and which packages run here in which version – nothing about users or contents. New findings also appear in the error log. A failed check is never an all-clear.',
+    osvSwitch: 'Daily check with osv.dev',
+    osvSavedOn: 'The check with osv.dev is switched on.',
+    osvSavedOff: 'The check with osv.dev is switched off.',
+    osvOff: 'Not checked – the check is switched off.',
+    osvNever: 'Not checked yet. The check runs once a day in the early morning (UTC).',
+    osvFailed: '⚠ Check failed – this is not an all-clear. Details in the error log.',
+    osvClean: 'No known security holes in {count} packages.',
+    osvFound: '⚠ {found} known security holes in the {count} packages checked:',
+    osvMore: '… and {count} more (all of them in the error log).',
+    osvChecked: 'Last checked: {time}.',
     timeZoneNote: 'All times in the time zone of this device ({zone}).',
     loginHeading: 'Sign in to the administration',
     password: 'Password',
@@ -1213,6 +1227,15 @@ export const en: Texts = {
     privilegedRevokeConfirm: 'Revoke the special status of {name} now?',
     privilegedNone: 'Nobody has the special status right now.',
     privilegedPast: 'Please choose an end in the future.',
+    adminInfoTitle: 'Admin info by system message',
+    adminInfoIntro:
+      'Up to three players get news from the admin panel as system messages (without push): every new entry of the error log (also blocklists, security holes, disk space, Tor and automatic updates), every message from users with its full text (without sender), an hour before each event of the bots control centre what it holds, and every Monday the figures of this page. The players learn when the admin info starts and ends. These messages disappear after 90 days and at once when the access ends. Only give the admin info to people you would trust with its contents.',
+    adminInfoGrant: 'Set up admin info',
+    adminInfoGranted: '{name} now gets the admin info.',
+    adminInfoRevokeConfirm:
+      'End the admin info for {name} now? The admin messages so far disappear from the system chat.',
+    adminInfoNone: 'Nobody gets the admin info right now.',
+    adminInfoFull: 'Three players already get the admin info. End one access first.',
     feedbackTitle: 'Messages from users',
     feedbackIntro:
       'Short messages from the settings of the app (at most 300 characters, one per account and day), without sender. They are deleted automatically after 90 days.',
@@ -1493,6 +1516,8 @@ export const en: Texts = {
       'This event has already run. You can only change its texts, pictures and context. The change reaches only letters nobody has read yet – including those still on their way. Letters the AI had personalised to a player’s letter are personalised again with the new text; until then they keep the old text. Letters already read stay as they are.',
     pastEdited:
       'Saved. Unread letters with the new text: {changed}. Personalised letters the AI adapts again: {rewriting}.',
+    pastEditPasswordHint:
+      'Because a change may cause many AI calls, the control centre asks for its password once more before saving.',
     pastDelete: 'Delete for good',
     pastDeleteTitle: 'Delete event for good',
     pastDeleteWarning:
@@ -1572,6 +1597,9 @@ export const en: Texts = {
     user_not_found: 'There is no account with this name.',
     privilege_until: 'Please choose an end in the future.',
     privilege_not_found: 'This player has no special status.',
+    admin_info_until: 'Please choose an end in the future.',
+    admin_info_full: 'Three players already get the admin info. End one access first.',
+    admin_info_not_found: 'This player does not get the admin info.',
     gift_needs_letter:
       'Owl biscuits, treats and mealworms come with a letter – please add a letter.',
     stale: 'A different account is signed in here now. Please reload the page.',

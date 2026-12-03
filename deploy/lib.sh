@@ -57,6 +57,8 @@ readonly PE_NOTICES=/run/posteulen-hinweise
 # v1.4.3: Schalter der nächtlichen automatischen Updates (vom Backend aus dem Adminpanel
 # geschrieben, „on“ oder „off“) und die Sperre, die Updates und Tor-Helfer teilen.
 readonly PE_AUTO_UPDATE_SWITCH=$PE_DATA/auto-update-switch
+# v1.5.3: Schalter des täglichen Abgleichs mit osv.dev (vom Backend geschrieben, „on“ oder „off“).
+readonly PE_OSV_SWITCH=$PE_DATA/osv-switch
 readonly PE_UPDATE_LOCK=/run/posteulen-update.lock
 
 # Fest eingetragene Fingerabdrücke der Paketquellen-Schlüssel (geprüft am 2026-11-05).

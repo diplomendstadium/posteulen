@@ -9,6 +9,7 @@ import { sanitizeLetterText } from '@posteulen/shared/text-rules.ts';
 import type { Context } from '../context.ts';
 import { HttpError } from '../http/errors.ts';
 import { randomId, utcDay } from '../security/ids.ts';
+import { sendAdminInfo } from './admin-info-store.ts';
 
 /** Same text rules as letters (no emojis, no invisible characters), at most 300 characters. */
 export function feedbackTextError(
@@ -33,12 +34,15 @@ export function sendFeedback(ctx: Context, userId: string, text: string, now: nu
     today,
   );
   if (marked.changes !== 1) throw new HttpError(400, 'feedback_daily');
+  const clean = text.normalize('NFC').trim();
   ctx.db.run(
     'INSERT INTO feedback (id, text, created_at) VALUES (?, ?, ?)',
     randomId(),
-    text.normalize('NFC').trim(),
+    clean,
     now,
   );
+  // v1.5.3: with its full text to the admin info, still without the sender (SPEC 13 item 16).
+  sendAdminInfo(ctx.db, 'admin_info_feedback', { text: clean }, now);
 }
 
 export function pruneFeedback(ctx: Context, now: number): void {

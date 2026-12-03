@@ -18,6 +18,8 @@ import { registerFlightRoutes } from './flights/routes.ts';
 import { registerOwlRoutes } from './owls/routes.ts';
 import { registerRescueRoutes } from './rescue/routes.ts';
 import { registerPrivilegeHandlers } from './gold/privilege.ts';
+import { registerAdminInfoHandlers } from './admin/admin-info.ts';
+import { setAdminInfoNotifier } from './admin/admin-info-store.ts';
 import { registerLifecycleHandlers } from './owls/lifecycle.ts';
 import { registerAccountHandlers } from './accounts/lifecycle.ts';
 import { registerAccountRoutes } from './accounts/routes.ts';
@@ -40,7 +42,7 @@ import { CentralRunner } from './central/runner.ts';
 import { registerCentralHandlers } from './central/service.ts';
 import { registerBotsCentreRoutes } from './central/routes.ts';
 import { keepTorOn, panelTorEnabled, syncTorSwitch, torEnabled } from './ops/tor.ts';
-import { syncAutoUpdateSwitch } from './admin/server-info.ts';
+import { syncAutoUpdateSwitch, syncOsvSwitch } from './admin/server-info.ts';
 import { registerVacationHandlers } from './owls/vacation.ts';
 
 export interface App {
@@ -151,6 +153,9 @@ export async function createApp(config: Config, options: ContextOptions = {}): P
   registerReplyHandler(ctx);
   registerCentralHandlers(ctx);
   registerPrivilegeHandlers(ctx);
+  // v1.5.3: news from the admin panel for chosen players (SPEC 13 item 16).
+  registerAdminInfoHandlers(ctx);
+  setAdminInfoNotifier((userId) => ctx.hub.notify(userId, 'system'));
   // v0.8: aunt and uncle are gone – at every start, so also again after a rollback (SPEC Anhang T).
   // v0.8.1: a failure here must never keep the server from starting – it is logged and tried
   // again at the next start (the whole clean-up is one transaction).
@@ -190,7 +195,11 @@ export async function createApp(config: Config, options: ContextOptions = {}): P
   // v0.9: hand the Tor switch of the admin panel to the root helper (also after a restore).
   if (config.env === 'production') syncTorSwitch(ctx);
   // v1.4.3: and the switch of the nightly automatic updates (SPEC 16.3).
-  if (config.env === 'production') syncAutoUpdateSwitch(ctx);
+  if (config.env === 'production') {
+    syncAutoUpdateSwitch(ctx);
+    // v1.5.3: the switch of the daily check at osv.dev (SPEC 13 item 13).
+    syncOsvSwitch(ctx);
+  }
   registerGoldJobs(ctx);
   registerUserRoutes(userApi, ctx);
   await registerContactRoutes(userApi, ctx);
