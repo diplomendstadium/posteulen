@@ -342,6 +342,9 @@ if has_tor_support; then
   check "Schalter aus: Tor startet auch nicht von selbst" bash -c "systemctl start tor@posteulen; ! systemctl is-active --quiet tor@posteulen"
   sql "UPDATE settings SET value = '1' WHERE key = 'tor_enabled'" >/dev/null
   systemctl restart posteulen
+  # v1.5.3: tor.sh apply wartet auf die Update-Sperre, die auch die stündliche Prüfung
+  # (posteulen-check, 5 min nach dem Start, apt-get update) hält – erst danach zählt die Zeit.
+  flock -w 900 /run/posteulen-update.lock true
   check "Schalter an: Tor läuft wieder" wait_for tor_running
   check "Schalter an: Onion-Location wieder da" wait_for onion_location
   check "Schalter an: dieselbe Onion-Adresse" test "$(onion)" = "$onion_before"
