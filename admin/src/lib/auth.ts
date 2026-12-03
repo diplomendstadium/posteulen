@@ -81,7 +81,7 @@ export async function login(
 /** Fresh login before the password change or switching the second factor (v1.4.3 with code). */
 async function reauth(
   password: string,
-  purpose: 'password' | 'two_factor' | 'event_delete',
+  purpose: 'password' | 'two_factor' | 'event_delete' | 'event_edit',
   code?: string,
 ): Promise<{ token: string } | 'wrong' | 'code' | { wait: number }> {
   const client = await opaqueClient();
@@ -117,6 +117,17 @@ export function confirmEventDelete(
   code?: string,
 ): Promise<{ token: string } | 'wrong' | 'code' | { wait: number }> {
   return reauth(password, 'event_delete', code);
+}
+
+/**
+ * v1.5.3: a fresh login before the texts of an event that ran are changed (SPEC 10.8); the token
+ * is good for one change within five minutes.
+ */
+export function confirmEventEdit(
+  password: string,
+  code?: string,
+): Promise<{ token: string } | 'wrong' | 'code' | { wait: number }> {
+  return reauth(password, 'event_edit', code);
 }
 
 export interface TwoFactorState {

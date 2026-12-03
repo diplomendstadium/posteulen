@@ -234,7 +234,7 @@ test.describe('Eulen (Stufe 3, SPEC 8.5, 8.7, 9.2, 9.3, 17.4)', () => {
     await expect(page.getByTestId('map-owl')).toBeVisible();
     await expect(
       page
-        .getByTestId('night-layer')
+        .locator('[data-testid="map-base"][data-night="1"]')
         .or(page.getByText(/Kartenkauz: Brief/))
         .first(),
     ).toBeVisible();

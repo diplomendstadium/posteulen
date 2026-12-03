@@ -65,6 +65,23 @@ test.describe('Konto (Stufe 1, SPEC 5, 17.1, 17.4)', () => {
   test('Wohnort im Wasser wird abgelehnt (SPEC 12.4)', async ({ page }) => {
     await page.goto('/konto-erstellen');
     const map = page.getByRole('application', { name: 'Karte von Westeuropa' });
+    // v1.5.3: taps count only once the map is drawn; the password suggestion above it arrives
+    // a moment later and moves the map down, so measure only after both are there.
+    await expect(page.getByTestId('password-suggestion')).toBeVisible();
+    await expect(page.locator('[data-testid="map-base"]:not([data-countries="0"])')).toBeAttached();
+    // Fonts and texts above the map may still move it: bring it into view and wait until its
+    // position stays put (on the phone it sits at the bottom edge of the window).
+    await page.evaluate(() => document.fonts.ready);
+    await map.scrollIntoViewIfNeeded();
+    let last = '';
+    await expect
+      .poll(async () => {
+        const now = JSON.stringify(await map.boundingBox());
+        const steady = now === last;
+        last = now;
+        return steady;
+      })
+      .toBe(true);
     const box = await map.boundingBox();
     if (!box) throw new Error('no map');
     await page.mouse.click(box.x + box.width * 0.08, box.y + box.height * 0.35);

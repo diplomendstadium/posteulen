@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { t, chosenHome } from '../lib/i18n.svelte.ts';
+  import { i18n, t, chosenHome } from '../lib/i18n.svelte.ts';
   import { checkPassword, checkUserName } from '@posteulen/shared/names.ts';
   import { weakError } from '../lib/password-check.ts';
+  import { passphraseWords, suggestPassphrase } from '@posteulen/shared/security/passphrase.ts';
   import { isLand } from '@posteulen/shared/map/landmask.ts';
   import Link from '../components/Link.svelte';
   import ErrorText from '../components/ErrorText.svelte';
@@ -25,9 +26,17 @@
   let homeError = $state<string | null>(null);
   let error = $state<string | null>(null);
   let busy = $state<string | null>(null);
+  /** v1.5.3: drawn anew on every visit, in the language of the page (SPEC 8.2). */
+  let suggestion = $state<string | null>(null);
   preloadLandMask();
 
   onMount(() => {
+    void passphraseWords(i18n.lang)
+      .then(
+        (words) =>
+          (suggestion = suggestPassphrase(words, (array) => crypto.getRandomValues(array))),
+      )
+      .catch(() => undefined); // offline: no suggestion
     api<{ mode: 'closed' | 'invite' | 'open' }>('GET', '/api/registration')
       .then((result) => (mode = result.mode))
       .catch((caught: unknown) => (error = errorMessage(caught)));
@@ -123,6 +132,9 @@
         label={t.register.password}
         autocomplete="new-password"
         hint={t.register.passwordHint}
+        suggestion={suggestion === null
+          ? null
+          : { intro: t.register.passwordSuggestion, phrase: suggestion }}
         bind:value={password}
       />
       <PasswordInput

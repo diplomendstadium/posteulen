@@ -10,6 +10,7 @@
     updateNote,
     type LongMessage,
   } from '@posteulen/shared/texts/messages.ts';
+  import { adminInfoText } from '@posteulen/shared/texts/admin-info.ts';
   import Link from '../components/Link.svelte';
   import { scrollToLatest, scrollToLetter } from '../lib/scroll.ts';
   import { sceneImage } from '../lib/owl-image.ts';
@@ -165,6 +166,14 @@
     // v1.5.0: 1,000, 5,000 … letters between people (SPEC 11.1).
     if (message.type === 'letters_milestone')
       return milestoneText(Number(message.params['count']) || 0, i18n.lang);
+    // v1.5.3: news from the admin panel for players chosen by the admin (SPEC 13 item 16).
+    if (message.type.startsWith('admin_info_'))
+      return adminInfoText(message.type, message.params, i18n.lang, {
+        fill,
+        dateTime,
+        gold: goldText,
+        species: speciesName,
+      });
     return undefined;
   }
 

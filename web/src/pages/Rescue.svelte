@@ -172,9 +172,10 @@
         showOwlImage(owl.species, homeKind(), fill(t.rescue.stays, { name }));
         void refreshTopics('owls');
       } else {
+        // v1.5.3: flying off into freedom without a letter – the freedom picture (SPEC 8.13).
         showOwlImage(
           owl.species,
-          homeLight().day ? 'flyingDay' : 'flyingNight',
+          homeLight().day ? 'free' : 'freeNight',
           fill(t.rescue.freedom, { name }),
         );
       }

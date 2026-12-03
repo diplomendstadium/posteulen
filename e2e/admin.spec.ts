@@ -115,6 +115,25 @@ test.describe('Adminpanel (Stufe 1, SPEC 13)', () => {
     expect(fs.readFileSync(path.join(adminDir, 'auto-update-switch'), 'utf8')).toBe('off\n');
     await autoUpdate.check();
     await expect(page.getByText('Automatische Updates sind eingeschaltet.')).toBeVisible();
+    // v1.5.3: the daily check at osv.dev – not yet run, a finding, switched off.
+    const osv = page.getByTestId('osv');
+    await expect(osv).toContainText('Noch nicht geprüft.');
+    fs.writeFileSync(
+      path.join(adminDir, 'osv'),
+      `checked_at=${seconds}\nstate=ok\npackages=135\nfinding GHSA-aaaa-bbbb-cccc fastify 4.0.0\n`,
+    );
+    await page.reload();
+    await expect(osv).toContainText('1 bekannte Sicherheitslücken in den 135 geprüften Paketen');
+    await expect(osv.getByRole('link', { name: 'osv.dev' })).toHaveAttribute(
+      'href',
+      'https://osv.dev/vulnerability/GHSA-aaaa-bbbb-cccc',
+    );
+    const osvSwitch = page.getByLabel('Täglicher Abgleich mit osv.dev');
+    await osvSwitch.uncheck();
+    await expect(page.getByText('Der Abgleich mit osv.dev ist abgeschaltet.')).toBeVisible();
+    await expect(osv).toContainText('Nicht geprüft – der Abgleich ist abgeschaltet.');
+    expect(fs.readFileSync(path.join(adminDir, 'osv-switch'), 'utf8')).toBe('off\n');
+    await osvSwitch.check();
     const statistics = page.getByRole('heading', { name: 'Statistik' });
     expect((await dashboard.boundingBox())!.y).toBeLessThan((await statistics.boundingBox())!.y);
     await shoot(page, test.info(), 'verwaltung-server', true);
@@ -127,7 +146,7 @@ test.describe('Adminpanel (Stufe 1, SPEC 13)', () => {
     expect(code).toBeDefined();
 
     const user = await context.newPage();
-    await registerViaUi(user, { base: ISOLATED_WEB_URL, inviteCode: code ?? '' });
+    const member = await registerViaUi(user, { base: ISOLATED_WEB_URL, inviteCode: code ?? '' });
 
     await page.reload();
     await expect(page.getByText('Keine offenen Codes.')).toBeVisible();
@@ -189,6 +208,19 @@ test.describe('Adminpanel (Stufe 1, SPEC 13)', () => {
     ).toBeVisible();
     await page.reload();
     await expect(page.getByText(/Gutschein …\w{4}: 2,5 Gold – eingelöst/)).toBeVisible();
+    // v1.5.3: admin info for a player – welcome, then farewell (the welcome goes with it).
+    const adminInfo = page.getByRole('region', { name: 'Admin-Info per Systemnachricht' });
+    await adminInfo.getByLabel('Nutzername').fill(member.name);
+    await adminInfo.getByRole('button', { name: 'Admin-Info einrichten' }).click();
+    await expect(page.getByText(`${member.name} bekommt jetzt die Admin-Info.`)).toBeVisible();
+    await user.goto(`${ISOLATED_WEB_URL}/app/briefe/system`);
+    await expect(user.getByRole('heading', { name: 'Post aus dem Eulenturm' })).toBeVisible();
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.getByTestId('admin-info-list').getByRole('button', { name: 'Widerrufen' }).click();
+    await expect(page.getByText('Niemand bekommt gerade die Admin-Info.')).toBeVisible();
+    await user.reload();
+    await expect(user.getByRole('heading', { name: 'Abschied aus dem Eulenturm' })).toBeVisible();
+    await expect(user.getByRole('heading', { name: 'Post aus dem Eulenturm' })).toHaveCount(0);
     // v0.9: owls of the players per species – the new account has none yet.
     const owlStats = page.getByTestId('admin-owl-stats');
     await expect(owlStats.getByRole('row', { name: /Waldkauz/ })).toContainText('0');

@@ -5,10 +5,14 @@
    * saving: preview as the players will see it, and a test of the AI personalisation.
    * v1.5.2: an event that ran keeps time, move, gift, parchment and owl; only its texts, pictures
    * and context change (only letters nobody has read yet, SPEC 10.8).
+   * v1.5.3: saving such a change needs the password of the control centre once more (and the
+   * code of the second factor, if it is on) – it may cost many AI calls.
    */
+  import { onMount } from 'svelte';
   import { CENTRAL_BOTS, LETTER, TIME } from '@posteulen/shared/constants.ts';
   import { SPECIES } from '@posteulen/shared/species.ts';
   import { api, apiRaw } from '../../admin/src/lib/api.ts';
+  import { confirmEventEdit, twoFactorState } from '../../admin/src/lib/auth.ts';
   import { message } from '../../admin/src/lib/messages.ts';
   import { fill, speciesName, t } from '../../admin/src/lib/i18n.svelte.ts';
   import BotMap from './BotMap.svelte';
@@ -27,6 +31,16 @@
   // The form starts from the event being edited (or empty) and is then edited freely.
   const start = (() => event)();
   const started = start !== null && start.state !== 'planned';
+  /** v1.5.3: the fresh login for an event that ran (SPEC 10.8). */
+  let password = $state('');
+  let code = $state('');
+  let withCode = $state(false);
+  onMount(() => {
+    if (!started) return;
+    void twoFactorState()
+      .then((state) => (withCode = state.active))
+      .catch(() => undefined);
+  });
   let due = $state(toLocalInput(start?.dueAt ?? Date.now() + TIME.DAY));
   let withMove = $state(start?.move !== null && start?.move !== undefined);
   let moveLat = $state<number | null>(start?.move?.lat ?? null);
@@ -139,6 +153,19 @@
     submit.preventDefault();
     return run(async () => {
       if (event && started) {
+        const checked = await confirmEventEdit(password, withCode ? code : undefined);
+        if (checked === 'wrong') {
+          error = t.admin.wrong;
+          return;
+        }
+        if (checked === 'code') {
+          error = t.twoFactor.wrong;
+          return;
+        }
+        if ('wait' in checked) {
+          error = fill(t.start.wait, { seconds: checked.wait });
+          return;
+        }
         const result = await api<{ changed: number; rewriting: number }>(
           'PUT',
           `/api/bots/${bot.id}/events/${event.id}/content`,
@@ -147,6 +174,7 @@
               ? { texts: $state.snapshot(letter.texts), media: $state.snapshot(letter.media) }
               : null,
             context,
+            token: checked.token,
           },
         );
         ondone(fill(t.centre.pastEdited, { ...result }));
@@ -403,9 +431,39 @@
     </fieldset>
   {/if}
 
+  {#if started}
+    <fieldset data-testid="event-edit-reauth">
+      <legend>{t.centre.pastDeletePassword}</legend>
+      <p class="hint" role="note">{t.centre.pastEditPasswordHint}</p>
+      <label for="edit-password">{t.admin.password}</label>
+      <input
+        id="edit-password"
+        type="password"
+        autocomplete="current-password"
+        bind:value={password}
+      />
+      {#if withCode}
+        <label for="edit-code">{t.twoFactor.code}</label>
+        <input
+          id="edit-code"
+          type="text"
+          autocomplete="one-time-code"
+          maxlength="32"
+          bind:value={code}
+        />
+        <p class="hint">{t.twoFactor.codeHint}</p>
+      {/if}
+    </fieldset>
+  {/if}
+
   {#if error}<p class="error" role="alert">⚠ {error}</p>{/if}
   <p class="actions">
-    <button class="button" type="submit" disabled={busy}>{t.centre.saveEvent}</button>
+    <button
+      class="button"
+      type="submit"
+      disabled={busy || (started && (password === '' || (withCode && code.trim() === '')))}
+      >{t.centre.saveEvent}</button
+    >
     <button class="button secondary" type="button" onclick={() => ondone()}
       >{t.centre.cancel}</button
     >

@@ -35,12 +35,22 @@
       rebooted: boolean;
     };
     blocklists: { torOnly: true } | { torOnly: false; checkedAt: number | null; results: Result[] };
+    /** v1.5.3: the daily check at osv.dev. */
+    osv: {
+      enabled: boolean;
+      state: 'ok' | 'failed' | 'off' | null;
+      checkedAt: number | null;
+      packages: number | null;
+      findings: { id: string; name: string; version: string }[];
+      more: number;
+    };
   }
 
   let info = $state<Info | null>(null);
   let error = $state<string | null>(null);
   let busy = $state(false);
   let saved = $state(false);
+  let osvSaved = $state(false);
   let now = $state(Date.now());
 
   const time = (ms: number): string =>
@@ -71,6 +81,22 @@
     try {
       info = await api<Info>('PUT', '/api/settings/auto-update', { enabled: input.checked });
       saved = true;
+    } catch (caught) {
+      input.checked = !input.checked;
+      error = message(caught);
+    } finally {
+      busy = false;
+    }
+  }
+
+  /** v1.5.3: the switch of the daily check at osv.dev. */
+  async function toggleOsv(input: HTMLInputElement): Promise<void> {
+    busy = true;
+    error = null;
+    osvSaved = false;
+    try {
+      info = await api<Info>('PUT', '/api/settings/osv', { enabled: input.checked });
+      osvSaved = true;
     } catch (caught) {
       input.checked = !input.checked;
       error = message(caught);
@@ -185,6 +211,60 @@
     </dd>
   </dl>
 
+  <h3>{t.admin.osvTitle}</h3>
+  <p>{t.admin.osvIntro}</p>
+  <label class="switch">
+    <input
+      type="checkbox"
+      checked={info.osv.enabled}
+      disabled={busy}
+      onchange={(event) => void toggleOsv(event.currentTarget)}
+    />
+    {t.admin.osvSwitch}
+  </label>
+  {#if osvSaved}<p role="status">
+      ✔ {info.osv.enabled ? t.admin.osvSavedOn : t.admin.osvSavedOff}
+    </p>{/if}
+  <div data-testid="osv">
+    {#if !info.osv.enabled || info.osv.state === 'off'}
+      <p>{t.admin.osvOff}</p>
+    {:else if info.osv.state === null}
+      <p class="hint">{t.admin.osvNever}</p>
+    {:else if info.osv.state === 'failed'}
+      <p class="alarm">{t.admin.osvFailed}</p>
+    {:else if info.osv.findings.length === 0}
+      <p>{fill(t.admin.osvClean, { count: info.osv.packages ?? 0 })}</p>
+    {:else}
+      <p class="alarm">
+        {fill(t.admin.osvFound, {
+          found: info.osv.findings.length + info.osv.more,
+          count: info.osv.packages ?? 0,
+        })}
+      </p>
+      <ul class="lists">
+        {#each info.osv.findings as finding (`${finding.id} ${finding.name} ${finding.version}`)}
+          <li class="listed">
+            <span class="name">{finding.id}</span>
+            <span class="target">{finding.name} {finding.version}</span>
+            <span class="state"
+              ><a
+                href={`https://osv.dev/vulnerability/${encodeURIComponent(finding.id)}`}
+                target="_blank"
+                rel="noopener noreferrer">osv.dev</a
+              ></span
+            >
+          </li>
+        {/each}
+      </ul>
+      {#if info.osv.more > 0}<p class="hint">
+          {fill(t.admin.osvMore, { count: info.osv.more })}
+        </p>{/if}
+    {/if}
+    {#if info.osv.checkedAt !== null && info.osv.state !== 'off'}
+      <p class="hint">{fill(t.admin.osvChecked, { time: time(info.osv.checkedAt) })}</p>
+    {/if}
+  </div>
+
   <h3>{t.admin.blockTitle}</h3>
   {#if info.blocklists.torOnly}
     <p data-testid="blocklists-tor-only">{t.admin.blockTorOnly}</p>
@@ -298,7 +378,8 @@
     color: var(--ink-soft);
   }
 
-  .error {
+  .error,
+  .alarm {
     color: var(--seal);
     font-weight: 700;
   }

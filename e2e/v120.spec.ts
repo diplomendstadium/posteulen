@@ -12,9 +12,11 @@ test.describe('Version 1.2', () => {
     await registerViaUi(page);
     await page.goto('/app/karte');
     const map = page.locator('svg[role="application"]');
-    await expect(page.getByTestId('map-atlas')).toBeAttached();
-    await expect(page.locator('path.river').first()).toBeAttached();
-    await expect(page.locator('path.border')).toBeAttached();
+    // v1.5.3: the background is drawn on a canvas, which tells what it drew.
+    const base = page.getByTestId('map-base');
+    await expect(base).not.toHaveAttribute('data-symbols', '0');
+    await expect(base).not.toHaveAttribute('data-rivers', '0');
+    await expect(base).toHaveAttribute('data-borders', '1');
     // The legend: no explanation behind „Nacht“, the travelling owls renamed.
     const legend = page.locator('ul.legend');
     await expect(legend.getByText('Nacht', { exact: true })).toBeVisible();

@@ -143,7 +143,15 @@ test.describe('Bots-Kontrollzentrum (v0.8)', () => {
     await expect(form).toContainText('Dieses Event ist schon gelaufen.');
     await expect(form.getByLabel('Zeitpunkt (Ortszeit dieses Geräts)')).toHaveCount(0);
     await form.getByLabel(/Deutsch – Erstkontakt/).fill('Ahoi! Neu überarbeitet.');
-    await form.getByRole('button', { name: 'Event speichern' }).click();
+    // v1.5.3: saving needs the password of the control centre (it may cost many AI calls).
+    const save = form.getByRole('button', { name: 'Event speichern' });
+    await expect(save).toBeDisabled();
+    const reauth = form.getByTestId('event-edit-reauth');
+    await reauth.getByLabel('Passwort').fill('falsch falsch');
+    await save.click();
+    await expect(form.getByRole('alert')).toContainText('Passwort');
+    await reauth.getByLabel('Passwort').fill(password);
+    await save.click();
     // Other accounts of the shared test instance have not read theirs yet; our player has.
     await expect(page.getByRole('status')).toHaveText(
       /^Gespeichert\. Ungelesene Briefe mit neuem Text: [\d.]+\. Persönlich angepasste Briefe, die die KI neu anpasst: 0\.$/,

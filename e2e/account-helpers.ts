@@ -36,7 +36,7 @@ export async function registerViaUi(
   await page.getByLabel('Passwort wiederholen').fill(password);
   // Keyboard: Enter picks the centre of the map (land in France).
   await page.getByRole('application', { name: 'Karte von Westeuropa' }).focus();
-  await expect(page.locator('path.country').first()).toBeAttached();
+  await expect(page.locator('[data-testid="map-base"]:not([data-countries="0"])')).toBeAttached();
   for (const key of options.mapKeys ?? []) await page.keyboard.press(key);
   await page.keyboard.press('Enter');
   await expect(page.getByText(/^Gewählt:/)).toBeVisible();

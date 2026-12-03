@@ -97,7 +97,7 @@ test.describe('Version 0.7', () => {
   }) => {
     await registerViaUi(page);
     await page.goto('/app/karte');
-    await expect(page.locator('path.country').first()).toBeAttached();
+    await expect(page.locator('[data-testid="map-base"]:not([data-countries="0"])')).toBeAttached();
     const viewBox = () =>
       page.locator('.map svg').evaluate((svg) => {
         const [, , w, h] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
@@ -105,7 +105,10 @@ test.describe('Version 0.7', () => {
           w,
           h,
           view: svg.getAttribute('viewBox'),
-          countries: svg.querySelectorAll('path.country').length,
+          // v1.5.3: the background is a canvas; it tells how many countries it drew.
+          countries: Number(
+            document.querySelector<HTMLElement>('[data-testid="map-base"]')?.dataset['countries'],
+          ),
         };
       });
     await expect.poll(async () => (await viewBox()).w).toBeLessThan(30_000);

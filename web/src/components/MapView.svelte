@@ -16,6 +16,10 @@
    * v1.4.2: smooth on old phones – while dragging, pinching or turning the wheel, the drawn map
    * is only moved and scaled as a whole (CSS transform, at most once per frame); names, symbols
    * and the view itself are worked out once when the gesture ends.
+   * v1.5.3: the background (sea, coast, land, lakes, rivers, borders, graticule, symbols, night)
+   * is drawn on a canvas, coarser when zoomed out (lib/map/base-layer.ts); only names, cities and
+   * markers stay SVG. A gesture moves canvas and SVG together; a blurry backdrop of the
+   * surroundings lies underneath, so zooming out never shows empty space.
    */
   import { onMount, tick, type Snippet } from 'svelte';
   import { i18n, t } from '../lib/i18n.svelte.ts';
@@ -28,11 +32,11 @@
     projectRelative,
     unproject,
   } from '@posteulen/shared/map/projection.ts';
+  import { BaseLayer, type DrawnInfo } from '../lib/map/base-layer.ts';
   import { placeCityLabels, type Box } from '@posteulen/shared/map/labels.ts';
   import { loadAtlasData, loadMapData, type MapData } from '../lib/map/map-data.ts';
   import {
     GlyphCache,
-    glyphPaths,
     overlaps,
     placeAtlasLabels,
     splitName,
@@ -87,8 +91,6 @@
   /** v1.2: the atlas layer; raw state – the large data never change. */
   let atlas = $state.raw<AtlasData | null>(null);
   const glyphCache = new GlyphCache();
-  /** v1.2: ids of the patterns and clip paths, unique per map on the page. */
-  const uid = $props.id();
   let full = $state<Frame>([-17243.9, -8392.9, 34487.9, 16785.8]);
   let europe = $state<Frame>([-1801.6, -6984.6, 3020, 2526]);
   const frame = $derived(region === 'europe' ? europe : full);
@@ -318,10 +320,6 @@
     };
   });
 
-  /** v1.2: all country outlines as one path (coast line and ripples under the land). */
-  const land = $derived((data?.countries ?? []).map((country) => country.d).join(''));
-  const glyphs = $derived(atlas ? glyphPaths(atlas, glyphCache, viewBox, scale) : null);
-  const rivers = $derived((atlas?.rivers ?? []).filter((river) => scale <= river.s));
   /** v1.2: names of seas, rivers, lakes and landscapes – never over cities, countries, markers. */
   const atlasLabels = $derived.by(() => {
     if (!atlas) return [];
@@ -353,52 +351,6 @@
     return [...majorNames, ...minor];
   });
 
-  /**
-   * v1.2: graticule – meridians and parallels every 30° on the whole world, finer when zoomed in
-   * (parallels are straight in Equal Earth, meridians curved).
-   */
-  const graticule = $derived.by(() => {
-    if (!data) return '';
-    const step =
-      view.w > 20000 ? 30 : view.w > 6000 ? 15 : view.w > 2500 ? 10 : view.w > 1000 ? 5 : 2;
-    const corners = [
-      unproject(view.x, -view.y),
-      unproject(view.x + view.w, -view.y),
-      unproject(view.x, -(view.y + view.h)),
-      unproject(view.x + view.w, -(view.y + view.h)),
-      unproject(view.x + view.w / 2, -view.y),
-      unproject(view.x + view.w / 2, -(view.y + view.h)),
-    ];
-    const latTop = Math.min(85, Math.max(...corners.map((c) => c.lat)) + step);
-    const latBottom = Math.max(-85, Math.min(...corners.map((c) => c.lat)) - step);
-    const relative = corners.map((c) => {
-      let delta = c.lon - CENTRAL_MERIDIAN;
-      if (delta > 180) delta -= 360;
-      if (delta <= -180) delta += 360;
-      return delta;
-    });
-    const wholeWorld = view.w > 6000;
-    const lonLeft = wholeWorld ? -180 : Math.max(-180, Math.min(...relative) - step);
-    const lonRight = wholeWorld ? 180 : Math.min(180, Math.max(...relative) + step);
-    const parts: string[] = [];
-    const point = (lat: number, delta: number): string => {
-      const p = projectRelative(lat, delta);
-      return `${p.x.toFixed(1)} ${(-p.y).toFixed(1)}`;
-    };
-    for (let lat = Math.ceil(latBottom / step) * step; lat <= latTop; lat += step) {
-      parts.push(`M${point(lat, lonLeft)}L${point(lat, lonRight)}`);
-    }
-    const startLon = Math.ceil((lonLeft + CENTRAL_MERIDIAN) / step) * step - CENTRAL_MERIDIAN;
-    for (let delta = startLon; delta <= lonRight; delta += step) {
-      const points: string[] = [];
-      for (let lat = latBottom; lat <= latTop + 0.01; lat += Math.min(2, step / 2)) {
-        points.push(point(Math.min(lat, latTop), delta));
-      }
-      parts.push(`M${points.join('L')}`);
-    }
-    return parts.join('');
-  });
-
   // Fit the known places into view once (v0.2), as soon as map and screen size are known.
   let fitted = false;
   $effect(() => {
@@ -427,10 +379,50 @@
     initial = view;
   });
 
-  /** v1.2: fine paper grain (the same noise tile as the paper of the app). */
-  const GRAIN = `data:image/svg+xml,${encodeURIComponent(
-    "<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' seed='9'/><feColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.24 0 0 0 0 0.1 0.5 0 0 0 -0.18'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>",
-  )}`;
+  /** v1.5.3: the canvas of the background, the backdrop of gestures and the stage they move. */
+  let base: HTMLCanvasElement | undefined = $state();
+  let backdrop: HTMLCanvasElement | undefined = $state();
+  let stage: HTMLDivElement | undefined = $state();
+  let layer: BaseLayer | null = null;
+  let layerAtlas: AtlasData | null = null;
+  let drawn = $state<DrawnInfo | null>(null);
+  let drawRequest = 0;
+  /** What the canvas shows now – a second request for the same picture draws nothing. */
+  let drawnKey = '';
+
+  function drawBase(force = false): void {
+    if (drawRequest) cancelAnimationFrame(drawRequest);
+    drawRequest = 0;
+    if (!base || !data || pixelWidth === 0 || pixelHeight === 0) return;
+    layer ??= new BaseLayer(
+      data,
+      { x: frame[0], y: frame[1], w: frame[2], h: frame[3] },
+      glyphCache,
+      () => drawBase(true),
+    );
+    if (atlas && layerAtlas !== atlas) {
+      layer.setAtlas(atlas);
+      layerAtlas = atlas;
+    }
+    const key = `${view.x} ${view.y} ${view.w} ${pixelWidth} ${pixelHeight} ${night.length} ${atlas ? 1 : 0}`;
+    if (!force && key === drawnKey) return;
+    drawnKey = key;
+    drawn = layer.draw(base, {
+      view,
+      width: pixelWidth,
+      height: pixelHeight,
+      region,
+      night,
+    });
+  }
+
+  // Redraws once per frame when the view, the size, the night or the data change (never during a
+  // gesture: then only `pending` changes).
+  $effect(() => {
+    void [view, pixelWidth, pixelHeight, night, data, atlas, base];
+    if (pending) return;
+    if (!drawRequest) drawRequest = requestAnimationFrame(() => drawBase());
+  });
 
   const toSvg = (lat: number, lon: number) => {
     const p = project(lat, lon);
@@ -476,10 +468,13 @@
   }
 
   function startGesture(): void {
-    if (pending || !svg) return;
+    if (pending || !svg || !stage) return;
     gestureRect = svg.getBoundingClientRect();
     pending = { ...view };
-    svg.classList.add('moving');
+    // v1.5.3: the surroundings as a blurry picture under the map, for zooming out.
+    if (backdrop && layer)
+      layer.backdrop(backdrop, { view, width: pixelWidth, height: pixelHeight, region, night });
+    stage.classList.add('moving');
   }
 
   /** Screen pixels per SVG unit and the centre of the map on the screen ("meet"). */
@@ -494,12 +489,12 @@
   /** Moves and scales the drawn map so that it shows the pending view (once per frame). */
   function paintGesture(): void {
     frameRequest = 0;
-    if (!svg || !pending || !gestureRect) return;
+    if (!pending || !gestureRect) return;
     const { k } = geometry(gestureRect, pending);
     const ratio = view.w / pending.w;
     const tx = (view.x + view.w / 2 - (pending.x + pending.w / 2)) * k;
     const ty = (view.y + view.h / 2 - (pending.y + pending.h / 2)) * k;
-    svg.style.transform = `translate(${tx}px, ${ty}px) scale(${ratio})`;
+    if (stage) stage.style.transform = `translate(${tx}px, ${ty}px) scale(${ratio})`;
   }
 
   /** Draws the view of the gesture once, then removes the transform in the same frame. */
@@ -512,9 +507,10 @@
     pending = null;
     gestureRect = null;
     void tick().then(() => {
-      if (pending || !svg) return;
-      svg.style.transform = '';
-      svg.classList.remove('moving');
+      if (pending || !stage) return;
+      drawBase();
+      stage.style.transform = '';
+      stage.classList.remove('moving');
     });
   }
 
@@ -593,7 +589,8 @@
     const wasTap = pointers.size === 1 && dragDistance <= 6;
     pointers.delete(event.pointerId);
     if (pointers.size === 0) endGesture();
-    if (wasTap && onpick) {
+    // v1.5.3: before the map data are there, the view is only a stand-in – a tap means nothing.
+    if (wasTap && onpick && data) {
       const point = svgPoint(event.clientX, event.clientY);
       if (point) onpick(unproject(point.x, -point.y));
     }
@@ -631,7 +628,7 @@
       setView({ ...view, x: view.x + move[0], y: view.y + move[1] });
     } else if (event.key === '+' || event.key === '=') zoom(0.8);
     else if (event.key === '-') zoom(1.25);
-    else if ((event.key === 'Enter' || event.key === ' ') && onpick) {
+    else if ((event.key === 'Enter' || event.key === ' ') && onpick && data) {
       event.preventDefault();
       onpick(unproject(view.x + view.w / 2, -(view.y + view.h / 2)));
     }
@@ -639,148 +636,93 @@
 </script>
 
 <div class="map" class:wide bind:this={wrapper}>
-  <!-- v1.4.2: the frame clips the map; during a gesture the map inside it is moved as a whole. -->
+  <!-- v1.4.2: the frame clips the map; during a gesture the map inside it is moved as a whole.
+     v1.5.3: background on a canvas, names and markers in the SVG above it. -->
   <div class="frame" class:world={region === 'world'}>
-    <!-- The map is an interactive widget (role "application") with full keyboard support:
-       arrows pan, +/− zoom, Enter picks the centre. -->
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-    <svg
-      bind:this={svg}
-      bind:clientWidth={pixelWidth}
-      bind:clientHeight={pixelHeight}
-      viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-      role="application"
-      aria-label={ariaLabel}
-      tabindex="0"
-      onpointerdown={pointerdown}
-      onpointermove={pointermove}
-      onpointerup={pointerup}
-      onpointercancel={pointercancel}
-      onwheel={wheel}
-      onkeydown={keydown}
-    >
-      <defs>
-        <!-- v1.2: paper grain in screen size and a darker edge, as on old paper. -->
-        <pattern
-          id={`${uid}-grain`}
-          patternUnits="userSpaceOnUse"
-          width={240 * scale}
-          height={240 * scale}
-        >
-          <image href={GRAIN} width={240 * scale} height={240 * scale} />
-        </pattern>
-        {#if data && region === 'world'}
-          <clipPath id={`${uid}-world`}><path d={data.outline} /></clipPath>
-        {/if}
-      </defs>
-      {#if region === 'world'}
-        <!-- v0.7: the sea within the edge of the world; parchment around it. -->
-        <!-- Beyond the view, too: a gesture may show the surroundings before the map is redrawn. -->
-        <rect
-          class="beyond"
-          x={view.x - view.w}
-          y={view.y - view.h}
-          width={view.w * 3}
-          height={view.h * 3}
-        />
-        {#if data}<path class="water" d={data.outline} />{/if}
-        {#if data}<path class="world-edge" d={data.outline} stroke-width={1.6 * scale} />{/if}
-      {:else}
-        <rect class="water" x={full[0]} y={full[1]} width={full[2]} height={full[3]} />
-      {/if}
-      {#if !data}
-        <text class="label" x={view.x + view.w / 2} y={view.y + view.h / 2} font-size={view.w / 30}
-          >{words.loading}</text
-        >
-      {/if}
-      {#if land}
-        <!-- v1.2: ripples along the coast and the coast line, drawn under the land (only the
-           seaward half of each stroke stays visible). -->
-        <g clip-path={region === 'world' ? `url(#${uid}-world)` : undefined}>
-          <path class="ripple" d={land} stroke-width={15 * scale} />
-          <path class="ripple-gap" d={land} stroke-width={12.6 * scale} />
-          <path class="ripple" d={land} stroke-width={7.4 * scale} />
-          <path class="ripple-gap" d={land} stroke-width={5.2 * scale} />
-          <path class="coast" d={land} stroke-width={2.6 * scale} />
-        </g>
-      {/if}
-      {#each data?.countries ?? [] as country (country.id)}
-        <path class="country" d={country.d} stroke-width={1.6 * scale} />
-      {/each}
-      {#if data}<path class="lake" d={data.lakes} stroke-width={0.8 * scale} />{/if}
-      {#if atlas}
-        <path class="lake" d={atlas.lakes} stroke-width={0.8 * scale} />
-        {#each rivers as river (river.d.length + river.s)}
-          <path class="river" d={river.d} stroke-width={river.w * scale} />
-        {/each}
-        <path
-          class="border"
-          d={atlas.borders}
-          stroke-width={1.1 * scale}
-          stroke-dasharray={`${5 * scale} ${2.5 * scale} ${1.2 * scale} ${2.5 * scale}`}
-        />
-      {/if}
-      {#if graticule}<path class="graticule" d={graticule} stroke-width={0.7 * scale} />{/if}
-      {#if glyphs}
-        <g class="glyphs" data-testid="map-atlas">
-          <path class="desert" d={glyphs.dot} stroke-width={1.8 * scale} />
-          <path class="marsh" d={glyphs.marshLine} stroke-width={0.9 * scale} />
-          <path class="heath" d={glyphs.heathLine} stroke-width={1 * scale} />
-          <path class="hill" d={glyphs.hillLine} stroke-width={1 * scale} />
-          <path class="peak" d={glyphs.peakFill} stroke-width={1 * scale} />
-          <path class="peak-hatch" d={glyphs.peakLine} stroke-width={0.8 * scale} />
-          <path class="trunk" d={glyphs.treeLine + glyphs.firLine} stroke-width={1 * scale} />
-          <path class="crown" d={glyphs.treeFill} stroke-width={0.8 * scale} />
-          <path class="fir" d={glyphs.firFill} stroke-width={0.8 * scale} />
-        </g>
-      {/if}
-      <rect
-        class="grain"
-        fill={`url(#${uid}-grain)`}
-        x={view.x - view.w}
-        y={view.y - view.h}
-        width={view.w * 3}
-        height={view.h * 3}
-      />
-      {#if night !== ''}
-        <path class="night" data-testid="night-layer" d={night} />
-      {/if}
-      <g class="atlas-names">
-        {#each atlasLabels as label (label.key)}
+    <div class="stage" bind:this={stage}>
+      <canvas class="backdrop" bind:this={backdrop} aria-hidden="true"></canvas>
+      <canvas
+        class="base"
+        bind:this={base}
+        aria-hidden="true"
+        data-testid="map-base"
+        data-countries={drawn?.countries ?? 0}
+        data-rivers={drawn?.rivers ?? 0}
+        data-borders={drawn?.borders ? 1 : 0}
+        data-symbols={drawn?.symbols ?? 0}
+        data-night={drawn?.night ? 1 : 0}
+        data-detail={drawn?.detail ?? -1}
+      ></canvas>
+      <div class="grain" aria-hidden="true"></div>
+      <!-- The map is an interactive widget (role "application") with full keyboard support:
+         arrows pan, +/− zoom, Enter picks the centre. -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+      <svg
+        bind:this={svg}
+        bind:clientWidth={pixelWidth}
+        bind:clientHeight={pixelHeight}
+        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+        role="application"
+        aria-label={ariaLabel}
+        tabindex="0"
+        onpointerdown={pointerdown}
+        onpointermove={pointermove}
+        onpointerup={pointerup}
+        onpointercancel={pointercancel}
+        onwheel={wheel}
+        onkeydown={keydown}
+      >
+        {#if !data}
           <text
-            class={`atlas-name ${label.c}`}
-            class:spaced={label.spaced}
-            x={label.x}
-            y={label.y}
-            font-size={label.fontSize}
-            transform={label.a ? `rotate(${label.a} ${label.x} ${label.y})` : undefined}
-            >{#each label.lines as line, index (index)}<tspan
-                x={label.x}
-                dy={index === 0 ? `${(-(label.lines.length - 1) * 1.1) / 2}em` : '1.1em'}
+            class="label"
+            x={view.x + view.w / 2}
+            y={view.y + view.h / 2}
+            font-size={view.w / 30}>{words.loading}</text
+          >
+        {/if}
+        <g class="atlas-names">
+          {#each atlasLabels as label (label.key)}
+            <text
+              class={`atlas-name ${label.c}`}
+              class:spaced={label.spaced}
+              x={label.x}
+              y={label.y}
+              font-size={label.fontSize}
+              transform={label.a ? `rotate(${label.a} ${label.x} ${label.y})` : undefined}
+              >{#each label.lines as line, index (index)}<tspan
+                  x={label.x}
+                  dy={index === 0 ? `${(-(label.lines.length - 1) * 1.1) / 2}em` : '1.1em'}
+                  >{line}</tspan
+                >{/each}</text
+            >
+          {/each}
+        </g>
+        {#each countryLabels as country (country.id)}
+          <text class="label" x={country.x} y={country.y} font-size={countryFont}
+            >{#each country.lines as line, index (index)}<tspan
+                x={country.x}
+                dy={index === 0 ? `${(-(country.lines.length - 1) * 1.05) / 2}em` : '1.05em'}
                 >{line}</tspan
               >{/each}</text
           >
         {/each}
-      </g>
-      {#each countryLabels as country (country.id)}
-        <text class="label" x={country.x} y={country.y} font-size={countryFont}
-          >{#each country.lines as line, index (index)}<tspan
-              x={country.x}
-              dy={index === 0 ? `${(-(country.lines.length - 1) * 1.05) / 2}em` : '1.05em'}
-              >{line}</tspan
-            >{/each}</text
-        >
-      {/each}
-      <g class="cities" data-testid="map-cities">
-        {#each cities.dots as city (city.name)}
-          <circle class="city" cx={city.x} cy={city.y} r={3.5 * scale} stroke-width={1.2 * scale} />
-        {/each}
-        {#each cities.labels as city (city.name)}
-          <text class="city-name" x={city.x} y={city.y} font-size={13 * scale}>{city.text}</text>
-        {/each}
-      </g>
-      {@render markers?.(toSvg, scale)}
-    </svg>
+        <g class="cities" data-testid="map-cities">
+          {#each cities.dots as city (city.name)}
+            <circle
+              class="city"
+              cx={city.x}
+              cy={city.y}
+              r={3.5 * scale}
+              stroke-width={1.2 * scale}
+            />
+          {/each}
+          {#each cities.labels as city (city.name)}
+            <text class="city-name" x={city.x} y={city.y} font-size={13 * scale}>{city.text}</text>
+          {/each}
+        </g>
+        {@render markers?.(toSvg, scale)}
+      </svg>
+    </div>
   </div>
   <div class="controls">
     <button
@@ -858,138 +800,51 @@
     );
   }
 
+  /* v1.5.3: canvas and SVG move together during a gesture (CSS transform of the stage). */
+  .stage {
+    position: relative;
+    transform-origin: 50% 50%;
+  }
+
+  .stage:global(.moving) {
+    will-change: transform;
+  }
+
+  canvas {
+    position: absolute;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* The backdrop is only drawn and shown during a gesture. */
+  .backdrop {
+    visibility: hidden;
+  }
+
+  .stage:global(.moving) .backdrop {
+    visibility: visible;
+  }
+
+  /* v1.2: fine paper grain (the same noise tile as the paper of the app). */
+  .grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.55;
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'240'%20height%3D'240'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.75'%20numOctaves%3D'3'%20seed%3D'9'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%200.35%200%200%200%200%200.24%200%200%200%200%200.1%200.5%200%200%200%20-0.18'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E");
+    background-size: 240px 240px;
+  }
+
   svg {
+    position: relative;
     display: block;
     width: 100%;
     height: auto;
     aspect-ratio: 1;
-    /* Drawn beyond the view, too – the frame clips it (and a gesture may show it). */
+    /* Names near the edge may reach beyond the view – the frame clips them. */
     overflow: visible;
-    transform-origin: 50% 50%;
     touch-action: none;
     cursor: crosshair;
-  }
-
-  svg:global(.moving) {
-    will-change: transform;
-  }
-
-  .water,
-  .lake,
-  .ripple-gap {
-    fill: var(--atlas-water);
-  }
-
-  .lake {
-    stroke: var(--atlas-coast);
-    stroke-opacity: 0.7;
-  }
-
-  .ripple,
-  .ripple-gap,
-  .coast,
-  .world-edge {
-    fill: none;
-    stroke-linejoin: round;
-  }
-
-  .ripple {
-    stroke: var(--atlas-ripple);
-  }
-
-  .ripple-gap {
-    stroke: var(--atlas-water);
-  }
-
-  .coast,
-  .world-edge {
-    stroke: var(--atlas-coast);
-  }
-
-  .beyond {
-    fill: var(--atlas-beyond);
-  }
-
-  /* The land-coloured stroke closes hairline gaps between neighbouring countries. */
-  .country {
-    fill: var(--atlas-land);
-    stroke: var(--atlas-land);
-    stroke-linejoin: round;
-  }
-
-  .river {
-    fill: none;
-    stroke: var(--atlas-river);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .border {
-    fill: none;
-    stroke: var(--atlas-border);
-    stroke-linejoin: round;
-    opacity: 0.85;
-  }
-
-  .graticule {
-    fill: none;
-    stroke: var(--atlas-coast);
-    opacity: 0.18;
-  }
-
-  .glyphs path {
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    pointer-events: none;
-  }
-
-  .glyphs .desert {
-    stroke: #b28a4f;
-    opacity: 0.75;
-  }
-
-  .glyphs .marsh {
-    stroke: #5d7f86;
-  }
-
-  .glyphs .heath {
-    stroke: #86704a;
-  }
-
-  .glyphs .hill,
-  .glyphs .peak-hatch {
-    stroke: var(--atlas-hatch);
-  }
-
-  .glyphs .peak {
-    fill: #f6ead0;
-    stroke: var(--atlas-hatch);
-  }
-
-  .glyphs .trunk {
-    stroke: var(--atlas-forest-dark);
-  }
-
-  .glyphs .crown,
-  .glyphs .fir {
-    fill: var(--atlas-forest);
-    stroke: var(--atlas-forest-dark);
-  }
-
-  .glyphs .fir {
-    fill: #74844a;
-  }
-
-  .grain {
-    opacity: 0.55;
-    pointer-events: none;
-  }
-
-  .night {
-    fill: rgb(25 30 70 / 28%);
-    fill-rule: nonzero;
-    pointer-events: none;
   }
 
   /* v1.2: country names in widely spaced capitals, as in an old atlas. */
