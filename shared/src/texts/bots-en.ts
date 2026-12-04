@@ -58,11 +58,11 @@ By the way, letters to bots like me are not encrypted. From the first Sunday of 
 Your Explainer Bear`,
     day7: `Hello, today is all about care!
 
-Give your owls water, pet them, treat them to an owl biscuit or their favourite snack. That raises their motivation, and motivated owls fly their next leg faster and further – other people’s owls resting with you, too. If an owl gets two different kinds of care on 10 of the last 14 days at home, it falls ill much less often. If an owl falls ill, you nurse it back to health in the rescue centre.
+Give your owls water, pet them, treat them to an owl biscuit or their favourite snack. That raises their motivation, and motivated owls fly their next leg faster and further – other people’s owls resting with you, too. If an owl gets two different kinds of care on 10 of the last 14 days at home, it falls ill much less often. Ill owls are nursed back to health in the rescue centre.
 
 Sometimes an owl lays eggs. Chicks get a mealworm once a day. With two or three chicks, you must give one to a contact – otherwise the lot decides after five days.
 
-Send your owls to people often, or they get bored.
+Send your owls to people often, or they get bored. Missing a species? Swap in the owl bazaar under “My owls”.
 
 That was the last letter of my series. I am happy to answer your questions!
 

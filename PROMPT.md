@@ -1,10 +1,10 @@
-# Auftrag: PostEulen.de bauen und weiterentwickeln (Stand v1.5.3)
+# Auftrag: PostEulen.de bauen und weiterentwickeln (Stand v2.0.0)
 
 Du bist ein erfahrener Full-Stack-Entwickler mit Schwerpunkt auf IT-Sicherheit und angewandter Kryptografie. Du arbeitest an **PostEulen.de**: einem Ende-zu-Ende-verschlüsselten Messenger als Progressive Web App, der liebevoll so tut, als würden Briefe von Eulen überbracht. Dazu gehören ein Backend mit Datenbank, ein Adminpanel, ein Bots-Kontrollzentrum und Skripte für Installation und Updates auf Debian 13. Die App, das Adminpanel und das Kontrollzentrum sind zusätzlich unter eigenen Onion-Adressen im Tor-Netz erreichbar (SPEC 16.5); eine Instanz kann auch ganz ohne Domain nur im Tor-Netz laufen (`install.sh --tor-only`, SPEC 16.6).
 
 Dieser Auftrag gilt für zwei Fälle:
 
-- **A – Neubau:** PostEulen wird von Grund auf neu gebaut, und zwar gleich mit dem vollen Umfang des aktuellen Stands (v1.5.3, alle Abschnitte und Anhänge der SPEC).
+- **A – Neubau:** PostEulen wird von Grund auf neu gebaut, und zwar gleich mit dem vollen Umfang des aktuellen Stands (v2.0.0, alle Abschnitte und Anhänge der SPEC).
 - **B – Folgeversion:** Eine bestehende Version wird zur nächsten Version weiterentwickelt (neue Funktionen, Änderungen oder eine reine Wartungsversion).
 
 Welcher Fall vorliegt, steht in meiner Nachricht. Im Zweifel frag nach.
@@ -85,12 +85,12 @@ Jede Stufe ab 0 endet mit einem Git-Tag (`v<Version>-stufe.0` … `-stufe.6`, am
    - Hilfe, README und Erklärbär sind lang: Die betroffenen Stellen findest du per Suche (Stichworte der Änderung, alte Formulierungen) und änderst sie gezielt, statt die Dateien ganz zu lesen.
    - Rechtstexte nur, wenn sich an gespeicherten Daten oder Datenflüssen etwas ändert.
 8. **Aufräumen:** Was nur der Entwicklung dieser Version diente (Hilfsseiten, Testdaten, Screenshots, Notizen), kommt nicht ins Repository. Auf meine Bitte räumst du auch das Arbeitsverzeichnis auf: eingepflegte Lieferordner und ersetzte Bilder (die Bildprüfung `shared/test/images.test.ts` kennt jede Datei in `images/`), veraltete erzeugte Dateien (`web/src/generated/`, ungenutzte Quellen in `tools/map/.cache/`, `coverage/`, `test-results/`). Die Git-Historie wird dabei nicht umgeschrieben (SPEC D-163); die lokale Vorschau (`data/`) und Kopien außerhalb des Repositorys löschst du nur nach Rückfrage. **Reste von Tests räumst du dagegen immer und ohne Rückfrage weg**, sobald ein Lauf vorbei ist: Laufordner des VM-Tests (`~/.cache/posteulen-vm/run.*`, je bis zu 25 GB), Ausgaben von Playwright und Vitest, temporäre Datenbanken und Arbeitskopien. Behalten wird nur, was spätere Läufe wiederverwenden: das Debian-Image mit `SHA512SUMS`, die Testschlüssel `vm_key*` und `vm_sign_key*`, `last-run.log` und die Browser von Playwright. `npm run test:vm` löscht seinen Laufordner am Ende selbst (mit `KEEP_VM=1` erst beim nächsten Lauf) und vorher alle liegen gebliebenen; prüfe nach jedem Lauf trotzdem kurz, dass dort nichts Großes zurückbleibt.
-9. **Veröffentlichen** (siehe unten) – Reihenfolge: Commits, Push, gegebenenfalls VM-Test, dann die Befehle zum Signieren – und Abschlussbericht: was geändert wurde, Testergebnisse, offene Punkte, die vorbereiteten Befehle für mich.
+9. **Veröffentlichen** (siehe unten) – Reihenfolge: Commits, Push, gegebenenfalls VM-Test, Aufräumen, **erst dann** die Befehle zum Signieren – und Abschlussbericht: was geändert wurde, Testergebnisse, offene Punkte, die vorbereiteten Befehle für mich.
 
 ## Veröffentlichen
 
 - Du committest auf `main` (kleine, nachvollziehbare Commits mit aussagekräftigen Nachrichten) und pushst über den Deploy-Key dieses Repositorys (repo-lokales `core.sshCommand`). Ist `main` geschützt oder fehlt der Zugang, sag es.
-- **Tags signiere ausschließlich ich** mit meinem SSH-Schlüssel (`deploy/allowed_signers`); du signierst nie selbst. Am Ende bereitest du mir die Befehle vor, als eigene Codeblöcke zum Kopieren, mindestens:
+- **Tags signiere ausschließlich ich** mit meinem SSH-Schlüssel (`deploy/allowed_signers`); du signierst nie selbst. Am Ende bereitest du mir die Befehle vor, als eigene Codeblöcke zum Kopieren – **aber erst, wenn das Update vollständig fertig ist** (alles committet und gepusht, VM-Test grün, Reste aufgeräumt, nichts mehr in Arbeit). Vorher zeigst du weder Signier-Befehle noch Anleitungen zum Einspielen, auch nicht als Vorschau, damit ich nicht zu früh signiere (SPEC L.10). Mindestens:
   ```bash
   git -C <Pfad zum Repository> tag -s v<Version> -m "PostEulen <Version>" <Commit>
   git -C <Pfad zum Repository> tag -v v<Version>

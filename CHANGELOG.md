@@ -3,6 +3,31 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v2.0.0 – Markttag im Eulenturm
+
+Wünsche des Auftraggebers (SPEC Anhang F, D-561 bis D-568).
+
+**Neu:**
+
+- **Der Eulenbasar:** Ganz unten unter „Meine Eulen“ führt „Eulenbasar betreten“ auf eine neue Seite (`/app/eulen/basar`). Spieler tauschen dort ihre Eulen eine gegen eine, ohne Gold und völlig anonym – keine Namen, keine Orte, keine Spieler-IDs in den Antworten. Bei jedem Besuch liegen bis zu 4 zufällige Angebote anderer aus (passende zuerst); jeder kann bis zu 3 eigene machen: eine erwachsene, benannte Eule (zu Hause oder in unter 48 Stunden zurück) gegen Art und/oder Geschlecht, nie der Phönix. Angebote gelten 14 Tage mit rückwärts laufendem Balken, lassen sich ändern (Frist bleibt) und zurückziehen; untauschbar gewordene verschwinden mit Systemnachricht, ebenso alle, wenn das Tauschrecht fehlt. Zugang wie beim Verschenken (Sonderstatus immer); ein Tausch zählt für beide als Geschenk.
+- **Nach dem Tausch:** Beide Eulen gehören sofort dem neuen Halter und warten auf ihren Namen. Eine Eule unterwegs erledigt erst ihren Auftrag (Antworten gehen an den früheren Halter), dann fliegt sie nach den Flugregeln zum neuen Zuhause und behält Kilometer, Abzeichen und Motivation. Auf der Karte des neuen Halters erscheint sie erst nach zufälligen 5–25 % des Wegs, Zeiten in der Eulenübersicht stehen auf die Stunde gerundet. Push an den Anbieter beim Tausch und an den neuen Halter bei der Landung, dazu das Ankunftsbild.
+
+**Geändert:**
+
+- **Schlankere Systemnachrichten:** „Gold angekommen“ nur noch ohne Begleitbrief; keine eigenen Nachrichten mehr für Antwortbriefe einer Leiheule, den Lohn aus dem Postamt, Beilagen eines Bots im Beutel und die Rückkehr einer gesunden Eule aus der Rettungsstation. Ältere Nachrichten dieser Art bleiben lesbar.
+- **Einblendungen der Eulenbilder:** schließen sich erst 5 Sekunden, nachdem das Bild geladen ist (spätestens nach 30 Sekunden); mehrere Ankünfte ohne Brief erscheinen nacheinander statt nur der letzten; beim Freilassen fliegt die Eule mit dem Bild „Frei“ davon.
+- **Gelangweilte Eulen** zeigen das Bild „Langeweile“ nur noch zu Hause und beim Brüten; in der Rettungsstation, im Postamt, bei einer Rast und auf der Insel steht ihre leere Stange.
+- **Kleinerer Bild-Build:** Bilder, die nur als Einblendung erscheinen, gibt es nicht mehr in 160 px (310 Dateien weniger).
+- Regel für Geschenke nennt jetzt auch das Tauschen; Update-Nachricht, Hilfe (neuer Abschnitt „Der Eulenbasar“), Startseite, Briefe und Regelwissen des Erklärbärs, README, SPEC und PROMPT auf Deutsch und Englisch aktualisiert. PROMPT und SPEC L.10: Befehle zum Signieren erst, wenn das Update vollständig fertig ist.
+
+**Tests:** `backend/test/v200.test.ts` (Angebote: Grenzen, Wunsch, Anzeige ohne Spielerdaten, Ablauf, Löschung, Ändern und Zurückziehen; Tausch: Besitzwechsel, versteckter Flug, Geschenksperre, Push und Nachrichten, Eule unterwegs, 48-Stunden-Grenze, Sonderstatus, Kontolöschung), `shared/test/v200.test.ts` (reine Regeln, Texte in beiden Sprachen, Bildarten), `e2e/v200.spec.ts` (Tür und Hinweis, anonymer Tausch mit Benennen, gelangweilte kranke Eule mit leerer Stange), ergänzt `e2e/v03.spec.ts` (Bild „Frei“ beim Freilassen), angepasst `backend/test/owls.test.ts`, `stage4.test.ts`, `v07.test.ts`, `v080.test.ts`, `v130.test.ts`, `v140.test.ts`.
+
+### Hinweise für Betreiber
+
+- **Migration `0033_v200.sql`** (Schema-Version 33): neue Tabelle `bazaar_offers`, neue Spalte `flights.reveal_at`, die Tabelle `homecomings` wird mit der zusätzlichen Art `trade` neu angelegt (Inhalt bleibt). Bestehende Daten bleiben unverändert.
+- Keine neuen Pakete, Dienste, Zeitgeber oder Verbindungsziele. Das gebaute Release wird etwas kleiner (weniger Bilddateien).
+- Update wie immer mit `sudo posteulen-update`.
+
 ## v1.5.3 – Frischer Wind unter den Flügeln
 
 Wünsche des Auftraggebers (SPEC Anhang F, D-555 bis D-560).

@@ -60,11 +60,11 @@ Briefe an Bots wie mich sind übrigens nicht verschlüsselt. Im Advent und an We
 Dein Erklärbär`,
   day7: `Hallo, heute geht es um Pflege!
 
-Gib deinen Eulen Wasser, streichle sie, gönn ihnen einen Eulenkeks oder ihr Lieblingsleckerli. Das hebt ihre Motivation, und motiviert fliegen sie schneller und weiter – auch fremde Eulen, die bei dir rasten. Bekommt eine Eule an 10 der letzten 14 Tage zu Hause zwei verschiedene Arten von Pflege, wird sie viel seltener krank. Wird eine Eule krank, pflegst du sie in der Rettungsstation wieder gesund.
+Gib deinen Eulen Wasser, streichle sie, gönn ihnen einen Eulenkeks oder ihr Lieblingsleckerli. Das hebt ihre Motivation, und motiviert fliegen sie schneller und weiter – auch fremde Eulen, die bei dir rasten. Bekommt eine Eule an 10 von 14 Tagen zu Hause zwei Arten von Pflege, wird sie viel seltener krank. Kranke Eulen pflegst du in der Rettungsstation gesund.
 
 Manchmal legt eine Eule Eier. Küken bekommen einmal am Tag einen Mehlwurm. Bei zwei oder drei Küken musst du eines an einen Kontakt verschenken – sonst entscheidet nach fünf Tagen das Los.
 
-Schick deine Eulen oft zu Menschen, sonst langweilen sie sich.
+Schick deine Eulen oft zu Menschen, sonst langweilen sie sich. Fehlt dir eine Art, tausch im Eulenbasar unter „Meine Eulen“.
 
 Das war mein letzter Brief der Reihe. Fragen beantworte ich gern!
 

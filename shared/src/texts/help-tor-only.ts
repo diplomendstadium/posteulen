@@ -122,6 +122,15 @@ export const TOR_ONLY_REPLACEMENTS: readonly (readonly [string, string])[] = [
     'The guide “How does PostEulen get onto your phone?” on the start page names the normal address even through the Tor network – that is the best place to add PostEulen to your phone from.',
     '',
   ],
+  // The owl bazaar.
+  [
+    ' Wer sein Angebot getauscht hat, bekommt eine Benachrichtigung, und du bekommst eine, wenn deine neue Eule landet.',
+    '',
+  ],
+  [
+    ' The keeper whose offer was taken gets a notification, and you get one when your new owl lands.',
+    '',
+  ],
 ];
 
 /** A text of the app without what it says about notifications (Tor-only instance). */
