@@ -1,13 +1,15 @@
 <script lang="ts">
   /**
    * Releasing an owl (v0.3): the user types the exact name, then confirms a second time.
-   * The server checks the name again.
+   * The server checks the name again. v2.0.0: then it flies off with its freedom picture.
    */
   import { t, fill } from '../lib/i18n.svelte.ts';
   import ErrorText from './ErrorText.svelte';
   import { releaseOwl, type Owl } from '../lib/owls.ts';
   import { errorMessage } from '../lib/messages.ts';
   import { status } from '../lib/status.svelte.ts';
+  import { queueOwlImage } from '../lib/overlay.svelte.ts';
+  import { homeLight } from '../lib/season.ts';
 
   let { owl, onclose, onreleased }: { owl: Owl; onclose: () => void; onreleased: () => void } =
     $props();
@@ -32,6 +34,13 @@
     try {
       await releaseOwl(owl.id, typed);
       dialog?.close();
+      // v2.0.0: like an owl that flew off by itself – with its freedom picture (SPEC 9.2.6).
+      const species = owl.species;
+      queueOwlImage(() => ({
+        species,
+        kind: homeLight().day ? 'free' : 'freeNight',
+        caption: fill(t.owls.releasedFree, { name }),
+      }));
       onreleased();
     } catch (caught) {
       error = errorMessage(caught);

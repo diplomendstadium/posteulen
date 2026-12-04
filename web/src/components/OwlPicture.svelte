@@ -44,7 +44,7 @@
         s480: scene.files['s480'] ?? '',
         s960: scene.files['s960'],
       } as {
-        s160: string;
+        s160?: string;
         s480: string;
         s960?: string;
       },
@@ -55,8 +55,8 @@
 
 <img
   class:wide
-  src={size === 160 && !wide ? image.files.s160 : image.files.s480}
-  srcset={`${image.files.s160} 160w, ${image.files.s480} 480w${image.files.s960 ? `, ${image.files.s960} 960w` : ''}`}
+  src={size === 160 && !wide && image.files.s160 ? image.files.s160 : image.files.s480}
+  srcset={`${image.files.s160 ? `${image.files.s160} 160w, ` : ''}${image.files.s480} 480w${image.files.s960 ? `, ${image.files.s960} 960w` : ''}`}
   sizes={wide ? '(min-width: 48rem) 29rem, 100vw' : `${size}px`}
   width={size}
   height={size}

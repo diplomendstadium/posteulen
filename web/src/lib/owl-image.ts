@@ -92,5 +92,8 @@ export function sceneImage(id: SceneId): {
   const files = SCENES[id] ?? SCENES[SCENE_FALLBACK[id] ?? id];
   return files
     ? { files, placeholder: false }
-    : { files: { s160: OWL_PLACEHOLDER.s160, s480: OWL_PLACEHOLDER.s480 }, placeholder: true };
+    : {
+        files: { s160: OWL_PLACEHOLDER.s160 ?? '', s480: OWL_PLACEHOLDER.s480 },
+        placeholder: true,
+      };
 }

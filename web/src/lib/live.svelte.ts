@@ -10,7 +10,7 @@ import { api } from './api.ts';
 import { account, onSignOut, setProfile } from './auth.svelte.ts';
 import { currentContext, isCurrent, type AccountContext } from './context.ts';
 import { syncVault } from './vault.svelte.ts';
-import { clearOwlImages, queueOwlImage, showOwlImage } from './overlay.svelte.ts';
+import { clearOwlImages, queueOwlImage } from './overlay.svelte.ts';
 import { t, fill } from './i18n.svelte.ts';
 import { chickKind, homeLight } from './season.ts';
 import { asChickLook } from '@posteulen/shared/game/look.ts';
@@ -147,8 +147,11 @@ async function showHomecomings(context: AccountContext): Promise<void> {
       owl: string;
       species: string;
       letters: number;
-      /** v1.4: an owl that flew off into freedom (shown once with its freedom picture). */
-      kind?: 'home' | 'freedom';
+      /**
+       * v1.4: an owl that flew off into freedom (shown once with its freedom picture); v2.0.0:
+       * an owl swapped in the bazaar that landed here (its arrival picture).
+       */
+      kind?: 'home' | 'freedom' | 'trade';
     }[];
   }>('GET', '/api/homecomings', undefined, { context });
   if (!isCurrent(context)) return;
@@ -165,6 +168,12 @@ async function showHomecomings(context: AccountContext): Promise<void> {
           species: item.species,
           kind: day ? 'free' : 'freeNight',
           caption: fill(t.owls.flewOff, { name: item.owl }),
+        };
+      if (item.kind === 'trade')
+        return {
+          species: item.species,
+          kind: 'arrival',
+          caption: item.owl ? fill(t.bazaar.landedNamed, { name: item.owl }) : t.bazaar.landed,
         };
       const caption =
         item.letters === 0
@@ -238,9 +247,14 @@ export interface SystemMessage {
   readonly arrivalShown: boolean;
 }
 
+/** v2.0.0: system messages whose arrival image is already queued in this tab. */
+// Plain Set on purpose: bookkeeping, not rendered state.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+const queuedSystemArrivals = new Set<string>();
+
 /**
- * Arrival image for deliveries without a letter (gold, gifted owl, SPEC 9.2.6): shown once,
- * for the most recent landing only.
+ * Arrival images for deliveries without a letter (gold, gifted owl or chick, SPEC 9.2.6): shown
+ * once each – v2.0.0 all of them one after another in the order they landed, like letters.
  */
 export async function showSystemArrivals(messages?: readonly SystemMessage[]): Promise<void> {
   const context = currentContext();
@@ -253,25 +267,36 @@ export async function showSystemArrivals(messages?: readonly SystemMessage[]): P
       })
     ).messages;
   if (!isCurrent(context)) return;
-  const pending = list.filter((message) => message.arrivalImage && !message.arrivalShown);
-  const latest = pending.at(-1);
-  if (!latest?.arrivalImage) return;
-  // `species:chick` marks a chick: its arrival shows the chick picture (9.2.6). v0.7:
-  // `species:home` is an own owl back home – on the window sill by day or by candlelight,
-  // depending on whether it is light at the user's (fictional) home right now.
-  // v1.5.0: `species:chick:<look>` – the chick look it got here (0, 1 or 2).
-  const [species = '', variant, look] = latest.arrivalImage.split(':');
-  const name = String(latest.params['owl'] ?? '');
-  if (variant === 'home') {
-    const home = account.profile?.home;
-    const day = home ? isDay(Date.now(), home.lat, home.lon) : true;
-    showOwlImage(species, day ? 'homeDay' : 'homeNight', fill(t.owls.backHome, { name }));
-  } else {
-    showOwlImage(
-      species,
-      variant === 'chick' ? chickKind(asChickLook(Number(look)), homeLight().day) : 'arrival',
-      fill(t.owls.arrives, { name }),
-    );
+  const pending = list
+    .filter((message) => message.arrivalImage && !message.arrivalShown)
+    .filter((message) => !queuedSystemArrivals.has(message.id))
+    .sort((a, b) => a.createdAt - b.createdAt);
+  if (pending.length === 0) return;
+  for (const message of pending) {
+    queuedSystemArrivals.add(message.id);
+    // `species:chick` marks a chick: its arrival shows the chick picture (9.2.6). v0.7:
+    // `species:home` is an own owl back home – on the window sill by day or by candlelight,
+    // depending on whether it is light at the user's (fictional) home when it is shown.
+    // v1.5.0: `species:chick:<look>` – the chick look it got here (0, 1 or 2).
+    const [species = '', variant, look] = (message.arrivalImage ?? '').split(':');
+    const name = String(message.params['owl'] ?? '');
+    queueOwlImage(() => {
+      if (variant === 'home') {
+        const home = account.profile?.home;
+        const day = home ? isDay(Date.now(), home.lat, home.lon) : true;
+        return {
+          species,
+          kind: day ? 'homeDay' : 'homeNight',
+          caption: fill(t.owls.backHome, { name }),
+        };
+      }
+      return {
+        species,
+        kind:
+          variant === 'chick' ? chickKind(asChickLook(Number(look)), homeLight().day) : 'arrival',
+        caption: fill(t.owls.arrives, { name }),
+      };
+    });
   }
   await api(
     'POST',

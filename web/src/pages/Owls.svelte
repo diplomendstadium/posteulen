@@ -13,6 +13,7 @@
   import ChickGift from '../components/ChickGift.svelte';
   import OwlCards from '../components/OwlCards.svelte';
   import BagNotice from '../components/BagNotice.svelte';
+  import PlaceDoor from '../components/PlaceDoor.svelte';
   import { listOwls, nameOwl, type Clutch, type GuestOwl, type Owl } from '../lib/owls.ts';
   import GuestOwlCard from '../components/GuestOwl.svelte';
   import { errorMessage } from '../lib/messages.ts';
@@ -187,6 +188,11 @@
 <!-- v0.8.5: the explanation of motivation, care and sickness at the end of the page. -->
 {#if loaded && owls.length > 0}
   <p class="hint plate motivation-hint">{t.owls.motivationHint}</p>
+{/if}
+
+<!-- v2.0.0: the door to the owl bazaar, at the very end of the page (SPEC 8.5, 9.13). -->
+{#if loaded}
+  <PlaceDoor href="/app/eulen/basar" label={t.bazaar.enter} icons={['🏮', '🦉']} />
 {/if}
 
 <style>

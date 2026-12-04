@@ -275,13 +275,13 @@ test.describe('Version 1.3.0: Oberfläche', () => {
     // A new account is not "active" yet: v1.4 the button is left out, one note above the cards.
     await expect(card.getByRole('button', { name: 'Verschenken' })).toHaveCount(0);
     await expect(page.getByTestId('gift-rule')).toHaveText(
-      /^ℹ\s*Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken\.$/,
+      /^ℹ\s*Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken oder im Eulenbasar tauschen\.$/,
     );
     // v1.5.2: held back only by a gift in the last two weeks – the note says so, with a date.
     query("UPDATE users SET last_gift_day = date('now') WHERE id = ?", idOf(me.name));
     await page.reload();
     await expect(page.getByTestId('gift-rule')).toHaveText(
-      /^ℹ\s*Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt\. Ab dem \d{1,2}\. \p{L}+ um \d\d:\d\d kannst du wieder etwas verschenken\.$/u,
+      /^ℹ\s*Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt oder getauscht\. Ab dem \d{1,2}\. \p{L}+ um \d\d:\d\d kannst du wieder etwas verschenken\.$/u,
     );
   });
 

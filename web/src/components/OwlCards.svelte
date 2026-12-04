@@ -258,10 +258,13 @@
 
   /**
    * v1.4: a bored owl shows its bored picture whatever it would show otherwise – until it flies
-   * off with a letter (SPEC 9.2.9); on a flight or on holiday the picture of the flight or the perch.
+   * off with a letter (SPEC 9.2.9) – v2.0.0 only at home; away, the picture of the flight or the
+   * empty perch.
    */
+  // v2.0.0: only at home (or brooding there) – the empty perch of an owl in the rescue centre
+  // or at the post office says more about where it is than its boredom (SPEC 9.2.9).
   const boredHere = (owl: Owl): boolean =>
-    owl.bored && owl.state !== 'flying' && owl.state !== 'vacation';
+    owl.bored && (owl.state === 'home' || owl.state === 'brooding');
 
   /** The empty perch: lent to the post office, in the rescue centre, resting away, on the island. */
   const perch = (owl: Owl): boolean =>
@@ -359,6 +362,15 @@
   function absenceText(owl: Owl): string {
     const absence = owl.absence;
     if (!absence) return t.owls.stateFlying;
+    // v2.0.0: a swapped owl – only roughly when it sets off or lands here (SPEC 9.13).
+    if (absence.trade?.phase === 'busy')
+      return absence.trade.departsAt === null
+        ? t.bazaar.busy
+        : fill(t.bazaar.busyUntil, { time: dateTime(absence.trade.departsAt) });
+    if (absence.trade?.phase === 'coming')
+      return absence.returnsAt === null
+        ? t.bazaar.coming
+        : fill(t.bazaar.comingAt, { time: dateTime(absence.returnsAt) });
     const names = absence.recipients.map((name) => name ?? t.letters.unknown).join(t.owls.and);
     // v0.7: resting at a recipient right now.
     const resting = absence.resting

@@ -88,6 +88,8 @@ export default defineConfig({
               contactBody: push.contactBody,
               donationBody: push.donationBody,
               sickBody: push.sickBody,
+              bazaarTradeBody: push.bazaarTradeBody,
+              bazaarOwlBody: push.bazaarOwlBody,
               newsBody: push.newsBody,
             },
           ];

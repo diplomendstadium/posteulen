@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
    * Shows an owl picture with a caption (SPEC 9.2.6). It does not block the page (no
-   * backdrop), closes on tap, click or Escape and by itself after a few seconds, has an
+   * backdrop), closes on tap, click or Escape and by itself five seconds after the picture has
+   * loaded (v2.0.0; a picture that never loads goes after 30 seconds), has an
    * alternative text and is not animated with prefers-reduced-motion.
    */
   import { t, speciesName } from '../lib/i18n.svelte.ts';
@@ -9,6 +10,8 @@
   import { closeOwlImage, overlay } from '../lib/overlay.svelte.ts';
 
   const AUTO_CLOSE_MS = 5000;
+  /** v2.0.0: if a picture does not load at all, it still goes after this time. */
+  const LOAD_GIVE_UP_MS = 30_000;
 
   const current = $derived(overlay.current);
   const image = $derived(
@@ -20,9 +23,20 @@
   );
   const shownSpecies = $derived(current ? speciesName(current.species) : '');
 
+  /** v2.0.0: the picture that has loaded (or failed to) – only then do the 5 seconds run. */
+  let loaded = $state<number | null>(null);
+  let img = $state<HTMLImageElement | null>(null);
+
+  function settled(): void {
+    if (current) loaded = current.id;
+  }
+
   $effect(() => {
     if (!current) return;
-    const timer = setTimeout(closeOwlImage, AUTO_CLOSE_MS);
+    // A picture from the cache may be complete before the load event could be heard.
+    if (img?.complete) settled();
+    const ready = loaded === current.id;
+    const timer = setTimeout(closeOwlImage, ready ? AUTO_CLOSE_MS : LOAD_GIVE_UP_MS);
     return () => clearTimeout(timer);
   });
 
@@ -47,6 +61,9 @@
         aria-label={t.owls.overlayClose}
       >
         <img
+          bind:this={img}
+          onload={settled}
+          onerror={settled}
           src={image.files.s480}
           srcset={`${image.files.s480} 480w${image.files.s960 ? `, ${image.files.s960} 960w` : ''}`}
           sizes="(max-width: 600px) 80vw, 420px"

@@ -104,6 +104,13 @@
       const one = Number(params['count']) === 1;
       return fill(texts[`bag_gift_${kind}${one ? '_one' : ''}`] ?? message.type, params);
     }
+    // v2.0.0: the owl bazaar – the species and sex of the owl that comes (SPEC 9.13).
+    if (message.type === 'bazaar_trade') {
+      if (typeof params['species'] === 'string') params['species'] = speciesName(params['species']);
+      params['sex'] = params['sex'] === 'f' ? t.bazaar.female : t.bazaar.male;
+    }
+    if (message.type === 'bazaar_offers_closed' && Number(params['count']) === 1)
+      return fill(texts['bazaar_offers_closed_one'] ?? message.type, params);
     if (message.type === 'privilege_granted' && typeof params['until'] === 'number') {
       return fill(texts['privilege_granted_until'] ?? message.type, {
         until: dateTime(params['until']),

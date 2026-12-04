@@ -69,7 +69,8 @@ export interface Owl {
     readonly menagerie: boolean;
   };
   readonly absence: {
-    readonly purpose: 'letter' | 'gold' | 'gift';
+    /** v2.0.0: 'trade' – a swapped owl, busy elsewhere or on its way here (SPEC 9.13). */
+    readonly purpose: 'letter' | 'gold' | 'gift' | 'trade';
     readonly recipients: readonly (string | null)[];
     readonly returnsAt: number | null;
     /** Daylight where the owl is right now (v0.3: day or night flight picture). */
@@ -82,6 +83,14 @@ export interface Owl {
     readonly resting?: { readonly name: string | null; readonly until: number } | null;
     /** v1.1: the next recipient and the expected arrival there (as on the map). */
     readonly nextStop?: { readonly name: string | null; readonly arrivesAt: number } | null;
+    /**
+     * v2.0.0: a swapped owl – still busy for its former holder until about `departsAt`, or on
+     * its way here (times only to the hour, SPEC 9.13).
+     */
+    readonly trade?: {
+      readonly phase: 'busy' | 'coming';
+      readonly departsAt: number | null;
+    } | null;
   } | null;
 }
 

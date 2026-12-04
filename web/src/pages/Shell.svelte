@@ -25,6 +25,7 @@
   import AddressBook from './AddressBook.svelte';
   import Owls from './Owls.svelte';
   import Menagerie from './Menagerie.svelte';
+  import Bazaar from './Bazaar.svelte';
   import Post from './Post.svelte';
   import Rescue from './Rescue.svelte';
   import MapPage from './MapPage.svelte';
@@ -69,10 +70,13 @@
   const chatPeer = $derived(
     route.path.startsWith('/app/briefe/') ? route.path.slice('/app/briefe/'.length) : null,
   );
+  /** v2.0.0: the owl bazaar lives behind "Meine Eulen" (SPEC 9.13). */
+  const bazaar = $derived(route.path === '/app/eulen/basar');
   const newsTexts = t.news as Record<string, string>;
   /** v0.7.2: an own owl back home shows itself as an overlay, not under "Neuigkeiten". */
   const shownNews = $derived(
-    live.news.filter((item) => item.type !== 'owl_home' && item.type !== 'owl_home_letters'),
+    // v2.0.0: so does a swapped owl that landed here (its arrival picture).
+    live.news.filter((item) => !['owl_home', 'owl_home_letters', 'bazaar_owl'].includes(item.type)),
   );
   /**
    * Unread letters: "Neue Post!" in the top bar (v0.2). v1.2.4: system messages only show their
@@ -168,7 +172,9 @@
       </p>
     {/if}
     {#if current}
-      <h1 class="plate">{chatPeer === 'system' ? t.letters.system : current.label}</h1>
+      <h1 class="plate">
+        {chatPeer === 'system' ? t.letters.system : bazaar ? t.bazaar.title : current.label}
+      </h1>
       {#if current.href === '/app/einstellungen'}
         <Settings />
       {:else if chatPeer === 'system'}
@@ -179,6 +185,8 @@
         <Letters />
       {:else if current.href === '/app/adressbuch'}
         <AddressBook />
+      {:else if bazaar}
+        <Bazaar />
       {:else if current.href === '/app/eulen'}
         <Owls />
       {:else if current.href === '/app/menagerie'}

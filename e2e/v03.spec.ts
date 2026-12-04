@@ -232,6 +232,11 @@ test.describe('Version 0.3', () => {
     await expect(dialog.getByText(/Bist du ganz sicher\?/)).toBeVisible();
     await dialog.getByRole('button', { name: 'Ja, Federchen endgültig freilassen' }).click();
     await expect(page.getByText('Federchen ist in die Freiheit geflogen.')).toBeVisible();
+    // v2.0.0: it flies off with its freedom picture.
+    await expect(page.getByTestId('owl-overlay')).toHaveAttribute('data-kind', /^free(Night)?$/);
+    await expect(page.getByTestId('owl-overlay')).toContainText(
+      'Federchen fliegt in die Freiheit davon',
+    );
     await expect(page.getByTestId('owl-card').filter({ hasText: 'Federchen' })).toHaveCount(0);
   });
 

@@ -30,6 +30,9 @@ interface PushTexts {
   contactBody: string;
   donationBody: string;
   sickBody: string;
+  /** v2.0.0: the owl bazaar (SPEC 9.13). */
+  bazaarTradeBody: string;
+  bazaarOwlBody: string;
   newsBody: string;
 }
 declare const __POSTEULEN_PUSH_TEXTS__: { de: PushTexts; en: PushTexts };
@@ -144,6 +147,8 @@ sw.addEventListener('push', (event) => {
     contact_confirmed: PUSH_TEXTS.contactBody,
     donation: PUSH_TEXTS.donationBody,
     owl_sick: PUSH_TEXTS.sickBody,
+    bazaar_trade: PUSH_TEXTS.bazaarTradeBody,
+    bazaar_owl: PUSH_TEXTS.bazaarOwlBody,
   };
   const body =
     typeof data.type === 'string' && Object.hasOwn(bodies, data.type)
@@ -190,6 +195,8 @@ const PUSH_TARGETS: Record<string, string> = {
   eggs_laid: '/app/eulen',
   chicks_hatched: '/app/eulen',
   owl_sick: '/app/rettungsstation/innen',
+  bazaar_trade: '/app/eulen',
+  bazaar_owl: '/app/eulen',
   contact_confirmed: '/app/adressbuch',
   gold_arrived: '/app/briefe/system',
   deletion_warning: '/app/briefe/system',
