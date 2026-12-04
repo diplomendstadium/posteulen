@@ -48,6 +48,19 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '2.0.0',
+    title: 'Markttag im Eulenturm: Version 2.0.0',
+    paragraphs: [
+      'Unten im Eulenturm haben die Eulen bunte Laternen aufgehängt und ihre Stände aufgebaut – der Eulenbasar hat eröffnet:',
+      '• Ganz unten unter „Meine Eulen“ führt ein großer Knopf hinein. Dort tauschen Eulenhalter ihre Eulen – eine gegen eine, ganz ohne Gold. Du siehst bei jedem Besuch bis zu vier andere Angebote, zuerst die, zu denen eine deiner Eulen passt. Wer ein Angebot gemacht hat und wo die Eule wohnt, bleibt ein Geheimnis.',
+      '• Du kannst selbst bis zu drei Angebote machen: eine deiner Eulen gegen eine gewünschte Art, ein Geschlecht oder beides. Ein Angebot gilt zwei Wochen, ein kleiner Balken zeigt, wie lange noch.',
+      '• Ein Tausch zählt für beide wie ein Eulengeschenk. Die neue Eule bekommt bei dir einen neuen Namen und behält ihre Kilometer.',
+      '• Im Systemchat wird es ruhiger: Nachrichten über heimgekehrte Leiheulen, den Lohn aus dem Eulenpostamt, wieder gesunde Eulen und Mitbringsel von Bots fallen weg – das zeigen dir die Bilder, die Briefe und deine Eulenübersicht ohnehin. Bringt dir jemand Gold mit einem Brief, steht es im Brief.',
+      '• Bilder bleiben jetzt fünf Sekunden zu sehen, nachdem sie geladen sind. Landen mehrere Eulen auf einmal, zeigen sie sich nacheinander. Und wer eine Eule freilässt, sieht sie in die Freiheit davonfliegen.',
+      'Frohes Schreiben!',
+    ],
+  },
+  {
     version: '1.5.3',
     title: 'Frischer Wind unter den Flügeln: Version 1.5.3',
     paragraphs: [
@@ -570,6 +583,19 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '2.0.0',
+    title: 'Market day in the owl tower: version 2.0.0',
+    paragraphs: [
+      'Down in the owl tower the owls have hung up colourful lanterns and set up their stalls – the owl bazaar is open:',
+      '• A large button at the very bottom of “My owls” leads inside. There owl keepers swap their owls – one for one, without any gold. Every visit shows you up to four offers from others, first those one of your owls fits. Who made an offer and where the owl lives stays a secret.',
+      '• You can make up to three offers yourself: one of your owls against a wished species, a sex or both. An offer is valid for two weeks; a little bar shows how long it still has.',
+      '• A swap counts as an owl gift for both of you. The new owl gets a new name with you and keeps its kilometres.',
+      '• The system chat gets quieter: messages about loan owls flying back, the wage from the owl post office, owls that are well again and little presents from bots are gone – the pictures, the letters and your owl overview show all that anyway. If someone sends you gold with a letter, the letter says so.',
+      '• Pictures now stay for five seconds after they have loaded. If several owls land at once, they show themselves one after another. And whoever releases an owl now sees it fly off into freedom.',
+      'Happy writing!',
+    ],
+  },
   {
     version: '1.5.3',
     title: 'A fresh breeze under the wings: version 1.5.3',

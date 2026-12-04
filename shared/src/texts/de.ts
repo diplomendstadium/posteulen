@@ -542,6 +542,16 @@ export const de = {
       'Der Admin hat dir bis {until} einen Sonderstatus gegeben: Bis dahin hast du unbegrenzt Gold und darfst so viel Gold und so viele Eulen verschenken, wie du möchtest.',
     privilege_ended:
       'Dein Sonderstatus ist beendet. Ab jetzt gilt wieder dein gewohnter Kontostand, und fürs Verschenken gelten wieder die üblichen Regeln.',
+    /** v2.0.0: the owl bazaar (SPEC 9.13). */
+    bazaar_trade:
+      'Tausch im Eulenbasar: {owl} zieht zu einem neuen Zuhause. Dafür kommt eine Eule zu dir ({species}, {sex}) – sie wartet unter „Meine Eulen“ auf ihren Namen.',
+    bazaar_offer_expired: 'Dein Angebot mit {owl} im Eulenbasar ist nach zwei Wochen abgelaufen.',
+    bazaar_offer_removed:
+      'Dein Angebot mit {owl} im Eulenbasar wurde entfernt, weil {owl} gerade nicht getauscht werden kann.',
+    bazaar_offers_closed:
+      'Deine {count} Angebote im Eulenbasar wurden entfernt, weil du gerade nicht tauschen darfst.',
+    bazaar_offers_closed_one:
+      'Dein Angebot im Eulenbasar wurde entfernt, weil du gerade nicht tauschen darfst.',
   },
   /** v1.3.1: the pouch with owl biscuits and treats (Postamt, Meine Eulen, Rettungsstation). */
   bag: {
@@ -601,6 +611,8 @@ export const de = {
     contact_confirmed: 'Ein neuer Kontakt ist jetzt mit dir verbunden.',
     donation: 'Die Eulen haben eine kleine Bitte an dich.',
     owl_sick: 'Eine deiner Eulen ist krank geworden.',
+    bazaar_trade: 'Jemand hat im Eulenbasar mit dir getauscht.',
+    bazaar_owl: 'Deine neue Eule aus dem Eulenbasar ist gelandet.',
   },
   push: {
     title: 'Benachrichtigungen',
@@ -649,6 +661,9 @@ export const de = {
     degoogled3:
       'Weg 2: GrapheneOS mit „Sandboxed Google Play“ und Chrome (die Play-Dienste brauchen eine Akku-Ausnahme).',
     degoogled4: 'Ohne beides kommen Briefe trotzdem an – du siehst sie beim Öffnen der App.',
+    /** v2.0.0: the owl bazaar (SPEC 9.13). */
+    bazaarTradeBody: 'Jemand hat im Eulenbasar mit dir getauscht.',
+    bazaarOwlBody: 'Deine neue Eule aus dem Eulenbasar ist gelandet.',
   },
   bots: {
     helpHint: 'Lieber selbst nachlesen?',
@@ -710,10 +725,11 @@ export const de = {
     toRescue: 'Zur Rettungsstation',
     perchRescueAlt: 'Leere Stange',
     /** v1.3: the rule on gifts, as the players learn it (SPEC 9.1.5). */
-    giftRule: 'Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken.',
+    giftRule:
+      'Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken oder im Eulenbasar tauschen.',
     /** v1.5.2: held back only by a gift in the last two weeks (SPEC 9.1.5). */
     giftRecent:
-      'Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt. Ab dem {time} kannst du wieder etwas verschenken.',
+      'Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt oder getauscht. Ab dem {time} kannst du wieder etwas verschenken.',
     stateBrooding: 'Brütet bis {until}.',
     stateMenagerie: 'Hilft im Eulenpostamt aus bis {until}.',
     loanUntil: 'Leiheule – muss bis {until} losfliegen.',
@@ -765,6 +781,7 @@ export const de = {
     releaseSure:
       'Bist du ganz sicher? {name} fliegt für immer davon. Das lässt sich nicht rückgängig machen.',
     releaseFinal: 'Ja, {name} endgültig freilassen',
+    releasedFree: '{name} fliegt in die Freiheit davon',
     releaseDone: '{name} ist in die Freiheit geflogen.',
     /** v1.2.1: owls ready for post on top (by energy), then the others (by return). */
     readyGroup: 'Bereit für Post',
@@ -910,6 +927,66 @@ export const de = {
     buy: '{species} kaufen',
     buyConfirm: '{species} wirklich für {price} kaufen?',
     limit: `Du hast schon ${MAX_OWLS} eigene Eulen – so viele, wie es Eulenarten gibt. Mehr gehen nicht.`,
+  },
+  /** v2.0.0: the owl bazaar – players swap owls one for one, anonymously (SPEC 9.13). */
+  bazaar: {
+    title: 'Eulenbasar',
+    enter: 'Eulenbasar betreten',
+    intro:
+      'Im Eulenbasar tauschen Eulenhalter ihre Eulen – eine gegen eine, ganz ohne Gold. Niemand erfährt, wer ein Angebot gemacht hat oder mit wem du tauschst, und nichts verrät, wo die andere Eule wohnt.',
+    rules:
+      'Ein Tausch zählt für beide wie ein Eulengeschenk: Danach könnt ihr zwei Wochen lang weder Gold noch eine Eule verschenken und nicht tauschen. Die getauschte Eule erledigt noch ihren Auftrag, fliegt dann zu ihrem neuen Zuhause, behält ihre Kilometer und bekommt dort einen neuen Namen.',
+    closed:
+      'Gerade darfst du nicht tauschen: Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken oder im Eulenbasar tauschen.',
+    closedUntil:
+      'Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt oder getauscht. Ab dem {time} kannst du wieder tauschen.',
+    offersTitle: 'Angebote',
+    offersNone:
+      'Gerade bietet niemand eine Eule an. Schau später wieder vorbei – oder mach selbst ein Angebot.',
+    offersAgain: 'Bei jedem Besuch liegen andere Angebote aus.',
+    offered: '{species}, {sex}',
+    wanted: 'Gesucht: {wish}',
+    anySpecies: 'beliebige Art',
+    anySex: 'beliebiges Geschlecht',
+    female: 'weiblich',
+    male: 'männlich',
+    daysLeft: 'noch {count} Tage',
+    dayLeft: 'noch 1 Tag',
+    validity: 'Verbleibende Gültigkeit',
+    swap: 'Tauschen',
+    noMatch: 'Keine deiner Eulen passt gerade.',
+    swapTitle: 'Eule tauschen',
+    swapPick: 'Welche deiner Eulen gibst du dafür?',
+    swapConfirm:
+      '{name} gegen die angebotene Eule tauschen? {name} fliegt dann zu ihrem neuen Zuhause. Danach kannst du zwei Wochen lang weder Gold noch eine Eule verschenken und nicht tauschen.',
+    swapYes: 'Ja, tauschen',
+    swapDone: 'Getauscht! Deine neue Eule wartet unter „Meine Eulen“ auf ihren Namen.',
+    mineTitle: 'Deine Angebote',
+    mineNone: 'Du hast gerade kein Angebot im Basar.',
+    mineCount: '{count} von {max} Angeboten',
+    newOffer: 'Neues Angebot',
+    edit: 'Ändern',
+    remove: 'Zurückziehen',
+    removeConfirm: 'Angebot mit {name} wirklich zurückziehen?',
+    formNew: 'Neues Angebot',
+    formEdit: 'Angebot ändern',
+    formOwl: 'Deine Eule',
+    formSpecies: 'Gesuchte Art',
+    formSex: 'Gesuchtes Geschlecht',
+    formHint:
+      'Gib mindestens die Art oder das Geschlecht an. Ein Phönix kann nicht getauscht werden. Ein Angebot gilt zwei Wochen – Ändern verlängert es nicht.',
+    formNoOwls:
+      'Gerade kannst du keine Eule anbieten: Sie muss erwachsen sein, einen Namen haben und zu Hause sein – oder in weniger als 48 Stunden zurück.',
+    formNeedWish: 'Wähle mindestens eine Art oder ein Geschlecht.',
+    save: 'Angebot speichern',
+    cancel: 'Abbrechen',
+    yourOwl: '{name} ({species}, {sex})',
+    busy: 'Erledigt noch einen Auftrag und fliegt danach zu dir.',
+    busyUntil: 'Erledigt noch einen Auftrag und bricht ca. {time} zu dir auf.',
+    coming: 'Ist auf dem Weg zu dir.',
+    comingAt: 'Ist auf dem Weg zu dir und landet ca. {time}.',
+    landed: 'Deine neue Eule ist bei dir gelandet',
+    landedNamed: '{name} ist bei dir eingezogen',
   },
   /** v0.10: the post office – loan owls (before in the Menagerie) and the borrowed ones. */
   post: {
@@ -1660,9 +1737,10 @@ export const de = {
     stepCode: 'Code wird geprüft …',
   },
   errors: {
-    gift_not_allowed: 'Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken.',
+    gift_not_allowed:
+      'Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken oder im Eulenbasar tauschen.',
     gift_recent:
-      'Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt. Ein Geschenk ist alle zwei Wochen möglich.',
+      'Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt oder getauscht. Ein Geschenk oder Tausch ist alle zwei Wochen möglich.',
     rescue_done_today: 'Das hat diese Eule heute schon bekommen. Morgen wieder!',
     rescue_healed: 'Diese Eule ist schon wieder gesund.',
     rescue_not_healed: 'Diese Eule ist noch nicht wieder gesund.',
@@ -1801,6 +1879,14 @@ export const de = {
     openai_key_invalid: 'OpenAI lehnt den Key ab.',
     openai_model_unknown: 'Dieses Modell kennt OpenAI für diesen Key nicht.',
     transfer_remaining: 'Nach der Überweisung müssen dir mehr als 10,0 Gold bleiben.',
+    /** v2.0.0: the owl bazaar (SPEC 9.13). */
+    bazaar_offer_gone: 'Dieses Angebot gibt es nicht mehr.',
+    bazaar_owl_not_ready:
+      'Diese Eule kann gerade nicht getauscht werden: Sie muss erwachsen sein, einen Namen haben und zu Hause sein – oder in weniger als 48 Stunden zurück.',
+    bazaar_owl_unfit: 'Diese Eule passt nicht zu dem, was gesucht wird.',
+    bazaar_owl_offered: 'Für diese Eule gibt es schon ein Angebot.',
+    bazaar_offer_limit: 'Du hast schon drei Angebote im Basar.',
+    bazaar_wish_invalid: 'Gib mindestens eine Art oder ein Geschlecht an – aber keinen Phönix.',
   },
   images: {
     placeholderAlt: 'Bild folgt',

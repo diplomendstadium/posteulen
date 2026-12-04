@@ -24,7 +24,14 @@ import type { Context } from '../context.ts';
 import { HttpError } from '../http/errors.ts';
 import { utcDay } from '../security/ids.ts';
 import { displayName, findContact } from '../contacts/model.ts';
-import { flightPosition, routeOf, type FlightRow } from '../flights/service.ts';
+import {
+  flightPosition,
+  homeOf,
+  isTradeFlight,
+  routeOf,
+  type FlightRow,
+} from '../flights/service.ts';
+import { aboutHour } from '@posteulen/shared/game/bazaar.ts';
 import { botCareToday } from '../central/care.ts';
 import { vacationTrip, type VacationTripView } from './vacation.ts';
 
@@ -213,6 +220,14 @@ export interface OwlView {
     readonly resting: { readonly name: string | null; readonly until: number } | null;
     /** v1.1: the next recipient on the way and the expected arrival there (as on the map). */
     readonly nextStop: { readonly name: string | null; readonly arrivesAt: number } | null;
+    /**
+     * v2.0.0: a swapped owl (SPEC 9.13) – still busy for its former holder until about
+     * `departsAt` ('busy'), or on its way here ('coming'). Times only to the hour, nothing else.
+     */
+    readonly trade: {
+      readonly phase: 'busy' | 'coming';
+      readonly departsAt: number | null;
+    } | null;
   } | null;
 }
 
@@ -260,7 +275,8 @@ export function guestView(
   return {
     id: owl.id,
     // With the badge of an owl that has flown far (SPEC 9.2.1).
-    name: owlDisplayName(owl.name ?? flight.owl_name, owlBadge(owl.km_flown)),
+    // v2.0.0: the name the owl flies under – after a swap the new name stays with its new holder.
+    name: owlDisplayName(flight.owl_name, owlBadge(owl.km_flown)),
     species: owl.species,
     sex: owl.sex,
     loan: owl.kind === 'loan',
@@ -343,6 +359,24 @@ export function botGuestView(
   };
 }
 
+/** v2.0.0: the absence of a swapped owl without anything about where it is (SPEC 9.13). */
+function hiddenAbsence(
+  ctx: Context,
+  ownerId: string,
+  now: number,
+): Omit<NonNullable<OwlView['absence']>, 'returnsAt' | 'trade'> {
+  const home = homeOf(ctx, ownerId);
+  return {
+    purpose: 'trade',
+    recipients: [],
+    daylight: isDay(now, home.lat, home.lon),
+    sleeping: false,
+    waiting: false,
+    resting: null,
+    nextStop: null,
+  };
+}
+
 export function owlView(
   ctx: Context,
   owl: OwlRow,
@@ -356,7 +390,34 @@ export function owlView(
   let awaySince: number | null = null;
   if (owl.state === 'flying') {
     const flight = activeFlightOf(ctx, owl.id);
-    if (flight) {
+    if (flight && flight.holder_kind !== 'bot' && flight.holder_id !== owl.owner_id) {
+      // v2.0.0: swapped while on its way – it finishes its job for its former holder first.
+      // Nothing about that job, only roughly when it sets off (SPEC 9.13).
+      const departs = routeOf(flight).find((stop) => stop.type === 'home')?.arrivesAt ?? null;
+      absence = {
+        ...hiddenAbsence(ctx, owl.owner_id, now),
+        returnsAt: null,
+        trade: { phase: 'busy', departsAt: departs === null ? null : aboutHour(departs) },
+      };
+    } else if (flight && isTradeFlight(flight)) {
+      // v2.0.0: on its way to its new holder – before it shows on the map, not even day or
+      // night where it is; arrival and departure only to the hour.
+      const home = routeOf(flight).find((stop) => stop.type === 'home')?.arrivesAt ?? null;
+      const shown = (flight.reveal_at ?? 0) <= now;
+      const info = shown ? flightPosition(flight, now) : undefined;
+      awaySince = aboutHour(flight.started_at);
+      absence = {
+        ...hiddenAbsence(ctx, owl.owner_id, now),
+        ...(info
+          ? {
+              daylight: isDay(now, info.position.lat, info.position.lon),
+              sleeping: info.phase === 'sleep',
+            }
+          : {}),
+        returnsAt: home === null ? null : aboutHour(home),
+        trade: { phase: 'coming', departsAt: null },
+      };
+    } else if (flight) {
       awaySince = flight.started_at;
       const route = routeOf(flight);
       const info = flightPosition(flight, now);
@@ -379,6 +440,7 @@ export function owlView(
           next?.type === 'deliver'
             ? { name: displayName(ctx.db, next.userId), arrivesAt: next.arrivesAt }
             : null,
+        trade: null,
       };
     }
   }

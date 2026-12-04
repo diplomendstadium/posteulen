@@ -153,15 +153,17 @@ function deliver(ctx: Context, flight: FlightRow, stop: RouteStop, at: number, a
   let push: 'letter_arrived' | 'letter_resting' | 'gold_arrived' | 'owl_gift' = 'letter_arrived';
   if (event?.gift_gold) {
     credit(ctx.db, userId, 'bot_gift', event.gift_gold, at, null, bot.name);
-    addSystemMessage(
-      ctx,
-      userId,
-      'gold_arrived',
-      { name: bot.name, amount: event.gift_gold, owl: flight.owl_name },
-      at,
-      after,
-      image,
-    );
+    // v2.0.0: only without a letter – a letter shows the gold on its sign (SPEC 8.4, Anhang C).
+    if (letters.length === 0)
+      addSystemMessage(
+        ctx,
+        userId,
+        'gold_arrived',
+        { name: bot.name, amount: event.gift_gold, owl: flight.owl_name },
+        at,
+        after,
+        image,
+      );
     push = 'gold_arrived';
     after(() => ctx.hub.notify(userId, 'profile', 'finance'));
   }
@@ -216,15 +218,9 @@ function deliver(ctx: Context, flight: FlightRow, stop: RouteStop, at: number, a
         ? { kind: 'mealworms' as const, count: event.gift_mealworms }
         : null;
   if (bag) {
+    // v2.0.0: no system message any more – the letter carries the sign "Mit dabei: …" and the
+    // pouch notice shows the stock (SPEC 9.1.6, Anhang C).
     addToBag(ctx.db, userId, bag.kind, bag.count);
-    addSystemMessage(
-      ctx,
-      userId,
-      'bag_gift',
-      { name: bot.name, kind: bag.kind, count: bag.count },
-      at,
-      after,
-    );
     after(() => ctx.hub.notify(userId, 'profile'));
   }
   if (delivery) {

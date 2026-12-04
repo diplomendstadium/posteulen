@@ -26,6 +26,7 @@ import {
 } from '@posteulen/shared/game/vacation.ts';
 import { isDay } from '@posteulen/shared/game/sun.ts';
 import type { Context } from '../context.ts';
+import { atOnce, pruneOffersOfOwl } from '../bazaar/service.ts';
 import { HttpError } from '../http/errors.ts';
 import { randomId, utcDay } from '../security/ids.ts';
 import { addSystemMessage } from '../messages/system.ts';
@@ -301,6 +302,8 @@ export function sendOwlsOnVacation(ctx: Context, userId: string, now: number, af
     );
     leftHome(ctx, owl.id, now);
     saveTrip(ctx, owl.id, userId, trip);
+    // v2.0.0: an owl on holiday cannot be swapped – its offer goes (SPEC 9.13).
+    pruneOffersOfOwl(ctx, owl.id, now, after ?? atOnce);
   }
   after?.(() => ctx.hub.notify(userId, 'owls', 'map'));
 }

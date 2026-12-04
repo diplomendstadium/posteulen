@@ -651,7 +651,8 @@ describe('bots of the control centre (SPEC 10.6–10.10)', () => {
         "SELECT type FROM system_messages WHERE user_id = ? AND type IN ('gold_arrived', 'bot_owl_gift')",
         anna.id,
       ),
-    ).toEqual([{ type: 'gold_arrived' }, { type: 'bot_owl_gift' }]);
+      // v2.0.0: the gold came with a cover letter – no system message for it (Anhang C).
+    ).toEqual([{ type: 'bot_owl_gift' }]);
   });
 
   it('owl biscuits and treats in a letter go into the pouch (v1.3.1)', async () => {
@@ -695,14 +696,10 @@ describe('bots of the control centre (SPEC 10.6–10.10)', () => {
       bag_biscuits: 7,
       bag_treats: 1,
     });
-    const messages = app.db.all<{ params: string }>(
-      "SELECT params FROM system_messages WHERE user_id = ? AND type = 'bag_gift' ORDER BY created_at",
-      anna.id,
-    );
-    expect(messages.map((message) => JSON.parse(message.params))).toEqual([
-      { name: 'Kapitän Ahoi', kind: 'biscuits', count: 7 },
-      { name: 'Kapitän Ahoi', kind: 'treats', count: 1 },
-    ]);
+    // v2.0.0: no system message any more – the letter and the pouch say it (Anhang C).
+    expect(
+      app.db.all("SELECT 1 FROM system_messages WHERE user_id = ? AND type = 'bag_gift'", anna.id),
+    ).toEqual([]);
     expect(lettersOf(bot, anna.id)).toHaveLength(2);
   });
 
@@ -731,15 +728,10 @@ describe('bots of the control centre (SPEC 10.6–10.10)', () => {
     expect(app.db.get('SELECT bag_mealworms FROM users WHERE id = ?', anna.id)).toEqual({
       bag_mealworms: 4,
     });
-    const message = app.db.get<{ params: string }>(
-      "SELECT params FROM system_messages WHERE user_id = ? AND type = 'bag_gift'",
-      anna.id,
-    );
-    expect(JSON.parse(message?.params ?? '{}')).toEqual({
-      name: 'Kapitän Ahoi',
-      kind: 'mealworms',
-      count: 4,
-    });
+    // v2.0.0: no system message any more (Anhang C).
+    expect(
+      app.db.get("SELECT 1 FROM system_messages WHERE user_id = ? AND type = 'bag_gift'", anna.id),
+    ).toBeUndefined();
   });
 
   it('export and import: adds, never overwrites; past events are not sent again; conflicts first', async () => {

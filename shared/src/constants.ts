@@ -205,6 +205,26 @@ export const GIFTS = {
 } as const;
 
 /**
+ * v2.0.0: the owl bazaar (SPEC 9.13). Players swap owls one for one – anonymously, only while
+ * they may give an owl away (9.1.5); a swap counts as a gift for both.
+ */
+export const BAZAAR = {
+  /** Own offers at the same time. */
+  MAX_OFFERS: 3,
+  /** Offers of others shown on each visit (a new random choice each time). */
+  SHOWN: 4,
+  /** An offer is valid for two weeks. */
+  OFFER_DAYS: 14,
+  /** An owl on its way may be offered or given if it is back home within this time. */
+  AWAY_MAX_HOURS: 48,
+  /** The new holder sees the owl on the map only after this share of its way (random). */
+  REVEAL_MIN_SHARE: 0.05,
+  REVEAL_MAX_SHARE: 0.25,
+  /** Daily check (UTC, after the day log of 04:00): offers of players who may not swap now go. */
+  PRUNE_HOUR_UTC: 5,
+} as const;
+
+/**
  * Motivation of an owl (v0.5), stored in tenths: 0.8–1.2. It sinks by 0.1 every night at 00:00
  * UTC and rises by 0.1 for each kind of interaction once a day. At departure it multiplies
  * energy, speed and recovery for the whole trip.

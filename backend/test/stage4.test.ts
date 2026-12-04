@@ -350,7 +350,8 @@ describe('menagerie (SPEC 9.7)', () => {
     const back = (await owls(anna)).owls[0]!;
     expect(back).toMatchObject({ state: 'home', energy: 330 });
     expect(gold(anna)).toBe(500 - 490 + 49);
-    expect(await systemTypes(anna)).toContain('menagerie_done');
+    // v2.0.0: no system message any more – the wage is in the bookings (Anhang C).
+    expect(await systemTypes(anna)).not.toContain('menagerie_done');
   });
 });
 

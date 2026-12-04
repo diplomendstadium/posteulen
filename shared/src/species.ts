@@ -165,6 +165,28 @@ export function imageKindsOf(species: Pick<Species, 'mythical'>): readonly OwlIm
 type OwlImageKindEntry = (typeof OWL_IMAGE_KINDS)[number];
 
 /**
+ * v2.0.0: kinds shown only as the large overlay picture (departure, arrival, care, homecoming,
+ * rescue centre, freedom) – never on an owl card, so they get no small 160 px variant.
+ */
+export const OVERLAY_ONLY_KINDS: readonly OwlImageKind[] = [
+  'departure',
+  'arrival',
+  'feeding',
+  'petting',
+  'homeDay',
+  'homeNight',
+  'drinking',
+  'snack',
+  'medicine',
+  'healthy',
+  'healthyNight',
+  'free',
+  'freeNight',
+  'chickFeeding',
+  'chickPetting',
+];
+
+/**
  * Pictures without a species (SPEC Anhang B): empty perch, the group picture and (v0.7) the
  * letters burning in the fireplace.
  */

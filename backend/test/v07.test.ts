@@ -265,10 +265,8 @@ describe('rest at recipients and replies (v0.7, SPEC 8.4)', () => {
       'GET',
       '/api/system-messages',
     );
-    expect(system.body.messages.at(-1)).toMatchObject({
-      type: 'loan_back',
-      params: { count: 1 },
-    });
+    // v2.0.0: no system message any more – the reply lands in the chat with its picture.
+    expect(system.body.messages.map((message) => message.type)).not.toContain('loan_back');
     const letters = await anna.agent.json<{
       letters: { id: string; status: string; owl: { carrier: string } }[];
     }>('GET', `/api/chats/${ben.id}/letters`);

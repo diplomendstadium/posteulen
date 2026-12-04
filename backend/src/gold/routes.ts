@@ -7,6 +7,7 @@ import { GOLD } from '@posteulen/shared/constants.ts';
 import { transferProblem } from '@posteulen/shared/game/gold.ts';
 import { CoverSend, GoldPrepare } from '@posteulen/shared/schemas/owls.ts';
 import type { Context } from '../context.ts';
+import { atOnce, pruneOffers } from '../bazaar/service.ts';
 import { HttpError, parse } from '../http/errors.ts';
 import { recordGift, requireGiftAllowed } from '../accounts/stats.ts';
 import { randomId, utcDay } from '../security/ids.ts';
@@ -199,6 +200,8 @@ export function registerGoldRoutes(app: FastifyInstance, ctx: Context): void {
       const paid = pay(ctx.db, me, 'transfer_out', token.gold, now, token.recipients[0] ?? null);
       recordGift(ctx, me, now);
       const { route, owl, flightId } = depart(ctx, token, letters, now);
+      // v2.0.0: who gave something may not swap either – their offers go (SPEC 9.13).
+      pruneOffers(ctx, me, now, atOnce);
       // v1.3.1: gold a privileged player sent for free is not refunded if the owl turns back.
       if (!paid) ctx.db.run('UPDATE flights SET gold_paid = 0 WHERE id = ?', flightId);
       return {

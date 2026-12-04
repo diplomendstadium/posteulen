@@ -73,7 +73,15 @@ export type SystemMessageType =
   | 'admin_info_error'
   | 'admin_info_feedback'
   | 'admin_info_event'
-  | 'admin_info_weekly';
+  | 'admin_info_weekly'
+  /**
+   * v2.0.0: the owl bazaar (SPEC 9.13) – a swap, an offer that ran out, an offer whose owl can no
+   * longer be given, all offers of a player who may not swap right now.
+   */
+  | 'bazaar_trade'
+  | 'bazaar_offer_expired'
+  | 'bazaar_offer_removed'
+  | 'bazaar_offers_closed';
 
 /**
  * Stores a system message without telling open apps (v1.5.3: also usable where only the database

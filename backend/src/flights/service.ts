@@ -22,12 +22,14 @@ import type { Point } from '@posteulen/shared/game/geo.ts';
 import { speciesById } from '@posteulen/shared/game/owls.ts';
 import { isDay } from '@posteulen/shared/game/sun.ts';
 import { isLandAnywhere } from '@posteulen/shared/map/landmask.ts';
+import { revealShare, revealTime } from '@posteulen/shared/game/bazaar.ts';
 import { backHome } from '../owls/care.ts';
 import { resetIdle, toPeople } from '../owls/boredom.ts';
 import { assignLook, chickLookOf } from '../owls/look.ts';
 import { checkLetterMilestone } from '../messages/milestones.ts';
 import { sendOwlsOnVacation } from '../owls/vacation.ts';
 import type { Context } from '../context.ts';
+import type { OwlRow } from '../owls/model.ts';
 import { randomId, utcDay } from '../security/ids.ts';
 import { HttpError } from '../http/errors.ts';
 import { credit } from '../gold/ledger.ts';
@@ -88,6 +90,16 @@ export interface FlightRow {
   readonly started_at: number;
   readonly ends_at: number;
   readonly state: 'active' | 'done';
+  /**
+   * v2.0.0: the flight of a swapped owl to its new holder (SPEC 9.13) – from this moment on the
+   * new holder sees it on the map. NULL (or missing) for every other flight.
+   */
+  readonly reveal_at?: number | null;
+}
+
+/** v2.0.0: the flight of a swapped owl to its new holder (it carries no letter, SPEC 9.13). */
+export function isTradeFlight(flight: Pick<FlightRow, 'reveal_at'>): boolean {
+  return flight.reveal_at !== null && flight.reveal_at !== undefined;
 }
 
 export function flightEnvironment(ctx: Context): FlightEnvironment {
@@ -194,6 +206,11 @@ export interface PlanRequest {
   /** v0.8.3: start somewhere else than at the holder's home (estimates for planned bot events). */
   readonly from?: Point;
   /**
+   * v2.0.0: where the owl comes home to, if not where it starts (the flight of a swapped owl
+   * from its former holder to its new one, SPEC 9.13).
+   */
+  readonly homeAt?: Point;
+  /**
    * v1.5.1: planned arrival at the first recipient (planned delivery, SPEC 9.4.2). Earlier than
    * possible: as early as possible; later than 3 days after that: `arrive_too_late`.
    */
@@ -228,7 +245,7 @@ export function planFlight(ctx: Context, request: PlanRequest): PlannedFlight {
   if (request.returnsHome) {
     route.push({
       userId: request.holderId,
-      ...home,
+      ...(request.homeAt ?? home),
       type: 'home',
       status: 'pending',
       arrivesAt: 0,
@@ -352,6 +369,59 @@ export function startFlight(
   );
   scheduleStops(ctx, id, planned.route);
   return { id, route: planned.route };
+}
+
+/**
+ * v2.0.0: the flight of a swapped owl from the home of its former holder to its new one (SPEC
+ * 9.13): no letter, only the stop at home. The new holder sees it on the map only once it has
+ * flown 5–25 % of its way (rolled now), so the place of the former holder stays hidden.
+ */
+export function startTradeFlight(
+  ctx: Context,
+  owl: {
+    readonly id: string;
+    readonly owner_id: string;
+    readonly name: string | null;
+    readonly species: string;
+    readonly motivation: number;
+  },
+  fromUserId: string,
+  energy: number,
+  now: number,
+): void {
+  const request: PlanRequest = {
+    holderId: owl.owner_id,
+    owl: {
+      id: owl.id,
+      kind: 'own',
+      name: owl.name ?? '',
+      species: owl.species,
+      energy,
+      motivation: owl.motivation,
+    },
+    recipients: [],
+    returnsHome: true,
+    now,
+    from: homeOf(ctx, fromUserId),
+    homeAt: homeOf(ctx, owl.owner_id),
+  };
+  const planned = planFlight(ctx, request);
+  const { id } = startFlight(ctx, { ...request, purpose: 'letter' }, planned);
+  const revealAt = Math.round(
+    revealTime(
+      planned.simulation.segments,
+      revealShare(() => ctx.random()),
+    ),
+  );
+  ctx.db.run('UPDATE flights SET reveal_at = ? WHERE id = ?', revealAt, id);
+  // From then on the new holder's map shows it.
+  ctx.queue.schedule('trade_reveal', id, revealAt);
+  ctx.db.run(
+    "UPDATE owls SET state = 'flying', energy = ?, energy_at = ? WHERE id = ?",
+    energy,
+    now,
+    owl.id,
+  );
 }
 
 export function loadFlight(ctx: Context, id: string): FlightRow | undefined {
@@ -512,15 +582,22 @@ function isBotFlight(flight: FlightRow): boolean {
  * v0.7: the replies an owl brought home – letters to the holder handed to it by recipients
  * while it rested there (8.4). Delivered now; returns how many.
  */
-function deliverReplies(ctx: Context, flight: FlightRow, at: number, after: After): number {
+function deliverReplies(
+  ctx: Context,
+  flight: FlightRow,
+  at: number,
+  after: After,
+  atWindow: boolean,
+): number {
   const replies = ctx.db.all<{ id: string; sender_id: string }>(
     "SELECT id, sender_id FROM letters WHERE flight_id = ? AND recipient_id = ? AND status = 'in_flight'",
     flight.id,
     flight.holder_id,
   );
-  // An own owl at the window already shows itself (homecoming picture); a loan owl lands with
-  // the letters in the chat (arrival picture).
-  const seen = flight.owl_kind === 'own' ? 1 : 0;
+  // An own owl at the window already shows itself (homecoming picture); a loan owl – and
+  // (v2.0.0) a swapped owl that flies on to its new holder – lands with the letters in the chat
+  // (arrival picture).
+  const seen = atWindow ? 1 : 0;
   const senders = new Map<string, number>();
   for (const letter of replies) {
     ctx.db.run(
@@ -556,6 +633,51 @@ function deliverReplies(ctx: Context, flight: FlightRow, at: number, after: Afte
 }
 
 /** Owl at home again: energy from the plan, gold of a returned transfer, system message. */
+/** Gold that comes back with the owl goes back to its sender. */
+function refundGold(ctx: Context, flight: FlightRow, at: number): void {
+  if (flight.gold_state !== 'returning') return;
+  // v1.3.1: gold a privileged player sent for free is not refunded (SPEC 9.1.7).
+  if (flight.gold_paid !== 0) credit(ctx.db, flight.holder_id, 'transfer_refund', flight.gold, at);
+  ctx.db.run("UPDATE flights SET gold_state = 'refunded' WHERE id = ?", flight.id);
+}
+
+/**
+ * v2.0.0: a swapped owl lands at its new holder (SPEC 9.13): it is at home from now on, shows
+ * itself with its arrival picture at the window and starts counting afresh (9.2.9).
+ */
+function arriveSwapped(
+  ctx: Context,
+  flight: FlightRow,
+  stop: RouteStop,
+  at: number,
+  after: After,
+): void {
+  if (!flight.owl_id) return;
+  ctx.db.run(
+    "UPDATE owls SET state = 'home', energy = ?, energy_at = ?, owned_since = ? WHERE id = ?",
+    ownEnergy(flight, stop.energy),
+    at,
+    utcDay(at),
+    flight.owl_id,
+  );
+  backHome(ctx, flight.owl_id, at);
+  resetIdle(ctx, flight.owl_id, at);
+  ctx.db.run(
+    `INSERT INTO homecomings (id, user_id, owl_name, species, letters, created_at, kind)
+     VALUES (?, ?, ?, ?, 0, ?, 'trade')`,
+    randomId(),
+    flight.holder_id,
+    flightOwlLabel(ctx, loadFlight(ctx, flight.id) ?? flight),
+    flight.owl_species,
+    at,
+  );
+  after(() => ctx.hub.notify(flight.holder_id, 'homecomings'));
+  ctx.push.notify(flight.holder_id, 'bazaar_owl', null, at, after);
+  afterReturnHome(ctx, flight.owl_id, at, after);
+  sendOwlsOnVacation(ctx, flight.holder_id, at, after);
+  after(() => ctx.hub.notify(flight.holder_id, 'owls', 'profile', 'map'));
+}
+
 function arriveHome(
   ctx: Context,
   flight: FlightRow,
@@ -567,20 +689,32 @@ function arriveHome(
     central?.arriveHome(ctx, flight, at, after);
     return;
   }
-  const replies = deliverReplies(ctx, flight, at, after);
-  if (flight.owl_kind !== 'own') {
-    // v0.7: a loan owl only comes "home" with replies; it vanishes afterwards (9.6).
-    if (replies > 0) {
-      addSystemMessage(
-        ctx,
-        flight.holder_id,
-        'loan_back',
-        { owl: flightOwlLabel(ctx, flight), species: flight.owl_species, count: replies },
-        at,
-        after,
-      );
-      ctx.push.notify(flight.holder_id, 'letter_arrived', null, at, after);
+  if (flight.owl_kind === 'own' && isTradeFlight(flight)) {
+    arriveSwapped(ctx, flight, stop, at, after);
+    return;
+  }
+  // v2.0.0: an own owl swapped in the bazaar while it was on its way finishes this flight for
+  // its former holder and flies on to its new one at once (SPEC 9.13) – no homecoming here.
+  const owner =
+    flight.owl_kind === 'own' && flight.owl_id
+      ? ctx.db.get<OwlRow>('SELECT * FROM owls WHERE id = ?', flight.owl_id)
+      : undefined;
+  const handedOn = flight.owl_kind === 'own' && owner?.owner_id !== flight.holder_id;
+  const replies = deliverReplies(ctx, flight, at, after, flight.owl_kind === 'own' && !handedOn);
+  if (handedOn) {
+    refundGold(ctx, flight, at);
+    if (replies > 0) ctx.push.notify(flight.holder_id, 'letter_arrived', null, at, after);
+    if (owner) {
+      startTradeFlight(ctx, owner, flight.holder_id, ownEnergy(flight, stop.energy), at);
+      after(() => ctx.hub.notify(owner.owner_id, 'owls', 'map'));
     }
+    after(() => ctx.hub.notify(flight.holder_id, 'owls', 'profile', 'map', 'chats'));
+    return;
+  }
+  if (flight.owl_kind !== 'own') {
+    // v0.7: a loan owl only comes "home" with replies; it vanishes afterwards (9.6). v2.0.0: no
+    // system message any more – the replies land in the chats with their arrival pictures.
+    if (replies > 0) ctx.push.notify(flight.holder_id, 'letter_arrived', null, at, after);
     after(() => ctx.hub.notify(flight.holder_id, 'owls', 'chats', 'map'));
     return;
   }
@@ -605,12 +739,7 @@ function arriveHome(
     )
       resetIdle(ctx, flight.owl_id, at);
   }
-  if (flight.gold_state === 'returning') {
-    // v1.3.1: gold a privileged player sent for free is not refunded (SPEC 9.1.7).
-    if (flight.gold_paid !== 0)
-      credit(ctx.db, flight.holder_id, 'transfer_refund', flight.gold, at);
-    ctx.db.run("UPDATE flights SET gold_state = 'refunded' WHERE id = ?", flight.id);
-  }
+  refundGold(ctx, flight, at);
   // v0.7.2: no system message any more – the homecoming waits until the app shows it as an
   // overlay with the picture at the window (by day or night where the user lives, at the moment
   // it is shown): at once if the app is open, otherwise when it is opened or after signing in.
@@ -734,15 +863,18 @@ function deliver(ctx: Context, flight: FlightRow, stop: RouteStop, at: number, a
   if (flight.purpose === 'gold' && flight.gold_state === 'carried') {
     credit(ctx.db, recipient, 'transfer_in', flight.gold, at, flight.holder_id);
     ctx.db.run("UPDATE flights SET gold_state = 'delivered' WHERE id = ?", flight.id);
-    addSystemMessage(
-      ctx,
-      recipient,
-      'gold_arrived',
-      { name: senderName, amount: flight.gold, owl: flightOwlLabel(ctx, flight) },
-      at,
-      after,
-      image,
-    );
+    // v2.0.0: with a cover letter the letter shows the gold ("Mit dabei"); a system message only
+    // for gold without one (SPEC 8.4, Anhang C).
+    if (!hasCover)
+      addSystemMessage(
+        ctx,
+        recipient,
+        'gold_arrived',
+        { name: senderName, amount: flight.gold, owl: flightOwlLabel(ctx, flight) },
+        at,
+        after,
+        image,
+      );
     push = 'gold_arrived';
     after(() => ctx.hub.notify(recipient, 'profile', 'finance'));
   }
@@ -950,6 +1082,13 @@ export function registerFlightHandlers(ctx: Context): void {
         newLeg: true,
       });
     }
+  });
+
+  // v2.0.0: a swapped owl has flown far enough to show on the map of its new holder (9.13).
+  ctx.queue.on('trade_reveal', (event, tools) => {
+    const flight = loadFlight(ctx, event.ref);
+    if (flight?.state === 'active')
+      tools.after(() => ctx.hub.notify(flight.holder_id, 'map', 'owls'));
   });
 
   // v0.7: the rest at a recipient is over without a reply – the owl flies on by itself.

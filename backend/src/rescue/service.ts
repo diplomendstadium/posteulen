@@ -24,6 +24,7 @@ import {
 import { randomOwlName } from '@posteulen/shared/game/chance.ts';
 import { owlNames } from '@posteulen/shared/names-data.ts';
 import type { Context } from '../context.ts';
+import { pruneOffersOfOwl } from '../bazaar/service.ts';
 import { languageOf } from '../accounts/language.ts';
 import { countInteraction } from '../accounts/stats.ts';
 import { payCare } from '../gold/privilege.ts';
@@ -108,6 +109,8 @@ export function admit(ctx: Context, owl: OwlRow, at: number, after: After): void
   );
   addSystemMessage(ctx, owl.owner_id, 'owl_sick', { owl: owlLabel(owl) }, at, after);
   ctx.push.notify(owl.owner_id, 'owl_sick', owl.id, at, after);
+  // v2.0.0: a sick owl cannot be swapped – its offer goes (SPEC 9.13).
+  pruneOffersOfOwl(ctx, owl.id, at, after);
   after(() => ctx.hub.notify(owl.owner_id, 'owls'));
 }
 
@@ -291,7 +294,8 @@ function heal(ctx: Context, owl: OwlRow, now: number, after: After): void {
   );
   backHome(ctx, owl.id, now);
   markReady(ctx, owl.id, now);
-  addSystemMessage(ctx, owl.owner_id, 'owl_healthy', { owl: owlLabel(owl) }, now, after);
+  // v2.0.0: no system message any more – the player sees the healthy picture in the rescue
+  // centre and the owl back in the overview (SPEC 8.13, Anhang C).
   // v1.4: healthy during a holiday – on to the island (9.12).
   sendOwlsOnVacation(ctx, owl.owner_id, now, after);
   after(() => ctx.hub.notify(owl.owner_id, 'owls'));

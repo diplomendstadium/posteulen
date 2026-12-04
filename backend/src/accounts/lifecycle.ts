@@ -25,6 +25,7 @@ import {
 import { getInactivityDays } from '../admin/settings.ts';
 import { pruneErrorLog } from '../ops/error-log.ts';
 import { pruneActivityDays } from './stats.ts';
+import { swappedAway } from '../bazaar/service.ts';
 
 type After = (work: () => void) => void;
 
@@ -83,6 +84,8 @@ export function beginFinalDeletion(ctx: Context, userId: string, now: number, af
   ctx.db.run('DELETE FROM sessions WHERE user_id = ?', userId);
   ctx.db.run('DELETE FROM push_subscriptions WHERE user_id = ?', userId);
   ctx.db.run('DELETE FROM contact_requests WHERE from_id = ?', userId);
+  // v2.0.0: offers in the bazaar go at once (SPEC 9.13).
+  ctx.db.run('DELETE FROM bazaar_offers WHERE user_id = ?', userId);
   lockName(ctx, user.name_key, now);
   for (const other of contactIdsOf(ctx, userId)) {
     const [lo, hi] = pair(userId, other);
@@ -107,6 +110,9 @@ export function beginFinalDeletion(ctx: Context, userId: string, now: number, af
   );
   for (const flight of own) {
     const route = routeOf(flight);
+    // v2.0.0: an owl swapped away in the bazaar still flies home first – from there it flies on
+    // to its new holder (SPEC 9.13).
+    if (swappedAway(ctx, flight)) continue;
     for (const stop of route)
       if (stop.type === 'home' && stop.status === 'pending') stop.status = 'skipped';
     if (route.some((stop) => stop.status === 'pending')) {

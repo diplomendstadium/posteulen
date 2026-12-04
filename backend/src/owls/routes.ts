@@ -67,6 +67,7 @@ import {
   offerTeamOf,
 } from './lifecycle.ts';
 import type { Context } from '../context.ts';
+import { atOnce, pruneOffers, pruneOffersOfOwl } from '../bazaar/service.ts';
 import { HttpError, parse, emptyBody } from '../http/errors.ts';
 import { randomId, utcDay } from '../security/ids.ts';
 import { accountClientKey } from '../security/ip.ts';
@@ -198,6 +199,14 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     if (owl.name === null) {
       // The first naming after buying or hatching does not count (9.2.4).
       ctx.db.run('UPDATE owls SET name = ? WHERE id = ?', checked.display, id);
+      // v2.0.0: a swapped owl on its way to its new holder carries its new name from now on –
+      // only on the new holder's flight; letters of the former holder keep the old one (9.13).
+      ctx.db.run(
+        "UPDATE flights SET owl_name = ? WHERE owl_id = ? AND holder_id = ? AND state = 'active'",
+        checked.display,
+        id,
+        me,
+      );
     } else {
       if (!canRenameInYear(owl.renamed_year, year)) throw new HttpError(400, 'owl_rename_blocked');
       ctx.db.run(
@@ -537,8 +546,10 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     const result = ctx.db.transaction(() => {
       requireGiftAllowed(ctx, me, now);
       for (const recipient of token.recipients) requireRoom(ctx, recipient);
-      const { route, owl } = depart(ctx, token, letters, now);
+      // Recorded first: leaving the bazaar takes all offers with one message (SPEC 9.13).
       recordGift(ctx, me, now);
+      const { route, owl } = depart(ctx, token, letters, now);
+      pruneOffers(ctx, me, now, atOnce);
       return {
         owl: { name: owl.name, species: owl.species },
         arrivesAt: route[0]?.arrivesAt ?? now,
@@ -573,6 +584,8 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
         );
         leftHome(ctx, id, now);
         ctx.queue.schedule('menagerie_end', id, until);
+        // v2.0.0: a lent owl cannot be swapped – its offer goes (SPEC 9.13).
+        pruneOffersOfOwl(ctx, id, now, atOnce);
       });
       ctx.hub.notify(me, 'owls');
       return { owl: owlView(ctx, ownOwl(ctx, me, id), now) };

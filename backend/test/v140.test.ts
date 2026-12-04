@@ -329,7 +329,8 @@ describe('lending to the post office (v1.4, SPEC 9.7)', () => {
     expect((await owlList(anna)).owls[0]?.actions.menagerie).toBe(true);
     expect((await anna.agent.json('POST', `/api/owls/${owl}/menagerie`, {})).status).toBe(200);
     advanceTo(app, now() + OWL.MENAGERIE_DAYS * TIME.DAY + TIME.MINUTE);
-    expect(systemTypes(anna)).toContain('menagerie_done');
+    // v2.0.0: no system message any more (Anhang C).
+    expect(systemTypes(anna)).not.toContain('menagerie_done');
     expect((await owlList(anna)).owls[0]?.actions.menagerie).toBe(false);
     expect((await anna.agent.json('POST', `/api/owls/${owl}/menagerie`, {})).body).toMatchObject({
       code: 'owl_lent_this_quarter',

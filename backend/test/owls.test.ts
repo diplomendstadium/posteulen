@@ -473,10 +473,8 @@ describe('gold transfers (SPEC 9.1.4)', () => {
     const messages = await ben.agent.json<{
       messages: { type: string; arrivalImage: string | null }[];
     }>('GET', '/api/system-messages');
-    expect(messages.body.messages.at(-1)).toMatchObject({
-      type: 'gold_arrived',
-      arrivalImage: null,
-    });
+    // v2.0.0: with a cover letter no system message – the letter says it (Anhang C).
+    expect(messages.body.messages.map((message) => message.type)).not.toContain('gold_arrived');
     // Cover letters are small parchment only.
     const prepared = await anna.agent.json<{ token: string; letters: { letterId: string }[] }>(
       'POST',

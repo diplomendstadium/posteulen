@@ -70,7 +70,9 @@ export function announceBadges(ctx: Context, owlId: string, now: number, after?:
        FROM owls WHERE id = ?`,
     owlId,
   );
-  if (!owl || owl.kind !== 'own') return;
+  // v2.0.0: an owl swapped in the bazaar waits for its new name first (SPEC 9.13); its badge
+  // is celebrated after its next flight or at the next start.
+  if (!owl || owl.kind !== 'own' || owl.name === null) return;
   const reached = BADGE_ORDER.filter((badge) => hasBadge(owl.km_flown, badge));
   const fresh = reached.filter((badge) => owl[`${badge}_announced`] === 0);
   const highest = reached.at(-1);

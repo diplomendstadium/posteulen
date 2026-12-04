@@ -35,6 +35,7 @@ import { admit } from '../rescue/service.ts';
 import { languageOf } from '../accounts/language.ts';
 import type { Language } from '@posteulen/shared/i18n.ts';
 import type { Context } from '../context.ts';
+import { pruneOffersOfOwl } from '../bazaar/service.ts';
 import { hmac, randomId, utcDay } from '../security/ids.ts';
 import { credit } from '../gold/ledger.ts';
 import { pay } from '../gold/privilege.ts';
@@ -288,6 +289,8 @@ export function afterReturnHome(ctx: Context, owlId: string, at: number, after: 
     markUnready(ctx, owlId, at);
     addSystemMessage(ctx, owl.owner_id, 'eggs_laid', { owl: owlLabel(owl) }, at, after);
     ctx.push.notify(owl.owner_id, 'eggs_laid', owlId, at, after);
+    // v2.0.0: a brooding owl cannot be swapped – its offer goes (SPEC 9.13).
+    pruneOffersOfOwl(ctx, owlId, at, after);
     return;
   }
   if (owl.pending_sickness === 1) {
@@ -568,15 +571,9 @@ function menagerieEnd(ctx: Context, owlId: string, at: number, after: After): vo
   );
   backHome(ctx, owlId, at);
   const wage = menagerieWage(speciesPrice(owl.species));
+  // v2.0.0: no system message any more – the wage is in the bookings, the owl back in the
+  // overview (SPEC 9.7, Anhang C).
   if (wage > 0) credit(ctx.db, owl.owner_id, 'menagerie_wage', wage, at);
-  addSystemMessage(
-    ctx,
-    owl.owner_id,
-    'menagerie_done',
-    { owl: owlLabel(owl), amount: wage },
-    at,
-    after,
-  );
   afterReturnHome(ctx, owlId, at, after);
   sendOwlsOnVacation(ctx, owl.owner_id, at, after);
   after(() => ctx.hub.notify(owl.owner_id, 'owls', 'profile', 'finance'));

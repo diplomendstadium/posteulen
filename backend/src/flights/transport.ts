@@ -17,6 +17,7 @@ import { randomId, utcDay } from '../security/ids.ts';
 import { recipientProblem } from '../contacts/model.ts';
 import { activeFlightOf, currentEnergy, isReady, type OwlRow } from '../owls/model.ts';
 import { leftHome } from '../owls/care.ts';
+import { atOnce, pruneOffersOfOwl } from '../bazaar/service.ts';
 import { resetIdle, toPeople } from '../owls/boredom.ts';
 import {
   endRest,
@@ -392,6 +393,8 @@ export function depart(
         ? (token.restHours ?? 0) * TIME.HOUR
         : 0,
   });
+  // v2.0.0: away for more than 48 hours (or given away) – its offer in the bazaar goes (9.13).
+  if (owl.id && owl.kind === 'own') pruneOffersOfOwl(ctx, owl.id, now, atOnce);
   for (const letter of letters) {
     const stop = route.find(
       (candidate) => candidate.userId === letter.recipientId && candidate.type === 'deliver',

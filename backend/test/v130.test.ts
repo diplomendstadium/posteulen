@@ -233,14 +233,15 @@ describe('rescue centre: own owls (SPEC 8.13, 9.8)', () => {
     expect((await act('medicine')).body).toMatchObject({ progress: 60, counted: true });
   });
 
-  it('at 100 per cent the owl is well and back home, with a system message', async () => {
+  it('at 100 per cent the owl is well and back home (v2.0.0 without a system message)', async () => {
     const id = await sickOwl(2);
     await anna.agent.json('POST', `/api/rescue/own/${id}/water`, {});
     const last = await anna.agent.json('POST', `/api/rescue/own/${id}/medicine`, {});
     expect(last.body).toEqual({ progress: 100, counted: true, healed: true });
     expect(owlRow(id)?.state).toBe('home');
     expect(app.db.get('SELECT 1 FROM rescue_cases WHERE owl_id = ?', id)).toBeUndefined();
-    expect(await systemTypes(anna)).toContain('owl_healthy');
+    // v2.0.0: no system message any more – the owl is back in the overview (Anhang C).
+    expect(await systemTypes(anna)).not.toContain('owl_healthy');
     expect((await rescue(anna)).own).toEqual([]);
   });
 

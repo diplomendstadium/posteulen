@@ -30,6 +30,9 @@ export type NotificationType =
   | 'donation'
   /** v1.2.4: an own adult owl fell ill. */
   | 'owl_sick'
+  /** v2.0.0: someone took up an offer in the bazaar / a swapped owl landed (SPEC 9.13). */
+  | 'bazaar_trade'
+  | 'bazaar_owl'
   | 'push_test';
 
 export type PushSender = (

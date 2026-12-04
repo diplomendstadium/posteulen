@@ -16,6 +16,8 @@ import { PushService } from './push/service.ts';
 import { registerFlightHandlers } from './flights/service.ts';
 import { registerFlightRoutes } from './flights/routes.ts';
 import { registerOwlRoutes } from './owls/routes.ts';
+import { registerBazaarHandlers } from './bazaar/service.ts';
+import { registerBazaarRoutes } from './bazaar/routes.ts';
 import { registerRescueRoutes } from './rescue/routes.ts';
 import { registerPrivilegeHandlers } from './gold/privilege.ts';
 import { registerAdminInfoHandlers } from './admin/admin-info.ts';
@@ -145,6 +147,7 @@ export async function createApp(config: Config, options: ContextOptions = {}): P
   ctx.centralBots = new CentralRunner(ctx, ctx.ai);
   registerLetterHandlers(ctx);
   registerFlightHandlers(ctx);
+  registerBazaarHandlers(ctx);
   registerLifecycleHandlers(ctx);
   // v1.4: holiday mode (SPEC 9.12).
   registerVacationHandlers(ctx);
@@ -206,6 +209,7 @@ export async function createApp(config: Config, options: ContextOptions = {}): P
   registerLetterRoutes(userApi, ctx);
   registerPushRoutes(userApi, ctx);
   registerOwlRoutes(userApi, ctx);
+  registerBazaarRoutes(userApi, ctx);
   registerRescueRoutes(userApi, ctx);
   registerGoldRoutes(userApi, ctx);
   registerFlightRoutes(userApi, ctx);

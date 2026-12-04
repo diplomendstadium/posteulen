@@ -8,7 +8,8 @@ import type { Context } from '../context.ts';
 import { userCookieSpec, requireUser, userOf } from '../auth/sessions.ts';
 import { displayName } from '../contacts/model.ts';
 import { botTitle, type BotRow } from '../bots/service.ts';
-import { homeOf, planOf, routeOf, type FlightRow } from './service.ts';
+import { segmentsFrom } from '@posteulen/shared/game/bazaar.ts';
+import { homeOf, isTradeFlight, planOf, routeOf, type FlightRow } from './service.ts';
 import { vacationTripsOf } from '../owls/vacation.ts';
 import { VACATION } from '@posteulen/shared/constants.ts';
 
@@ -17,6 +18,7 @@ export function registerFlightRoutes(app: FastifyInstance, ctx: Context): void {
 
   app.get('/api/map', { preHandler: authenticated }, async (request) => {
     const me = userOf(request).id;
+    const now = ctx.now();
     const contacts = ctx.db.all<{ other: string }>(
       `SELECT CASE WHEN user_lo = ? THEN user_hi ELSE user_lo END AS other
          FROM contacts WHERE user_lo = ? OR user_hi = ?`,
@@ -72,23 +74,30 @@ export function registerFlightRoutes(app: FastifyInstance, ctx: Context): void {
               lon: bot.home_lon / 100,
             })),
         ),
-      flights: flights.map((flight) => ({
-        id: flight.id,
-        // v1.3: with 🌍 for an owl that has flown around the Earth (SPEC 9.2.1).
-        owl: { name: flightOwlLabel(ctx, flight), species: flight.owl_species },
-        purpose: flight.purpose,
-        stops: routeOf(flight).map((stop) => ({
-          name: stop.type === 'home' ? null : displayName(ctx.db, stop.userId),
-          type: stop.type,
-          status: stop.status,
-          arrivesAt: stop.arrivesAt,
-          // v0.8.5: resting at this recipient until then ("Deine Eulen unterwegs").
-          restUntil: stop.status === 'resting' ? (stop.restUntil ?? null) : null,
-          lat: stop.lat,
-          lon: stop.lon,
+      // v2.0.0: a swapped owl on its way to its new holder shows only after 5–25 % of its way,
+      // and only from there on – where it set off stays hidden (SPEC 9.13).
+      flights: flights
+        .filter((flight) => !isTradeFlight(flight) || (flight.reveal_at ?? 0) <= now)
+        .map((flight) => ({
+          id: flight.id,
+          // v1.3: with 🌍 for an owl that has flown around the Earth (SPEC 9.2.1).
+          owl: { name: flightOwlLabel(ctx, flight), species: flight.owl_species },
+          purpose: flight.purpose,
+          trade: isTradeFlight(flight),
+          stops: routeOf(flight).map((stop) => ({
+            name: stop.type === 'home' ? null : displayName(ctx.db, stop.userId),
+            type: stop.type,
+            status: stop.status,
+            arrivesAt: stop.arrivesAt,
+            // v0.8.5: resting at this recipient until then ("Deine Eulen unterwegs").
+            restUntil: stop.status === 'resting' ? (stop.restUntil ?? null) : null,
+            lat: stop.lat,
+            lon: stop.lon,
+          })),
+          segments: isTradeFlight(flight)
+            ? segmentsFrom(planOf(flight), flight.reveal_at ?? 0)
+            : planOf(flight),
         })),
-        segments: planOf(flight),
-      })),
       // v1.4: own owls on holiday – to and from the owl care station on Inchlonaig (SPEC 12.1).
       vacation: { island: VACATION.ISLAND, owls: vacationTripsOf(ctx, me) },
     };

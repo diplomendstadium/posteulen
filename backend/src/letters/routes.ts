@@ -592,7 +592,7 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
         species: string;
         letters: number;
         created_at: number;
-        kind: 'home' | 'freedom';
+        kind: 'home' | 'freedom' | 'trade';
       }>(
         'SELECT id, owl_name, species, letters, created_at, kind FROM homecomings WHERE user_id = ? ORDER BY created_at, id',
         userOf(request).id,

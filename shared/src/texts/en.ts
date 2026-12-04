@@ -514,6 +514,16 @@ export const en: Texts = {
       'The admin has given you a special status until {until}: until then you have unlimited gold and may give away as much gold and as many owls as you like.',
     privilege_ended:
       'Your special status has ended. Your usual balance counts again, and the usual rules for gifts apply again.',
+    /** v2.0.0: the owl bazaar (SPEC 9.13). */
+    bazaar_trade:
+      'A swap at the owl bazaar: {owl} is moving to a new home. In return an owl is coming to you ({species}, {sex}) – it is waiting for its name under “My owls”.',
+    bazaar_offer_expired: 'Your offer with {owl} at the owl bazaar has run out after two weeks.',
+    bazaar_offer_removed:
+      'Your offer with {owl} at the owl bazaar was removed because {owl} cannot be swapped right now.',
+    bazaar_offers_closed:
+      'Your {count} offers at the owl bazaar were removed because you cannot swap right now.',
+    bazaar_offers_closed_one:
+      'Your offer at the owl bazaar was removed because you cannot swap right now.',
   },
   /** v1.3.1: the pouch with owl biscuits and treats (post office, My owls, rescue centre). */
   bag: {
@@ -570,6 +580,8 @@ export const en: Texts = {
     contact_confirmed: 'A new contact is now connected with you.',
     donation: 'The owls have a small request for you.',
     owl_sick: 'One of your owls has fallen ill.',
+    bazaar_trade: 'Someone swapped with you at the owl bazaar.',
+    bazaar_owl: 'Your new owl from the owl bazaar has landed.',
   },
   push: {
     title: 'Notifications',
@@ -618,6 +630,9 @@ export const en: Texts = {
     degoogled3:
       'Way 2: GrapheneOS with “Sandboxed Google Play” and Chrome (the Play services need a battery exception).',
     degoogled4: 'Without either, letters still arrive – you see them when you open the app.',
+    /** v2.0.0: the owl bazaar (SPEC 9.13). */
+    bazaarTradeBody: 'Someone swapped with you at the owl bazaar.',
+    bazaarOwlBody: 'Your new owl from the owl bazaar has landed.',
   },
   bots: {
     helpHint: 'Rather read it yourself?',
@@ -675,9 +690,10 @@ export const en: Texts = {
     stateRescue: 'Ill – being looked after in the rescue centre (recovery {progress} %).',
     toRescue: 'To the rescue centre',
     perchRescueAlt: 'Empty perch',
-    giftRule: 'Only active players can give away gold or an owl, once every two weeks.',
+    giftRule:
+      'Only active players can give away gold or an owl, or swap at the owl bazaar, once every two weeks.',
     giftRecent:
-      'You have already given away gold or an owl in the last two weeks. From {time} you can give something again.',
+      'You have already given away or swapped gold or an owl in the last two weeks. From {time} you can give something again.',
     stateBrooding: 'Brooding until {until}.',
     stateMenagerie: 'Helping out at the owl post office until {until}.',
     loanUntil: 'Loan owl – must take off by {until}.',
@@ -726,6 +742,7 @@ export const en: Texts = {
     releaseNext: 'Next',
     releaseSure: 'Are you quite sure? {name} will fly away for ever. This cannot be undone.',
     releaseFinal: 'Yes, set {name} free for good',
+    releasedFree: '{name} flies off into freedom',
     releaseDone: '{name} has flown off into freedom.',
     guestGroup: 'Visiting you',
     guestBanner: 'Only here for a rest!',
@@ -865,6 +882,65 @@ export const en: Texts = {
     buy: 'Buy {species}',
     buyConfirm: 'Really buy the {species} for {price}?',
     limit: `You already have ${MAX_OWLS} owls of your own – as many as there are species. That is the limit.`,
+  },
+  /** v2.0.0: the owl bazaar – players swap owls one for one, anonymously (SPEC 9.13). */
+  bazaar: {
+    title: 'Owl bazaar',
+    enter: 'Enter the owl bazaar',
+    intro:
+      'At the owl bazaar, owl keepers swap their owls – one for one, without any gold. Nobody learns who made an offer or with whom you swap, and nothing gives away where the other owl lives.',
+    rules:
+      'A swap counts as an owl gift for both of you: for two weeks afterwards neither of you can give away gold or an owl or swap again. The swapped owl finishes its errand, then flies to its new home, keeps its kilometres and gets a new name there.',
+    closed:
+      'You cannot swap right now: only active players can give away gold or an owl, or swap at the owl bazaar, once every two weeks.',
+    closedUntil:
+      'You have already given away or swapped gold or an owl in the last two weeks. From {time} you can swap again.',
+    offersTitle: 'Offers',
+    offersNone: 'Nobody is offering an owl right now. Come back later – or make an offer yourself.',
+    offersAgain: 'Every visit shows different offers.',
+    offered: '{species}, {sex}',
+    wanted: 'Wanted: {wish}',
+    anySpecies: 'any species',
+    anySex: 'either sex',
+    female: 'female',
+    male: 'male',
+    daysLeft: '{count} days left',
+    dayLeft: '1 day left',
+    validity: 'Time left',
+    swap: 'Swap',
+    noMatch: 'None of your owls fits right now.',
+    swapTitle: 'Swap an owl',
+    swapPick: 'Which of your owls do you give for it?',
+    swapConfirm:
+      'Swap {name} for the owl on offer? {name} will then fly to its new home. For two weeks afterwards you cannot give away gold or an owl or swap again.',
+    swapYes: 'Yes, swap',
+    swapDone: 'Swapped! Your new owl is waiting for its name under “My owls”.',
+    mineTitle: 'Your offers',
+    mineNone: 'You have no offer at the bazaar right now.',
+    mineCount: '{count} of {max} offers',
+    newOffer: 'New offer',
+    edit: 'Change',
+    remove: 'Withdraw',
+    removeConfirm: 'Really withdraw the offer with {name}?',
+    formNew: 'New offer',
+    formEdit: 'Change offer',
+    formOwl: 'Your owl',
+    formSpecies: 'Species wanted',
+    formSex: 'Sex wanted',
+    formHint:
+      'Give at least the species or the sex. A phoenix cannot be swapped. An offer is valid for two weeks – changing it does not extend it.',
+    formNoOwls:
+      'You cannot offer an owl right now: it must be grown up, have a name and be at home – or back in less than 48 hours.',
+    formNeedWish: 'Choose at least a species or a sex.',
+    save: 'Save offer',
+    cancel: 'Cancel',
+    yourOwl: '{name} ({species}, {sex})',
+    busy: 'Still finishing an errand, then it flies to you.',
+    busyUntil: 'Still finishing an errand; it sets off to you around {time}.',
+    coming: 'On its way to you.',
+    comingAt: 'On its way to you, landing around {time}.',
+    landed: 'Your new owl has landed with you',
+    landedNamed: '{name} has moved in with you',
   },
   /** v0.10: the post office – loan owls (before in the Menagerie) and the borrowed ones. */
   post: {
@@ -1587,9 +1663,10 @@ export const en: Texts = {
     stepCode: 'Checking code …',
   },
   errors: {
-    gift_not_allowed: 'Only active players can give away gold or an owl, once every two weeks.',
+    gift_not_allowed:
+      'Only active players can give away gold or an owl, or swap at the owl bazaar, once every two weeks.',
     gift_recent:
-      'You have already given away gold or an owl in the last two weeks. One gift every two weeks is possible.',
+      'You have already given away or swapped gold or an owl in the last two weeks. One gift or swap every two weeks is possible.',
     rescue_done_today: 'This owl has already had that today. Again tomorrow!',
     rescue_healed: 'This owl is already well again.',
     rescue_not_healed: 'This owl is not well yet.',
@@ -1724,6 +1801,14 @@ export const en: Texts = {
     openai_key_invalid: 'OpenAI rejects the key.',
     openai_model_unknown: 'OpenAI does not know this model for this key.',
     transfer_remaining: 'After the transfer you must have more than 10.0 gold left.',
+    /** v2.0.0: the owl bazaar (SPEC 9.13). */
+    bazaar_offer_gone: 'This offer no longer exists.',
+    bazaar_owl_not_ready:
+      'This owl cannot be swapped right now: it must be grown up, have a name and be at home – or back in less than 48 hours.',
+    bazaar_owl_unfit: 'This owl does not match what is wanted.',
+    bazaar_owl_offered: 'There is already an offer for this owl.',
+    bazaar_offer_limit: 'You already have three offers at the bazaar.',
+    bazaar_wish_invalid: 'Give at least a species or a sex – but not a phoenix.',
   },
   images: {
     placeholderAlt: 'Picture to follow',
