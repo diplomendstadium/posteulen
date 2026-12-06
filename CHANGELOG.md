@@ -3,6 +3,41 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v2.0.1 – Laternen über dem Basar
+
+Wünsche des Auftraggebers (SPEC Anhang F, D-569 bis D-576).
+
+**Neu:**
+
+- **Küken jederzeit verschenken:** Jedes Küken, das beim Spieler geschlüpft ist, hat auf seiner Karte den Knopf „Verschenken“ – sobald es benannt ist und das Pflicht-Küken seines Geleges unterwegs ist. Das ist ohne die Regel für Geschenke möglich, zählt nicht als Geschenk und lässt Gold, Eulen und Basar-Angebote unberührt. Jedes Küken nur einmal: ein geschenkt bekommenes bleibt, bis es erwachsen ist; kehrt ein verschenktes um, darf es erneut verschenkt werden.
+- **Ankunft beim Verschenken:** Der Dialog für Eule und Küken zeigt nach der Wahl des Kontakts „Ankunft bei [Kontakt]: ca. [Zeit]“; nach dem Abschicken steht die Zeit in der Einblendung und in einem Hinweis oben in „Meine Eulen“. Geschenkte Eulen bleiben bis zur Ankunft auf der Karte des Schenkenden (das war schon so und ist jetzt getestet).
+- **Bild des Eulenbasars:** unter der Überschrift, je Jahreszeit bei Tag und bei Nacht (Weihnachten, Winter, Vorfrühling, Frühling, Sommer, Herbst; im November das Winterbild).
+- **Passwortvorschlag überall:** auch beim Passwortwechsel in den Einstellungen und beim Setzen des Passworts im Adminpanel und im Bots-Kontrollzentrum (Pflichtwechsel nach dem ersten Login und freiwillig).
+- **Prüfung auf Einbruchsspuren:** Einmal am Tag vergleicht der Server sich mit seinem Grundzustand (erster Lauf): offene Ports, ausführbare Dateien und Programme in temporären Ordnern, Konten mit Root-Rechten oder Anmelde-Shell, SSH-Schlüssel und sudo-Konfiguration, Autostart außerhalb von Paketen, veränderte Dateien im PostEulen-Release und in Debian-Paketen (`dpkg --verify`). Neue Funde stehen im Fehlerprotokoll und unter „Server der Instanz“ im Adminpanel; „Ist in Ordnung“ übernimmt sie in den Grundzustand. Ohne Netz, ohne neue Pakete, keine Spielerdaten.
+
+**Geändert:**
+
+- „Unterwegs oder beschäftigt“ statt „Unterwegs und beschäftigt“ in „Meine Eulen“.
+- Abstand zwischen „Neues Passwort wiederholen“ und „Speichern“ im Pflichtwechsel von Adminpanel und Kontrollzentrum.
+- Update-Nachricht, Hilfe, Startseite, Regelwissen des Erklärbärs, README, SPEC und PROMPT auf Deutsch und Englisch aktualisiert.
+
+**Behoben:**
+
+- **Falsche Eule im Namensdialog:** Nach einem Kauf fragte der Dialog nach der ersten unbenannten Eule der Liste – etwa einer eingetauschten Waldohreule statt des gerade gekauften Virginiauhus. Jetzt fragt er nach der gekauften bzw. eingetauschten Eule, danach nach den übrigen.
+- **Tor-only-Instanz:** Die App zeigte beim ersten Laden (im Tor Browser bei jedem Start) kurz die Weltkarte, bevor die Zwiebeln kamen. Jetzt bleibt der Hintergrund neutral, bis die Art der Instanz bekannt ist.
+- **iPad mit iPadOS 16:** Die untere Leiste rutschte beim Scrollen manchmal etwa ein Drittel nach oben (bekannter Safari-Fehler nach dem Schließen der Bildschirmtastatur, WebKit 254861). Ein kleiner Wächter setzt sie zurück, sobald sie mehr als 40 px vom unteren Rand abweicht (nicht beim Tippen und nicht im Zoom).
+- **Küken-Geschenke:** Ein Transport-Token der Eulen-Route konnte nicht mehr für die Gelege-Route verwendet werden und umgekehrt (vorher theoretisch möglich, ein fremdes offenes Gelege zu schließen).
+
+**Tests:** `backend/test/v201.test.ts` (Küken: nur nach dem Pflicht-Küken, ohne Geschenkregel und ohne Gift-Tag, nicht weiterverschenkbar, Token-Bindung; Karte des Schenkenden bis zur Ankunft; Einbruchsspuren: Datei lesen, bestätigen, Panel-API, Root-Helfer mit Grundzustand, Funden, Höchstzahl und Fehlschlag, Units), `shared/test/v201.test.ts` (`canGiftChick`, Basar-Jahreszeiten und Bilder, Passwortvorschlag), `web/test/v201.test.ts` (Korrektur der unteren Leiste, Ziel des Namensdialogs), `e2e/v201.spec.ts` (Namensdialog nach Kauf, Ankunft beim Verschenken, Küken-Knopf, Basar-Bild in DE und EN, Tor-only ohne Weltkarte), ergänzt `e2e/admin.spec.ts` (Vorschlag und Abstand im Pflichtwechsel, Einbruchsspuren mit „Ist in Ordnung“), angepasst `e2e/v150.spec.ts`, `backend/test/v153.test.ts`. Der VM-Test prüft Grundzustand, Fund und Bestätigung auf dem echten Server.
+
+### Hinweise für Betreiber
+
+- **Neue Units:** `posteulen-ioc.timer` (täglich 06:45 UTC plus bis zu 30 Minuten Zufall) mit `posteulen-ioc.service` und `posteulen-ioc-accept.path` mit `posteulen-ioc-accept.service`; das Update installiert und startet sie selbst. Sie laufen nach einem Rückfall auf eine ältere Version nicht.
+- **Neues Verzeichnis `/var/lib/posteulen-ioc`** (nur root): der Grundzustand. Der erste Lauf nimmt ihn auf und meldet nichts. Was danach neu ist – auch Änderungen von dir (ein neuer SSH-Schlüssel, ein selbst installierter Dienst, ein neues Konto) –, erscheint als Auffälligkeit; bestätige es im Adminpanel mit „Ist in Ordnung“. Ist dir ein Fund unbekannt, untersuche den Server sofort.
+- Wer eine Admin-Info eingerichtet hat: Neue Funde stehen im Fehlerprotokoll und gehen damit wie alle Einträge auch an die Turmwächter.
+- Keine Migration, keine neuen Pakete, npm-Abhängigkeiten oder Verbindungsziele. 12 neue Bilder (Eulenbasar).
+- Update wie immer mit `sudo posteulen-update`.
+
 ## v2.0.0 – Markttag im Eulenturm
 
 Wünsche des Auftraggebers (SPEC Anhang F, D-561 bis D-568).
