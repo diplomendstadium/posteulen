@@ -208,7 +208,7 @@ test.describe('Version 0.3', () => {
       { share: 0.2, state: 'menagerie', stateUntil: Date.now() + 86_400_000 },
     );
     await page.reload();
-    const busy = page.getByRole('heading', { name: 'Unterwegs und beschäftigt', level: 2 });
+    const busy = page.getByRole('heading', { name: 'Unterwegs oder beschäftigt', level: 2 });
     await expect(busy).toBeVisible();
     expect((await ready.boundingBox())!.y).toBeLessThan((await busy.boundingBox())!.y);
     setOwl(name, { owlName: 'Federchen' }, { share: 0.2, state: 'home' });

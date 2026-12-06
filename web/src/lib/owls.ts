@@ -202,6 +202,35 @@ export function buyOwl(species: string): Promise<{ owl: Owl }> {
   return api('POST', '/api/owls/buy', { species });
 }
 
+/**
+ * v2.0.1: the owl "Meine Eulen" asks a name for first – the one just bought or swapped in the
+ * owl bazaar (SPEC 8.5, 9.2.3). Without it the first unnamed owl of the list was asked, which
+ * could be another one still waiting for its name (e.g. from the bazaar).
+ */
+let nameFirst: string | null = null;
+
+export function askNameFor(id: string): void {
+  nameFirst = id;
+}
+
+/** The owl to name first, taken once by the overview. */
+export function takeNameFirst(): string | null {
+  const id = nameFirst;
+  nameFirst = null;
+  return id;
+}
+
+/** The owl the naming dialog shows: the one asked for, else the first unnamed one. */
+export function toName<T extends { readonly id: string; readonly name: string | null }>(
+  owls: readonly T[],
+  first: string | null,
+): T | undefined {
+  return (
+    owls.find((owl) => owl.id === first && owl.name === null) ??
+    owls.find((owl) => owl.name === null)
+  );
+}
+
 export function nameOwl(id: string, name: string): Promise<{ owl: Owl }> {
   return api('POST', `/api/owls/${id}/name`, { name });
 }

@@ -6,7 +6,6 @@
   import { t, fill } from '../lib/i18n.svelte.ts';
   import CoverInput from './CoverInput.svelte';
   import ArrivalChoice from './ArrivalChoice.svelte';
-  import { account } from '../lib/auth.svelte.ts';
   import ErrorText from './ErrorText.svelte';
   import { giftChick, giftEarliest, type Clutch, type Owl } from '../lib/owls.ts';
   import { KeyMismatchError } from '../lib/letters.ts';
@@ -17,8 +16,11 @@
   import { dateTime } from '../lib/format.ts';
   import { chickKind, homeLight } from '../lib/season.ts';
 
-  let { clutch, chicks, ondone }: { clutch: Clutch; chicks: readonly Owl[]; ondone: () => void } =
-    $props();
+  let {
+    clutch,
+    chicks,
+    ondone,
+  }: { clutch: Clutch; chicks: readonly Owl[]; ondone: (message: string) => void } = $props();
 
   let chickId = $state('');
   let recipient = $state('');
@@ -35,7 +37,8 @@
 
   async function loadEarliest(): Promise<void> {
     earliest = null;
-    if (!chickId || !recipient || account.profile?.scheduledDelivery !== true) return;
+    // v2.0.1: always – the expected arrival shows as for letters (SPEC 9.9).
+    if (!chickId || !recipient) return;
     const wanted = `${chickId}|${recipient}`;
     try {
       const at = await giftEarliest(chickId, recipient);
@@ -53,14 +56,20 @@
     busy = true;
     error = null;
     try {
-      await giftChick(clutch.id, chosen.id, recipient, cover, arriveAt);
+      const result = await giftChick(clutch.id, chosen.id, recipient, cover, arriveAt);
+      const arrival = fill(t.owls.giftArrival, {
+        name: nameOf(recipient),
+        time: dateTime(result.arrivesAt),
+      });
       // v1.5.0: its own chick picture, by day or at night at home (SPEC 9.2.6).
       showOwlImage(
         chosen.species,
         chickKind(chosen.chickLook, homeLight().day),
-        fill(t.owls.departs, { name: chosen.name }),
+        `${fill(t.owls.departs, { name: chosen.name })}. ${arrival}`,
       );
-      ondone();
+      ondone(
+        `${fill(t.owls.giftSent, { name: chosen.name, recipient: nameOf(recipient) })} ${arrival}`,
+      );
     } catch (caught) {
       error =
         caught instanceof KeyMismatchError
@@ -122,6 +131,12 @@
     </select>
     <CoverInput bind:value={cover} id={`clutch-cover-${clutch.id}`} />
     <ArrivalChoice {earliest} bind:value={arriveAt} id={`clutch-arrival-${clutch.id}`} />
+    {#if recipient && earliest !== null}<p class="arrival" data-testid="gift-arrival">
+        {fill(t.owls.giftArrival, {
+          name: nameOf(recipient),
+          time: dateTime(arriveAt ?? earliest),
+        })}
+      </p>{/if}
     <ErrorText message={error} />
     <button class="button" type="submit" disabled={busy || !chickId || !recipient || !status.online}
       >{t.owls.giftSend}</button
@@ -139,7 +154,8 @@
     color: var(--seal);
   }
 
-  .no-recipients {
+  .no-recipients,
+  .arrival {
     font-weight: 700;
   }
 

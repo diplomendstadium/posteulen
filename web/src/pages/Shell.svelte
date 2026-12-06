@@ -10,6 +10,7 @@
   import LogoutButton from '../components/LogoutButton.svelte';
   import { route } from '../lib/router.svelte.ts';
   import { onDestroy, onMount } from 'svelte';
+  import { watchBottomBar } from '../lib/bottom-bar.ts';
   import { sceneImage } from '../lib/owl-image.ts';
   import { groupScene, homeLight } from '../lib/season.ts';
   import { account, setPushHintHidden } from '../lib/auth.svelte.ts';
@@ -34,6 +35,9 @@
   import Greeting from '../components/Greeting.svelte';
 
   onMount(() => startLive());
+  /** v2.0.1: the bottom bar stays at the lower edge, also on iPadOS 16 (lib/bottom-bar.ts). */
+  let bottomBar = $state<HTMLElement | undefined>();
+  onMount(() => (bottomBar ? watchBottomBar(bottomBar) : undefined));
   onDestroy(() => stopLive());
 
   /**
@@ -249,7 +253,7 @@
 
   <OwlOverlay />
 
-  <nav class="bottom" data-bottom-nav aria-label={t.nav.main}>
+  <nav class="bottom" data-bottom-nav aria-label={t.nav.main} bind:this={bottomBar}>
     {#each bottomNav as item (item.href)}
       <Link href={item.href} class="bottom-item">
         <span class="bottom-icon" aria-hidden="true">{item.icon}</span>

@@ -85,6 +85,17 @@ body::before {
     var(--parchment);
 }
 
+/*
+ * v2.0.1: until the app knows the kind of the instance (class `edition-pending` in index.html,
+ * removed by web/src/lib/edition.svelte.ts at once from the device's memory, otherwise after
+ * /api/edition), only grain and parchment – so a Tor-only instance never shows the world map
+ * first (e.g. in the Tor Browser, which forgets everything when closed). Admin panel and control
+ * centre have no such class and keep the map.
+ */
+:root.edition-pending body::before {
+  background: var(--paper-grain), var(--parchment);
+}
+
 h1,
 h2,
 h3 {

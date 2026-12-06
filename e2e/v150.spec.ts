@@ -18,11 +18,13 @@ test.describe('Version 1.5.0', () => {
     await page.getByRole('button', { name: 'Speichern' }).click();
     const card = page.getByTestId('owl-card').filter({ hasText: 'Flaum' });
     await expect(card.locator('.picture img')).toHaveAttribute('src', /Waldkauz-chick(Night)?-/);
-    // Only petting and the mealworm (renaming as for every owl).
+    // Only petting and the mealworm (renaming as for every owl); v2.0.1: a chick that hatched
+    // here may be given away at any time (SPEC 9.9).
     await expect(card.locator('.actions button')).toHaveText([
       'Streicheln',
       'Mehlwurm (0,1 Gold)',
       'Umbenennen',
+      'Verschenken',
     ]);
     await card.getByRole('button', { name: 'Mehlwurm (0,1 Gold)' }).click();
     await expect(page.getByTestId('owl-overlay')).toHaveAttribute('data-kind', 'chickFeeding');

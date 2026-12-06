@@ -17,6 +17,8 @@
   import { status } from '../lib/status.svelte.ts';
   import { onMount } from 'svelte';
   import { navigate } from '../lib/router.svelte.ts';
+  import { askNameFor } from '../lib/owls.ts';
+  import PlaceImage from '../components/PlaceImage.svelte';
   import {
     acceptOffer,
     changeOffer,
@@ -92,9 +94,10 @@
     busy = true;
     swapError = null;
     try {
-      await acceptOffer(swapping.id, giving);
+      const swapped = await acceptOffer(swapping.id, giving);
       swapDialog?.close();
-      // The new owl waits for its name on the overview (SPEC 9.2.3).
+      // The new owl waits for its name on the overview (SPEC 9.2.3) – v2.0.1 this one first.
+      askNameFor(swapped.owlId);
       navigate('/app/eulen');
     } catch (caught) {
       swapError = errorMessage(caught);
@@ -177,6 +180,9 @@
     }
   }
 </script>
+
+<!-- v2.0.1: the picture of the season right below the heading, above everything else. -->
+<PlaceImage place="bazaar" />
 
 <div class="card intro">
   <p>{t.bazaar.intro}</p>

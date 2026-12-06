@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   /**
    * Own owls (SPEC 8.5): picture, name, species, sex, energy, state and actions. v0.5: energy
    * and motivation bars, speed and recovery of the species, water and favourite snack.
@@ -14,7 +15,15 @@
   import OwlCards from '../components/OwlCards.svelte';
   import BagNotice from '../components/BagNotice.svelte';
   import PlaceDoor from '../components/PlaceDoor.svelte';
-  import { listOwls, nameOwl, type Clutch, type GuestOwl, type Owl } from '../lib/owls.ts';
+  import {
+    listOwls,
+    nameOwl,
+    takeNameFirst,
+    toName,
+    type Clutch,
+    type GuestOwl,
+    type Owl,
+  } from '../lib/owls.ts';
   import GuestOwlCard from '../components/GuestOwl.svelte';
   import { errorMessage } from '../lib/messages.ts';
   import { live } from '../lib/live.svelte.ts';
@@ -31,7 +40,18 @@
   let busy = $state(false);
   let newName = $state('');
 
-  const unnamed = $derived(owls.find((owl) => owl.name === null));
+  // v2.0.1: the owl just bought or swapped first, then any other one waiting for its name.
+  const nameFirst = takeNameFirst();
+  const unnamed = $derived(toName(owls, nameFirst));
+
+  /** v2.0.1: the last gift with its expected arrival – the card itself leaves the list. */
+  let giftNotice = $state<string | null>(null);
+  let giftBox = $state<HTMLElement | undefined>();
+  async function showGift(message: string): Promise<void> {
+    giftNotice = message;
+    await tick();
+    giftBox?.scrollIntoView({ block: 'center' });
+  }
 
   async function load(): Promise<void> {
     try {
@@ -141,9 +161,17 @@
   <ChickGift
     {clutch}
     chicks={owls.filter((owl) => owl.clutchId === clutch.id && owl.isChick && owl.state === 'home')}
-    ondone={() => void load()}
+    ondone={(message) => {
+      showGift(message);
+      void load();
+    }}
   />
 {/each}
+
+<!-- v2.0.1: after a gift – who gets the owl and when it will be there (SPEC 9.2.7, 9.9). -->
+{#if giftNotice}<p class="notice" role="status" data-testid="gift-notice" bind:this={giftBox}>
+    <span aria-hidden="true">🦉</span><span>{giftNotice}</span>
+  </p>{/if}
 
 <!-- v1.3.1: owl biscuits and treats in the pouch (SPEC 9.1.6); v1.5.0 below the chicks to give. -->
 <BagNotice />
@@ -164,6 +192,7 @@
       onchange={replace}
       onreload={() => void load()}
       onremove={(id) => (owls = owls.filter((other) => other.id !== id))}
+      ongift={showGift}
     />
   </section>
 {/snippet}

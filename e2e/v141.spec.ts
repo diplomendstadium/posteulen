@@ -61,7 +61,7 @@ test.describe('Version 1.4.1', () => {
     await expect(page.locator('h2.group')).toHaveText([
       'Bereit für Post',
       'Zu Gast bei dir',
-      'Unterwegs und beschäftigt',
+      'Unterwegs oder beschäftigt',
     ]);
   });
 

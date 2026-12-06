@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { t, fill } from './lib/i18n.svelte.ts';
+  import { t, fill, panel } from './lib/i18n.svelte.ts';
   import { checkPassword } from '@posteulen/shared/names.ts';
+  import { drawPassphrase } from '@posteulen/shared/security/passphrase.ts';
   import { changePassword, twoFactorState } from './lib/auth.ts';
   import { message } from './lib/messages.ts';
 
@@ -10,7 +11,10 @@
   /** v1.4.3: with two-factor sign-in the change also needs a code (SPEC 5.11). */
   let twoFactor = $state(false);
   let code = $state('');
+  /** v2.0.1: a passphrase suggestion as at registration, drawn here only (SPEC 7.2, 13). */
+  let suggestion = $state<string | null>(null);
   onMount(() => {
+    void drawPassphrase(panel.lang).then((phrase) => (suggestion = phrase));
     twoFactorState()
       .then((state) => (twoFactor = state.active))
       .catch(() => (twoFactor = false));
@@ -66,7 +70,18 @@
     />
   {/if}
   <label for="admin-new">{t.admin.newPassword}</label>
-  <input id="admin-new" type="password" autocomplete="new-password" bind:value={next} />
+  <input
+    id="admin-new"
+    type="password"
+    autocomplete="new-password"
+    aria-describedby="admin-new-hint"
+    bind:value={next}
+  />
+  <p class="hint" id="admin-new-hint">
+    {t.admin.passwordHint}
+    {#if suggestion}{t.register.passwordSuggestion}
+      <span class="suggestion" data-testid="password-suggestion">{suggestion}</span>{/if}
+  </p>
   <label for="admin-repeat">{t.admin.newPasswordRepeat}</label>
   <input id="admin-repeat" type="password" autocomplete="new-password" bind:value={repeat} />
   {#if twoFactor}
@@ -80,7 +95,10 @@
     />
   {/if}
   {#if error}<p class="error" role="alert">⚠ {error}</p>{/if}
-  <p><button class="button" type="submit" disabled={busy}>{t.admin.save}</button></p>
+  <!-- v2.0.1: with room above the button, also right after the repeated password. -->
+  <p class="actions">
+    <button class="button" type="submit" disabled={busy}>{t.admin.save}</button>
+  </p>
 </form>
 
 <style>
@@ -91,5 +109,23 @@
   .error {
     color: var(--seal);
     font-weight: 700;
+  }
+
+  .hint {
+    margin: 0.25rem 0 0;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+
+  /* Easy to select and copy as a whole; long phrases may wrap (as at registration). */
+  .suggestion {
+    font-weight: 700;
+    color: var(--ink);
+    user-select: all;
+    overflow-wrap: anywhere;
+  }
+
+  .actions {
+    margin-top: 1.25rem;
   }
 </style>

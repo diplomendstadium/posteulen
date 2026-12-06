@@ -44,6 +44,14 @@
       findings: { id: string; name: string; version: string }[];
       more: number;
     };
+    /** v2.0.1: the daily check for signs of an intrusion. */
+    ioc: {
+      state: 'ok' | 'failed' | null;
+      checkedAt: number | null;
+      baselineAt: number | null;
+      findings: { id: string; category: string; detail: string }[];
+      more: number;
+    };
   }
 
   let info = $state<Info | null>(null);
@@ -99,6 +107,25 @@
       osvSaved = true;
     } catch (caught) {
       input.checked = !input.checked;
+      error = message(caught);
+    } finally {
+      busy = false;
+    }
+  }
+
+  /** v2.0.1: „Ist in Ordnung“ – the findings shown become part of the baseline. */
+  let iocAccepted = $state(false);
+  async function acceptIoc(): Promise<void> {
+    if (!info || info.ioc.findings.length === 0 || !confirm(t.admin.iocAcceptConfirm)) return;
+    busy = true;
+    error = null;
+    iocAccepted = false;
+    try {
+      info = await api<Info>('POST', '/api/server-info/ioc-accept', {
+        ids: info.ioc.findings.map((finding) => finding.id),
+      });
+      iocAccepted = true;
+    } catch (caught) {
       error = message(caught);
     } finally {
       busy = false;
@@ -265,6 +292,52 @@
     {/if}
   </div>
 
+  <h3>{t.admin.iocTitle}</h3>
+  <p>{t.admin.iocIntro}</p>
+  <div data-testid="ioc">
+    {#if info.ioc.state === null}
+      <p class="hint">{t.admin.iocNever}</p>
+    {:else if info.ioc.state === 'failed'}
+      <p class="alarm">{t.admin.iocFailed}</p>
+    {:else if info.ioc.findings.length === 0}
+      <p>
+        {info.ioc.baselineAt !== null && info.ioc.baselineAt === info.ioc.checkedAt
+          ? fill(t.admin.iocBaseline, { time: time(info.ioc.baselineAt) })
+          : fill(t.admin.iocClean, { time: time(info.ioc.baselineAt ?? 0) })}
+      </p>
+    {:else}
+      <p class="alarm">
+        {fill(t.admin.iocFound, {
+          count: info.ioc.findings.length + info.ioc.more,
+          time: time(info.ioc.baselineAt ?? 0),
+        })}
+      </p>
+      <ul class="findings">
+        {#each info.ioc.findings as finding (finding.id)}
+          <li>
+            <span class="name"
+              >{(t.admin as Record<string, string>)[`ioc_${finding.category}`] ??
+                finding.category}</span
+            >
+            <span class="target">{finding.detail}</span>
+          </li>
+        {/each}
+      </ul>
+      {#if info.ioc.more > 0}<p class="hint">
+          {fill(t.admin.iocMore, { count: info.ioc.more })}
+        </p>{/if}
+      <p class="actions">
+        <button class="button" type="button" disabled={busy} onclick={() => void acceptIoc()}
+          >{t.admin.iocAccept}</button
+        >
+      </p>
+    {/if}
+    {#if iocAccepted}<p role="status">✔ {t.admin.iocAccepted}</p>{/if}
+    {#if info.ioc.checkedAt !== null}
+      <p class="hint">{fill(t.admin.iocChecked, { time: time(info.ioc.checkedAt) })}</p>
+    {/if}
+  </div>
+
   <h3>{t.admin.blockTitle}</h3>
   {#if info.blocklists.torOnly}
     <p data-testid="blocklists-tor-only">{t.admin.blockTorOnly}</p>
@@ -352,6 +425,27 @@
     gap: 0.25rem 1rem;
     padding: 0.25rem 0;
     border-bottom: 1px solid var(--wood-dark);
+  }
+
+  .findings {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .findings li {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--wood-dark);
+  }
+
+  .findings .name {
+    font-weight: 700;
+  }
+
+  .actions {
+    margin-top: 1rem;
   }
 
   .target {

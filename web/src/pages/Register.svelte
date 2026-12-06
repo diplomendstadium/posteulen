@@ -3,7 +3,7 @@
   import { i18n, t, chosenHome } from '../lib/i18n.svelte.ts';
   import { checkPassword, checkUserName } from '@posteulen/shared/names.ts';
   import { weakError } from '../lib/password-check.ts';
-  import { passphraseWords, suggestPassphrase } from '@posteulen/shared/security/passphrase.ts';
+  import { drawPassphrase } from '@posteulen/shared/security/passphrase.ts';
   import { isLand } from '@posteulen/shared/map/landmask.ts';
   import Link from '../components/Link.svelte';
   import ErrorText from '../components/ErrorText.svelte';
@@ -31,12 +31,7 @@
   preloadLandMask();
 
   onMount(() => {
-    void passphraseWords(i18n.lang)
-      .then(
-        (words) =>
-          (suggestion = suggestPassphrase(words, (array) => crypto.getRandomValues(array))),
-      )
-      .catch(() => undefined); // offline: no suggestion
+    void drawPassphrase(i18n.lang).then((phrase) => (suggestion = phrase)); // offline: none
     api<{ mode: 'closed' | 'invite' | 'open' }>('GET', '/api/registration')
       .then((result) => (mode = result.mode))
       .catch((caught: unknown) => (error = errorMessage(caught)));

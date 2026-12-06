@@ -10,6 +10,7 @@ import {
   deskSeasonOfDate,
   isChristmas,
   isChristmasDate,
+  bazaarSeason,
   rescueSeason,
   rescueSeasonOfDate,
   type DeskSeason,
@@ -126,6 +127,12 @@ export function lettersScene(light: HomeLight): SceneId {
 }
 
 /** v1.3: the rescue centre from outside or inside for the season and light at home. */
+/** v2.0.1: the owl bazaar by the season at home, by day or by night (SPEC 9.13). */
+export function bazaarScene(light: HomeLight): SceneId {
+  const season = bazaarSeason(light.rescueSeason);
+  return `bazaar${season.charAt(0).toUpperCase()}${season.slice(1)}${light.day ? 'Day' : 'Night'}` as SceneId;
+}
+
 export function rescueScene(light: HomeLight, inside: boolean): SceneId {
   const season = light.rescueSeason.charAt(0).toUpperCase() + light.rescueSeason.slice(1);
   return `rescue${inside ? 'Inside' : ''}${season}${light.day ? 'Day' : 'Night'}` as SceneId;

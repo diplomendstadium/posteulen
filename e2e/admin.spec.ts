@@ -48,6 +48,11 @@ test.describe('Adminpanel (Stufe 1, SPEC 13)', () => {
     await expect(page.getByRole('heading', { name: 'Erstpasswort ändern' })).toBeVisible({
       timeout: 30_000,
     });
+    // v2.0.1: a suggestion as at the registration, and room above the button (SPEC 7.2, 13).
+    await expect(page.getByTestId('password-suggestion')).toHaveText(/^\S{15,}$/);
+    const repeatBox = (await page.getByLabel('Neues Passwort wiederholen').boundingBox())!;
+    const saveBox = (await page.getByRole('button', { name: 'Speichern' }).boundingBox())!;
+    expect(saveBox.y - (repeatBox.y + repeatBox.height)).toBeGreaterThanOrEqual(16);
     await shoot(page, test.info(), 'verwaltung-erstpasswort');
     const response = await page.request.get(`${ISOLATED_ADMIN_URL}/api/settings/registration`);
     expect(response.status()).toBe(403);
@@ -134,6 +139,27 @@ test.describe('Adminpanel (Stufe 1, SPEC 13)', () => {
     await expect(osv).toContainText('Nicht geprüft – der Abgleich ist abgeschaltet.');
     expect(fs.readFileSync(path.join(adminDir, 'osv-switch'), 'utf8')).toBe('off\n');
     await osvSwitch.check();
+    // v2.0.1: signs of an intrusion – not yet checked, two findings, „Ist in Ordnung“.
+    const ioc = page.getByTestId('ioc');
+    await expect(ioc).toContainText('Noch nicht geprüft.');
+    fs.writeFileSync(
+      path.join(adminDir, 'ioc'),
+      `checked_at=${seconds}\nstate=ok\nbaseline_at=${seconds - 86_400}\nfindings=2\n` +
+        'finding 0123456789ab port tcp 0.0.0.0:4444 nc\nfinding abcdef012345 tmp /tmp/pe-ioc-test\n',
+    );
+    await page.reload();
+    await expect(ioc).toContainText('2 Auffälligkeiten seit dem Grundzustand');
+    await expect(ioc).toContainText('Neuer offener Port');
+    await expect(ioc).toContainText('tcp 0.0.0.0:4444 nc');
+    await expect(ioc).toContainText('/tmp/pe-ioc-test');
+    page.once('dialog', (dialog) => void dialog.accept());
+    await ioc.getByRole('button', { name: 'Ist in Ordnung' }).click();
+    await expect(ioc).toContainText('Übernommen');
+    expect(fs.readFileSync(path.join(adminDir, 'ioc-accept'), 'utf8').split('\n').sort()).toEqual([
+      '',
+      '0123456789ab',
+      'abcdef012345',
+    ]);
     const statistics = page.getByRole('heading', { name: 'Statistik' });
     expect((await dashboard.boundingBox())!.y).toBeLessThan((await statistics.boundingBox())!.y);
     await shoot(page, test.info(), 'verwaltung-server', true);

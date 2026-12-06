@@ -14,7 +14,7 @@
   import ErrorText from '../components/ErrorText.svelte';
   import { spendableGold } from '../lib/purse.ts';
   import PlaceImage from '../components/PlaceImage.svelte';
-  import { buyOwl, listOwls } from '../lib/owls.ts';
+  import { askNameFor, buyOwl, listOwls } from '../lib/owls.ts';
   import { OWL } from '@posteulen/shared/constants.ts';
   import { errorMessage } from '../lib/messages.ts';
   import { refreshTopics } from '../lib/live.svelte.ts';
@@ -53,7 +53,9 @@
     busy = true;
     error = null;
     try {
-      await buyOwl(speciesId);
+      const bought = await buyOwl(speciesId);
+      // v2.0.1: the dialog names this owl, not another one still waiting for its name.
+      askNameFor(bought.owl.id);
       await refreshTopics('profile');
       // Naming is a mandatory dialog right after buying (SPEC 9.2.3).
       navigate('/app/eulen');

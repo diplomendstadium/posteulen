@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { t, fill } from '../lib/i18n.svelte.ts';
+  import { t, fill, i18n } from '../lib/i18n.svelte.ts';
+  import { drawPassphrase } from '@posteulen/shared/security/passphrase.ts';
   import { checkPassword } from '@posteulen/shared/names.ts';
   import { weakError } from '../lib/password-check.ts';
   import ErrorText from '../components/ErrorText.svelte';
@@ -25,7 +26,12 @@
   import { status } from '../lib/status.svelte.ts';
 
   // v1.5.0: "/app/einstellungen#feedback" from the milestone message opens the message form.
-  onMount(() => scrollToHash());
+  onMount(() => {
+    scrollToHash();
+    // v2.0.1: a passphrase suggestion as at registration (SPEC 7.2, 8.10).
+    void drawPassphrase(i18n.lang).then((phrase) => (suggestion = phrase));
+  });
+  let suggestion = $state<string | null>(null);
 
   let oldPassword = $state('');
   let newPassword = $state('');
@@ -120,6 +126,9 @@
       label={t.settings.newPassword}
       autocomplete="new-password"
       hint={t.register.passwordHint}
+      suggestion={suggestion === null
+        ? null
+        : { intro: t.register.passwordSuggestion, phrase: suggestion }}
       bind:value={newPassword}
     />
     <PasswordInput

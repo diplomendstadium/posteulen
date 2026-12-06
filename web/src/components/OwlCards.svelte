@@ -56,6 +56,7 @@
     onchange,
     onreload,
     onremove,
+    ongift = () => undefined,
     markLoans = false,
   }: {
     owls: readonly Owl[];
@@ -67,6 +68,8 @@
     onreload: () => void;
     /** An owl is gone (released). */
     onremove: (id: string) => void;
+    /** v2.0.1: an owl or chick was given away – the message with its expected arrival. */
+    ongift?: (message: string) => void;
   } = $props();
 
   let error = $state<string | null>(null);
@@ -96,8 +99,9 @@
    * while not allowed, the buttons are left out, and one note above the cards says why.
    */
   const giftAllowed = $derived(account.profile?.canGift ?? true);
+  // v2.0.1: chicks go at any time, free of this rule (SPEC 9.9).
   const giftBlocked = $derived(
-    !giftAllowed && owls.some((owl) => owl.actions.gift || canSendGold(owl)),
+    !giftAllowed && owls.some((owl) => (owl.actions.gift && !owl.isChick) || canSendGold(owl)),
   );
   // v1.5.2: held back only by a gift in the last two weeks – say so, with the moment it goes again.
   const giftAgainAt = $derived(account.profile?.giftAgainAt ?? null);
@@ -118,7 +122,7 @@
     snack: owl.actions.care && !owl.isChick && owl.snackable && careOffered('snack'),
     lend: owl.actions.menagerie,
     rename: owl.actions.rename,
-    gift: owl.actions.gift && giftAllowed,
+    gift: owl.actions.gift && (giftAllowed || owl.isChick),
     release: owl.actions.release,
   });
   const hasActions = (owl: Owl): boolean => Object.values(shows(owl)).some(Boolean);
@@ -641,8 +645,9 @@
         {#if gifting === owl.id}
           <OwlGift
             {owl}
-            ondone={() => {
+            ondone={(message) => {
               gifting = null;
+              ongift(message);
               onreload();
             }}
           />

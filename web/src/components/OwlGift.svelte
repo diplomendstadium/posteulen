@@ -1,32 +1,35 @@
 <script lang="ts">
-  /** Give an owl to a contact, optionally with a cover letter (SPEC 9.2.7). */
+  /**
+   * Give an owl to a contact, optionally with a cover letter (SPEC 9.2.7) – v2.0.1 also a chick
+   * that hatched here (9.9). The expected arrival shows as soon as a contact is chosen, as for
+   * letters, and goes to the overview with the message after sending.
+   */
   import { t, fill } from '../lib/i18n.svelte.ts';
   import CoverInput from './CoverInput.svelte';
   import ArrivalChoice from './ArrivalChoice.svelte';
   import ErrorText from './ErrorText.svelte';
   import { giftEarliest, giftOwl, type Owl } from '../lib/owls.ts';
-  import { account } from '../lib/auth.svelte.ts';
   import { KeyMismatchError } from '../lib/letters.ts';
   import { live } from '../lib/live.svelte.ts';
   import { errorMessage } from '../lib/messages.ts';
   import { showOwlImage } from '../lib/overlay.svelte.ts';
   import { status } from '../lib/status.svelte.ts';
-  import { time } from '../lib/format.ts';
+  import { dateTime } from '../lib/format.ts';
+  import { chickKind, homeLight } from '../lib/season.ts';
 
-  let { owl, ondone }: { owl: Owl; ondone: () => void } = $props();
+  let { owl, ondone }: { owl: Owl; ondone: (message: string) => void } = $props();
 
   let recipient = $state('');
   let cover = $state<string | null>(null);
   let busy = $state(false);
   let error = $state<string | null>(null);
-  let done = $state<string | null>(null);
   /** v1.5.1: planned delivery – the earliest arrival for the chosen contact (SPEC 8.4). */
   let earliest = $state<number | null>(null);
   let arriveAt = $state<number | null>(null);
 
   async function loadEarliest(): Promise<void> {
     earliest = null;
-    if (!recipient || account.profile?.scheduledDelivery !== true) return;
+    if (!recipient) return;
     const wanted = recipient;
     try {
       const at = await giftEarliest(owl.id, wanted);
@@ -48,12 +51,18 @@
     error = null;
     try {
       const result = await giftOwl(owl.id, recipient, cover, arriveAt);
-      showOwlImage(owl.species, 'departure', fill(t.owls.departs, { name: owl.name ?? '' }));
-      done = `${fill(t.owls.giftSent, { name: owl.name ?? '', recipient: nameOf(recipient) })} ${fill(
-        t.owls.giftArrival,
-        { name: nameOf(recipient), time: time(result.arrivesAt) },
-      )}`;
-      setTimeout(ondone, 1500);
+      const arrival = fill(t.owls.giftArrival, {
+        name: nameOf(recipient),
+        time: dateTime(result.arrivesAt),
+      });
+      showOwlImage(
+        owl.species,
+        owl.isChick ? chickKind(owl.chickLook, homeLight().day) : 'departure',
+        `${fill(t.owls.departs, { name: owl.name ?? '' })}. ${arrival}`,
+      );
+      ondone(
+        `${fill(t.owls.giftSent, { name: owl.name ?? '', recipient: nameOf(recipient) })} ${arrival}`,
+      );
     } catch (caught) {
       error =
         caught instanceof KeyMismatchError
@@ -73,7 +82,7 @@
   }}
 >
   <h3 class="name">{fill(t.owls.giftTitle, { name: owl.name ?? '' })}</h3>
-  <p>{t.owls.giftIntro}</p>
+  <p>{owl.isChick ? t.owls.giftIntroChick : t.owls.giftIntro}</p>
   <label for={`gift-to-${owl.id}`}>{t.owls.giftTo}</label>
   <select
     id={`gift-to-${owl.id}`}
@@ -88,14 +97,13 @@
   </select>
   <CoverInput bind:value={cover} id={`gift-cover-${owl.id}`} />
   <ArrivalChoice {earliest} bind:value={arriveAt} id={`gift-arrival-${owl.id}`} />
-  <ErrorText message={error} />
-  {#if done}<p class="notice" role="status">
-      <span aria-hidden="true">🦉</span><span>{done}</span>
+  <!-- v2.0.1: when the owl will be there, as for letters (SPEC 9.2.7). -->
+  {#if recipient && earliest !== null}<p class="hint" data-testid="gift-arrival">
+      {fill(t.owls.giftArrival, { name: nameOf(recipient), time: dateTime(arriveAt ?? earliest) })}
     </p>{/if}
-  <button
-    class="button"
-    type="submit"
-    disabled={busy || !recipient || !status.online || done !== null}>{t.owls.giftSend}</button
+  <ErrorText message={error} />
+  <button class="button" type="submit" disabled={busy || !recipient || !status.online}
+    >{t.owls.giftSend}</button
   >
 </form>
 
@@ -114,5 +122,10 @@
   select {
     width: 100%;
     margin-bottom: 0.75rem;
+  }
+
+  .hint {
+    margin: 0 0 0.75rem;
+    font-weight: 700;
   }
 </style>
