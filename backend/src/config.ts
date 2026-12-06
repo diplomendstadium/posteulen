@@ -44,6 +44,9 @@ export interface Config {
   /** v1.5.3: result and switch of the daily check at osv.dev (SPEC 13 item 13). */
   readonly osvFile: string;
   readonly osvSwitchFile: string;
+  /** v2.0.1: findings of the daily check for signs of an intrusion and the accepted IDs. */
+  readonly iocFile: string;
+  readonly iocAcceptFile: string;
   readonly logLevel: string;
   /**
    * v1.4.2: the instance runs in the Tor network only (SPEC 16.6, `install.sh --tor-only`): no
@@ -136,6 +139,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     autoUpdateSwitchFile: path.join(dataDir, 'auto-update-switch'),
     osvFile: path.join(dataDir, 'osv'),
     osvSwitchFile: path.join(dataDir, 'osv-switch'),
+    iocFile: path.join(dataDir, 'ioc'),
+    iocAcceptFile: path.join(dataDir, 'ioc-accept'),
     logLevel: env['POSTEULEN_LOG_LEVEL'] ?? 'info',
     torOnly,
   };

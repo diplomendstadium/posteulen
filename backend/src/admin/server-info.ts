@@ -15,6 +15,9 @@
  * v1.5.3: `osv` (`deploy/server-check.sh osv`, once a day): known security holes in the npm
  * packages of the installed version according to osv.dev; its switch (`osv_check`, default on)
  * is mirrored into `osv-switch`.
+ *
+ * v2.0.1: `ioc` (`deploy/server-check.sh ioc`, once a day): signs of an intrusion compared with
+ * the baseline of the server (backend/src/ops/ioc.ts).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,6 +26,7 @@ import type { Context } from '../context.ts';
 import type { Database } from '../db/database.ts';
 import { logError } from '../ops/error-log.ts';
 import { parseOsv, type OsvState } from '../ops/osv.ts';
+import { acceptedIds, parseIoc, type IocState } from '../ops/ioc.ts';
 
 const MAX_FILE_BYTES = 64 * 1024;
 
@@ -84,6 +88,8 @@ export interface ServerInfo {
       };
   /** v1.5.3: the daily check at osv.dev (`enabled`: the switch in the panel). */
   readonly osv: OsvState & { readonly enabled: boolean };
+  /** v2.0.1: the daily check for signs of an intrusion. */
+  readonly ioc: IocState;
 }
 
 /** `key=value` lines; anything else is skipped. */
@@ -144,7 +150,7 @@ export function parseBlocklists(text: string): {
   };
 }
 
-function readSmall(file: string): string {
+export function readSmall(file: string): string {
   try {
     const handle = fs.openSync(file, 'r');
     try {
@@ -281,5 +287,6 @@ export function serverInfo(ctx: Context): ServerInfo {
       ? { torOnly: true }
       : { torOnly: false, checkedAt: blocklists.checkedAt, results: blocklists.results },
     osv: { enabled: osvEnabled(ctx.db), ...parseOsv(readSmall(ctx.config.osvFile)) },
+    ioc: parseIoc(readSmall(ctx.config.iocFile), acceptedIds(ctx.config.iocAcceptFile)),
   };
 }

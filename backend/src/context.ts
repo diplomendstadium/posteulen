@@ -129,6 +129,8 @@ export interface TransportToken {
   readonly kind: 'letter' | 'cover_gold' | 'cover_owl' | 'cover_chick';
   /** Gift flight of a chick (9.9). */
   readonly chick?: boolean;
+  /** v2.0.1: the clutch whose chick must be given away – only that clutch's dialog sends it. */
+  readonly clutchId?: string;
   readonly parchment: 'small' | 'large';
   readonly recipients: readonly string[];
   /** Letters to be sent (none for gold or a gift without a cover letter). */

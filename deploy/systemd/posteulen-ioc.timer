@@ -1,0 +1,11 @@
+[Unit]
+Description=PostEulen – Prüfung auf Einbruchsspuren täglich
+
+[Timer]
+# Nach der nächtlichen Sicherung mit Updates (02:30) und dem Abgleich mit osv.dev.
+OnCalendar=*-*-* 06:45:00 UTC
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

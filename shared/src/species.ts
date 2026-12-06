@@ -287,6 +287,24 @@ export const SCENE_IMAGES = [
         },
       ] as const,
   ),
+  // v2.0.1: the owl bazaar – one picture per season (BazaarSeason: the seasons of the rescue
+  // centre without November, which shows winter), by day and by night (SPEC 9.11, 9.13).
+  ...(
+    [
+      ['Christmas', 'Weihnachten'],
+      ['Winter', 'Winter'],
+      ['EarlySpring', 'Vorfruehling'],
+      ['Spring', 'Fruehling'],
+      ['Summer', 'Sommer'],
+      ['Autumn', 'Herbst'],
+    ] as const
+  ).flatMap(
+    ([season, file]) =>
+      [
+        { id: `bazaar${season}Day`, file: `Basar-${file}-Tag.png`, sizes: [480, 960] },
+        { id: `bazaar${season}Night`, file: `Basar-${file}-Nacht.png`, sizes: [480, 960] },
+      ] as const,
+  ),
 ] as const;
 
 /**

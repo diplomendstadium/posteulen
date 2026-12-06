@@ -7,6 +7,7 @@ import { rescueProgress } from '@posteulen/shared/game/rescue.ts';
 import {
   canCare,
   canGift,
+  canGiftChick,
   releaseAllowed,
   canRenameInYear,
   canLendToPostOffice,
@@ -14,6 +15,7 @@ import {
   isMythical,
   regenerates,
   speciesById,
+  type OwlFacts,
   type OwlKind,
   type OwlState,
   canFeedAgain,
@@ -377,6 +379,29 @@ function hiddenAbsence(
   };
 }
 
+/**
+ * v2.0.1: what decides whether a chick may be given away (SPEC 9.9): it hatched with its holder
+ * (its clutch belongs to them – a chick that arrived as a gift has lost its clutch) and that
+ * clutch has no chick left to give away.
+ */
+export function chickFacts(
+  ctx: Context,
+  owl: Pick<OwlRow, 'is_chick' | 'clutch_id' | 'owner_id'>,
+  facts: OwlFacts,
+): OwlFacts & { hatchedHere: boolean; clutchOpen: boolean } {
+  if (owl.is_chick !== 1 || owl.clutch_id === null)
+    return { ...facts, hatchedHere: false, clutchOpen: false };
+  const clutch = ctx.db.get<{ owner_id: string; gift_state: string }>(
+    'SELECT owner_id, gift_state FROM clutches WHERE id = ?',
+    owl.clutch_id,
+  );
+  return {
+    ...facts,
+    hatchedHere: clutch?.owner_id === owl.owner_id,
+    clutchOpen: clutch?.gift_state === 'open',
+  };
+}
+
 export function owlView(
   ctx: Context,
   owl: OwlRow,
@@ -508,7 +533,9 @@ export function owlView(
     vacation,
     actions: {
       care: canCare(ownFacts),
-      gift: canGift(ownFacts) && owl.name !== null,
+      // v2.0.1: chicks too – free of the rule for gifts, each only once (9.9).
+      gift:
+        (canGift(ownFacts) || canGiftChick(chickFacts(ctx, owl, ownFacts))) && owl.name !== null,
       release: releaseAllowed(ownFacts, ownCount),
       rename: owl.kind === 'own' && (owl.name === null || canRenameInYear(owl.renamed_year, year)),
       // v1.4: to the post office, once per owl and calendar quarter (9.7).

@@ -19,6 +19,7 @@ import {
   cargoOf,
   loanPrice,
   canGift,
+  canGiftChick,
   canLendToPostOffice,
   maxOwnOwls,
   quarterOf,
@@ -101,6 +102,7 @@ import {
   currentEnergy,
   facts,
   botGuestView,
+  chickFacts,
   guestView,
   isReady,
   ownOwl,
@@ -111,6 +113,14 @@ import {
 
 function owlIdParam(params: unknown): string {
   return parse(Id, (params as { id?: unknown }).id);
+}
+
+/**
+ * May this own owl be given away right now? An adult owl ready at home (9.2.7) or – v2.0.1 – a
+ * chick at home that hatched here and whose clutch has no chick left to give away (9.9).
+ */
+function giftable(ctx: Context, owl: OwlRow): boolean {
+  return owl.is_chick === 1 ? canGiftChick(chickFacts(ctx, owl, facts(owl))) : canGift(facts(owl));
 }
 
 export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
@@ -490,9 +500,11 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     const me = userOf(request).id;
     const now = ctx.now();
     const owl = ownOwl(ctx, me, id);
-    if (!canGift(facts(owl)) || owl.name === null) throw new HttpError(400, 'owl_not_ready');
+    // v2.0.1: a chick that hatched here goes at any time, free of the rule for gifts (9.9).
+    const chick = owl.is_chick === 1;
+    if (!giftable(ctx, owl) || owl.name === null) throw new HttpError(400, 'owl_not_ready');
     // v1.3: only active players, one gift of gold or an owl in two weeks (SPEC 9.1.5).
-    requireGiftAllowed(ctx, me, now);
+    if (!chick) requireGiftAllowed(ctx, me, now);
     checkRecipients(ctx, me, [body.recipient], now);
     // v1.4: only to someone below the most own owls (9.2.3).
     requireRoom(ctx, body.recipient);
@@ -500,10 +512,11 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     checkSchedule(ctx, me, [body.recipient], body.arriveAt);
     const planned = planFlight(ctx, {
       holderId: me,
-      owl: chooseOwl(ctx, me, id, now),
+      owl: chick ? chooseChick(ctx, me, id, now) : chooseOwl(ctx, me, id, now),
       recipients: [body.recipient],
       returnsHome: false,
       now,
+      ...(chick ? { chick: true } : {}),
       ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
     });
     const letters = body.withCover ? newLetters([body.recipient], now) : [];
@@ -514,11 +527,12 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
         senderId: me,
         purpose: 'gift',
         owlId: id,
-        kind: 'cover_owl',
+        kind: chick ? 'cover_chick' : 'cover_owl',
         parchment: 'small',
         recipients: [body.recipient],
         letters,
         gold: 0,
+        ...(chick ? { chick: true } : {}),
         ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
       },
       TOKEN_MS,
@@ -538,18 +552,29 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     const me = userOf(request).id;
     const now = ctx.now();
     const token = ctx.letterTokens.take(body.token, now);
-    if (!token || token.senderId !== me || token.purpose !== 'gift' || token.owlId !== id) {
+    if (
+      !token ||
+      token.senderId !== me ||
+      token.purpose !== 'gift' ||
+      token.owlId !== id ||
+      token.clutchId !== undefined
+    ) {
       throw new HttpError(410, 'letter_token_expired');
     }
     const letters = checkLetters(token, body.cover ? [body.cover] : []);
     checkRecipients(ctx, me, token.recipients, now);
     const result = ctx.db.transaction(() => {
-      requireGiftAllowed(ctx, me, now);
+      if (token.chick === true) {
+        // v2.0.1: free of the rule for gifts – but still a chick that hatched here (9.9).
+        if (!giftable(ctx, ownOwl(ctx, me, id))) throw new HttpError(400, 'owl_not_ready');
+      } else {
+        requireGiftAllowed(ctx, me, now);
+      }
       for (const recipient of token.recipients) requireRoom(ctx, recipient);
       // Recorded first: leaving the bazaar takes all offers with one message (SPEC 9.13).
-      recordGift(ctx, me, now);
+      if (token.chick !== true) recordGift(ctx, me, now);
       const { route, owl } = depart(ctx, token, letters, now);
-      pruneOffers(ctx, me, now, atOnce);
+      if (token.chick !== true) pruneOffers(ctx, me, now, atOnce);
       return {
         owl: { name: owl.name, species: owl.species },
         arrivesAt: route[0]?.arrivesAt ?? now,
@@ -680,6 +705,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
         letters,
         gold: 0,
         chick: true,
+        clutchId,
         ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
       },
       TOKEN_MS,
@@ -699,7 +725,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     const me = userOf(request).id;
     const now = ctx.now();
     const token = ctx.letterTokens.take(body.token, now);
-    if (!token || token.senderId !== me || !token.chick) {
+    if (!token || token.senderId !== me || !token.chick || token.clutchId !== clutchId) {
       throw new HttpError(410, 'letter_token_expired');
     }
     const letters = checkLetters(token, body.cover ? [body.cover] : []);

@@ -54,6 +54,23 @@ osv_written() {
     systemctl start posteulen-osv.service && grep -q '^state=off$' "$file" &&
     runuser -u posteulen -- sh -c 'printf "on\n" >/var/lib/posteulen/osv-switch'
 }
+# v2.0.1: die Prüfung auf Einbruchsspuren hält beim ersten Lauf den Grundzustand fest, meldet
+# danach eine ausführbare Datei in /tmp und übernimmt sie nach „Ist in Ordnung“.
+ioc_works() {
+  local file=/var/lib/posteulen/ioc id
+  rm -rf /var/lib/posteulen-ioc
+  systemctl start posteulen-ioc.service && grep -q '^state=ok$' "$file" &&
+    grep -q '^findings=0$' "$file" && [[ $(stat -c %a /var/lib/posteulen-ioc) == 700 ]] || return 1
+  install -m 0755 /dev/null /tmp/pe-ioc-test
+  systemctl start posteulen-ioc.service
+  rm -f /tmp/pe-ioc-test
+  id=$(sed -n 's#^finding \([0-9a-f]*\) tmp /tmp/pe-ioc-test$#\1#p' "$file")
+  [[ -n $id ]] && grep -q '^findings=1$' "$file" || return 1
+  runuser -u posteulen -- sh -c "printf '%s\n' $id >/var/lib/posteulen/ioc-accept"
+  for _ in $(seq 30); do grep -q '^findings=0$' "$file" && break; sleep 1; done
+  grep -q '^findings=0$' "$file" && [[ ! -e /var/lib/posteulen/ioc-accept ]] &&
+    grep -qxF 'tmp /tmp/pe-ioc-test' /var/lib/posteulen-ioc/baseline
+}
 auto_update_off() {
   runuser -u posteulen -- sh -c 'printf "off\n" >/var/lib/posteulen/auto-update-switch'
   systemctl start posteulen-autoupdate.service &&
@@ -297,6 +314,10 @@ if [[ -f /etc/systemd/system/posteulen-check.timer ]]; then
   if [[ -f /etc/systemd/system/posteulen-osv.timer ]]; then
     check "Zeitgeber für osv.dev aktiv" systemctl is-active --quiet posteulen-osv.timer
     check "Abgleich mit osv.dev schreibt ok/failed, abgeschaltet off" osv_written
+  fi
+  if [[ -f /etc/systemd/system/posteulen-ioc.timer ]]; then
+    check "Zeitgeber für Einbruchsspuren aktiv" systemctl is-active --quiet posteulen-ioc.timer
+    check "Einbruchsspuren: Grundzustand, Fund, „Ist in Ordnung“" ioc_works
   fi
   check "Automatische Updates abgeschaltet: der Lauf endet sofort" auto_update_off
   check "posteulen-cli report schreibt ins Fehlerprotokoll" report_written

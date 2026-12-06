@@ -8,6 +8,12 @@
 #   server-check.sh osv         täglich (posteulen-osv.timer, v1.5.3): haben die npm-Pakete der
 #                               installierten Version bekannte Sicherheitslücken (osv.dev)? osv.dev
 #                               erfährt dabei nur Paketnamen und Versionen, nichts über Nutzer.
+#   server-check.sh ioc         täglich (posteulen-ioc.timer, v2.0.1): Spuren eines Einbruchs –
+#                               neue offene Ports, Programme aus temporären Ordnern, neue Konten,
+#                               geänderte SSH- und sudo-Zugänge, fremde Autostarts, veränderte
+#                               Dateien im Release und in Debian-Paketen. Nur lokal, ohne Netz.
+#   server-check.sh ioc-accept  nach „Ist in Ordnung“ im Adminpanel (posteulen-ioc-accept.path):
+#                               übernimmt die bestätigten Funde in den Grundzustand.
 #
 # Die Ergebnisse landen als kleine Dateien im Datenverzeichnis (server-info, blocklists), die das
 # Backend nur liest. Der Hauptdienst selbst fragt weder apt noch das Netz.
@@ -277,6 +283,245 @@ check_osv() {
   rm -rf "$tmp"
 }
 
+# ── Täglich: Spuren eines Einbruchs (v2.0.1) ──────────────────────────────────────────────
+#
+# Jede Prüfung schreibt Zeilen „<Art> <Angabe>“. Der erste Lauf hält alles als Grundzustand fest
+# ($PE_IOC_DIR/baseline, nur root); danach ist jede Zeile, die nicht im Grundzustand steht, ein
+# Fund. Gemeldet wird ein Fund einmal (Fehlerprotokoll und damit Admin-Info); mit „Ist in
+# Ordnung“ im Adminpanel kommt er in den Grundzustand. Die Arten: port, tmp, process, account,
+# access, autostart, release, system (Texte im Adminpanel).
+
+# Eine Angabe für eine Zeile: nur druckbare Zeichen ohne Tabulator, höchstens 200 Zeichen.
+ioc_clean() {
+  printf '%s' "$1" | LC_ALL=C tr -c '[:print:]' '?' | head -c 200
+}
+
+# Offene Ports nach außen (nicht nur auf 127.0.0.1/::1). UDP-Ports aus dem Bereich für
+# ausgehende Verbindungen zählen nicht – die wechseln bei jedem Programmstart.
+ioc_ports() {
+  local low=32768 high=60999
+  read -r low high </proc/sys/net/ipv4/ip_local_port_range 2>/dev/null || true
+  ss -H -tulnp 2>/dev/null | awk -v low="$low" -v high="$high" '{
+    local = $5; proc = $7
+    sub(/^users:\(\("/, "", proc); sub(/".*$/, "", proc)
+    port = local; sub(/^.*:/, "", port)
+    addr = local; sub(/:[^:]*$/, "", addr); gsub(/[][]/, "", addr); sub(/%.*$/, "", addr)
+    if (addr ~ /^127\./ || addr == "::1" || addr ~ /^::ffff:127\./) next
+    if ($1 == "udp" && port + 0 >= low && port + 0 <= high) next
+    if (proc == "") proc = "?"
+    print "port " $1 " " port " " proc
+  }'
+}
+
+# Ausführbare Dateien in temporären Ordnern und Programme, die von dort oder nur aus dem
+# Speicher (memfd) laufen – typisch für Krypto-Miner und Hintertüren.
+ioc_tmp() {
+  local dir file exe target
+  for dir in /tmp /var/tmp /dev/shm; do
+    [[ -d $dir ]] || continue
+    find "$dir" -xdev -type f -perm /111 -print 2>/dev/null | head -n 100 |
+      while IFS= read -r file; do printf 'tmp %s\n' "$(ioc_clean "$file")"; done
+  done
+  for exe in /proc/[0-9]*/exe; do
+    target=$(readlink "$exe" 2>/dev/null) || continue
+    case $target in
+      /tmp/* | /var/tmp/* | /dev/shm/* | /memfd:*)
+        printf 'process %s\n' "$(ioc_clean "${target% (deleted)}")"
+        ;;
+    esac
+  done
+}
+
+# Erste 16 Zeichen der SHA-256-Prüfsumme einer Datei.
+ioc_sum() {
+  sha256sum <"$1" 2>/dev/null | cut -c1-16
+}
+
+# Konten mit UID 0 oder einer Anmelde-Shell, Mitglieder der Gruppe sudo, SSH-Schlüssel aller
+# Konten, SSH- und sudo-Konfiguration.
+ioc_accounts() {
+  local file home
+  awk -F: '$3 == 0 || $7 !~ /(nologin|false|sync|halt|shutdown)$/ {print "account " $1 " " $3 " " $7}' /etc/passwd
+  printf 'account sudo:%s\n' "$(getent group sudo | cut -d: -f4)"
+  for file in /etc/sudoers /etc/sudoers.d/* /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*; do
+    [[ -f $file ]] && printf 'access %s %s\n' "$file" "$(ioc_sum "$file")"
+  done
+  cut -d: -f6 /etc/passwd | sort -u | while IFS= read -r home; do
+    for file in "$home/.ssh/authorized_keys" "$home/.ssh/authorized_keys2"; do
+      [[ -n $home && -f $file ]] && printf 'access %s %s\n' "$(ioc_clean "$file")" "$(ioc_sum "$file")"
+    done
+  done
+  return 0
+}
+
+# systemd-Units und Cronjobs, die weder aus einem Debian-Paket (die prüft dpkg --verify) noch
+# von PostEulen stammen.
+ioc_autostart() {
+  local -a paths=()
+  local file owned
+  mapfile -t paths < <({
+    find /etc/systemd/system /usr/local/lib/systemd/system /etc/cron.d /etc/cron.hourly \
+      /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /var/spool/cron/crontabs \
+      -xdev \( -type f -o -type l \) 2>/dev/null
+    for file in /etc/crontab /etc/rc.local; do [[ -e $file ]] && printf '%s\n' "$file"; done
+  } | grep -v posteulen | sort -u)
+  ((${#paths[@]} > 0)) || return 0
+  owned=$(dpkg-query -S -- "${paths[@]}" 2>/dev/null | sed -n 's/^[^:]*: //p' | sort -u || true)
+  for file in "${paths[@]}"; do
+    grep -qxF -- "$file" <<<"$owned" && continue
+    if [[ -L $file ]]; then
+      printf 'autostart %s -> %s\n' "$(ioc_clean "$file")" "$(ioc_clean "$(readlink "$file")")"
+    else
+      printf 'autostart %s %s\n' "$(ioc_clean "$file")" "$(ioc_sum "$file")"
+    fi
+  done
+}
+
+# Dateien des aktiven Releases: beim ersten Blick auf ein Release werden ihre Prüfsummen
+# festgehalten ($1/release), danach ist jede veränderte oder neue Datei ein Fund. Fehlende
+# Dateien zählen nicht (Aufräumen nach einem Update).
+ioc_release() {
+  local dir=$1 release=${2:-$PE_CURRENT} manifest real
+  manifest=$dir/release
+  real=$(readlink -f "$release" 2>/dev/null) || return 0
+  [[ -d $real ]] || return 0
+  if [[ $(head -n 1 "$manifest" 2>/dev/null) != "# $real" ]]; then
+    { printf '# %s\n' "$real"; (cd "$real" && find . -xdev -type f -print0 | sort -z | xargs -0 -r sha256sum); } \
+      >"$manifest.new" && mv -f "$manifest.new" "$manifest"
+    return 0
+  fi
+  (cd "$real" && tail -n +2 "$manifest" | sha256sum --quiet -c - 2>/dev/null) |
+    sed -n 's#^\./\(.*\): FAILED$#release \1#p' | head -n 100 || true
+  comm -13 <(tail -n +2 "$manifest" | sed 's#^[0-9a-f]*  \./##' | sort) \
+    <(cd "$real" && find . -xdev -type f | sed 's#^\./##' | sort) | head -n 100 |
+    while IFS= read -r file; do printf 'release %s (neu)\n' "$(ioc_clean "$file")"; done
+}
+
+# Veränderte Dateien aus Debian-Paketen (Prüfsumme weicht ab); Konfigurationsdateien zählen
+# nicht – die ändern Admins mit Absicht (sshd und sudo prüft ioc_accounts).
+ioc_system() {
+  dpkg --verify 2>/dev/null | awk '$1 ~ /^..5/ && $2 != "c" {print "system " $NF}' | head -n 100 || true
+}
+
+ioc_collect() {
+  local dir=$1
+  ioc_ports
+  ioc_tmp
+  ioc_accounts
+  ioc_autostart
+  ioc_release "$dir"
+  ioc_system
+}
+
+# Kurze ID eines Funds (die das Adminpanel zum Bestätigen zurückgibt).
+ioc_id() {
+  printf '%s' "$1" | sha256sum | cut -c1-12
+}
+
+# Schreibt den Zustand fürs Adminpanel aus $1/pending („<ID> <Zeile>“). $2 = Zeit des Laufs.
+ioc_write_state() {
+  local dir=$1 checked=$2 total
+  total=$(grep -c . "$dir/pending" 2>/dev/null || true)
+  {
+    printf 'checked_at=%s\nstate=ok\nbaseline_at=%s\nfindings=%s\n' \
+      "$checked" "$(cat "$dir/baseline-at" 2>/dev/null || printf '%s' "$checked")" "${total:-0}"
+    head -n 100 "$dir/pending" 2>/dev/null | sed 's/^/finding /'
+  } | write_state ioc
+}
+
+# Die tägliche Prüfung. Argumente nur für Tests: $1 = Verzeichnis des Grundzustands.
+# shellcheck disable=SC2120 # Das Argument ist optional (Tests).
+check_ioc() {
+  local dir=${1:-$PE_IOC_DIR} tmp checked line id category detail reported=0 extra=0
+  install -d -m 0700 "$dir"
+  exec 8>"$dir/lock"
+  flock 8
+  tmp=$(mktemp -d)
+  checked=$(now)
+  if ! ioc_collect "$dir" 2>"$tmp/error" | LC_ALL=C sort -u >"$tmp/now"; then
+    printf 'checked_at=%s\nstate=failed\n' "$checked" | write_state ioc
+    ops_report Einbruchsspuren warning \
+      "Die tägliche Prüfung auf Einbruchsspuren ist fehlgeschlagen – das ist keine Entwarnung." \
+      "$(head -c 300 "$tmp/error" | tr '\n' ' ')" \
+      "Sofort erneut: sudo systemctl start posteulen-ioc.service – sonst läuft sie morgen wieder."
+    rm -rf "$tmp"
+    return 0
+  fi
+  if [[ ! -f $dir/baseline ]]; then
+    # Erster Lauf: der Ist-Zustand ist der Grundzustand.
+    cp "$tmp/now" "$dir/baseline"
+    printf '%s' "$checked" >"$dir/baseline-at"
+  fi
+  LC_ALL=C sort -u "$dir/baseline" -o "$dir/baseline"
+  cut -d' ' -f1 "$dir/pending" 2>/dev/null | sort >"$tmp/before" || true
+  : >"$tmp/pending"
+  while IFS= read -r line; do
+    [[ -n $line ]] || continue
+    id=$(ioc_id "$line")
+    printf '%s %s\n' "$id" "$line" >>"$tmp/pending"
+    grep -qxF "$id" "$tmp/before" && continue
+    # Neu: einzeln ins Fehlerprotokoll, höchstens zehn je Lauf.
+    if ((reported >= 10)); then
+      extra=$((extra + 1))
+      continue
+    fi
+    reported=$((reported + 1))
+    category=${line%% *} detail=${line#* }
+    ops_report Einbruchsspuren warning "Auffälligkeit auf dem Server ($(ioc_label "$category")): $detail" \
+      "Tägliche Prüfung auf Einbruchsspuren: Abweichung vom Grundzustand des Servers." \
+      "Im Adminpanel unter „Server der Instanz“ ansehen. Stammt sie von dir oder einem Update, mit „Ist in Ordnung“ übernehmen – sonst den Server sofort genauer untersuchen (Zugänge sperren, Passwörter und Schlüssel wechseln)."
+  done < <(LC_ALL=C comm -13 "$dir/baseline" "$tmp/now")
+  if ((extra > 0)); then
+    ops_report Einbruchsspuren warning "Dazu $extra weitere Auffälligkeiten auf dem Server." \
+      "Tägliche Prüfung auf Einbruchsspuren." "Alle Funde stehen im Adminpanel unter „Server der Instanz“."
+  fi
+  mv -f "$tmp/pending" "$dir/pending"
+  ioc_write_state "$dir" "$checked"
+  rm -rf "$tmp"
+}
+
+# Deutscher Name einer Art für das Fehlerprotokoll.
+ioc_label() {
+  case $1 in
+    port) printf 'neuer offener Port' ;;
+    tmp) printf 'ausführbare Datei in einem temporären Ordner' ;;
+    process) printf 'Programm aus einem temporären Ordner oder dem Speicher' ;;
+    account) printf 'Konto mit Root-Rechten oder Anmelde-Shell' ;;
+    access) printf 'SSH-Schlüssel, SSH- oder sudo-Konfiguration' ;;
+    autostart) printf 'Autostart nicht aus einem Paket' ;;
+    release) printf 'Datei im PostEulen-Release verändert' ;;
+    system) printf 'Systemdatei aus einem Debian-Paket verändert' ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+# „Ist in Ordnung“: die Funde mit den IDs aus $PE_IOC_ACCEPT kommen in den Grundzustand.
+# Argumente nur für Tests: $1 = Verzeichnis des Grundzustands, $2 = Datei mit den IDs.
+# shellcheck disable=SC2120 # Die Argumente sind optional (Tests).
+ioc_accept() {
+  local dir=${1:-$PE_IOC_DIR} accept=${2:-$PE_IOC_ACCEPT} id line tmp
+  [[ -f $accept && -f $dir/pending ]] || return 0
+  install -d -m 0700 "$dir"
+  exec 8>"$dir/lock"
+  flock 8
+  tmp=$(mktemp -d)
+  grep -E '^[0-9a-f]{12}$' "$accept" | head -n 1000 | sort -u >"$tmp/ids" || true
+  : >"$tmp/pending"
+  while IFS= read -r line; do
+    id=${line%% *}
+    if grep -qxF "$id" "$tmp/ids"; then
+      printf '%s\n' "${line#* }" >>"$dir/baseline"
+    else
+      printf '%s\n' "$line" >>"$tmp/pending"
+    fi
+  done <"$dir/pending"
+  LC_ALL=C sort -u "$dir/baseline" -o "$dir/baseline"
+  mv -f "$tmp/pending" "$dir/pending"
+  rm -rf "$tmp"
+  as_service rm -f "$accept"
+  ioc_write_state "$dir" "$(sed -n 's/^checked_at=//p' "$PE_DATA/ioc" 2>/dev/null || now)"
+}
+
 # Nur beim Aufruf, nicht beim Einlesen (die Tests lesen die Funktionen ein).
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   require_root
@@ -285,6 +530,13 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     updates) check_updates ;;
     blocklists) check_blocklists ;;
     osv) check_osv "" ;;
-    *) die "Aufruf: server-check.sh <updates|blocklists|osv>" ;;
+    ioc)
+      # Nicht während eines Updates – das Release wechselt sonst mitten in der Prüfung.
+      exec 9>"$PE_UPDATE_LOCK"
+      flock -w 3600 9 || exit 0
+      check_ioc
+      ;;
+    ioc-accept) ioc_accept ;;
+    *) die "Aufruf: server-check.sh <updates|blocklists|osv|ioc|ioc-accept>" ;;
   esac
 fi

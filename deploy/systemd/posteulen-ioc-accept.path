@@ -1,0 +1,11 @@
+# PostEulen – „Ist in Ordnung“ bei den Einbruchsspuren im Adminpanel (v2.0.1, SPEC 13 Punkt 13).
+# Das Backend schreibt nur die IDs der bestätigten Funde in diese Datei.
+[Unit]
+Description=PostEulen: bestätigte Einbruchsspuren beobachten
+
+[Path]
+PathModified=/var/lib/posteulen/ioc-accept
+Unit=posteulen-ioc-accept.service
+
+[Install]
+WantedBy=multi-user.target

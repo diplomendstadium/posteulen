@@ -1,0 +1,12 @@
+# PostEulen – bestätigte Einbruchsspuren in den Grundzustand übernehmen (v2.0.1).
+[Unit]
+Description=PostEulen: bestätigte Einbruchsspuren übernehmen
+ConditionPathExists=/opt/posteulen/current/deploy/server-check.sh
+# Erst ab 2.0.1 kennt server-check.sh „ioc“ (Rückfall auf ältere Versionen).
+ConditionPathExists=/opt/posteulen/current/deploy/systemd/posteulen-ioc.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/posteulen/current/deploy/server-check.sh ioc-accept
+TimeoutStartSec=5min
+NoNewPrivileges=yes

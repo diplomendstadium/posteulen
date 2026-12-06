@@ -59,6 +59,11 @@ readonly PE_NOTICES=/run/posteulen-hinweise
 readonly PE_AUTO_UPDATE_SWITCH=$PE_DATA/auto-update-switch
 # v1.5.3: Schalter des täglichen Abgleichs mit osv.dev (vom Backend geschrieben, „on“ oder „off“).
 readonly PE_OSV_SWITCH=$PE_DATA/osv-switch
+# v2.0.1: Grundzustand und Funde der täglichen Prüfung auf Einbruchsspuren – nur für root lesbar,
+# damit eine übernommene App ihre Spuren nicht selbst als normal eintragen kann (SPEC 13 Punkt 13).
+readonly PE_IOC_DIR=/var/lib/posteulen-ioc
+# Vom Backend geschrieben: die IDs der Funde, die der Admin mit „Ist in Ordnung“ übernimmt.
+readonly PE_IOC_ACCEPT=$PE_DATA/ioc-accept
 readonly PE_UPDATE_LOCK=/run/posteulen-update.lock
 
 # Fest eingetragene Fingerabdrücke der Paketquellen-Schlüssel (geprüft am 2026-11-05).

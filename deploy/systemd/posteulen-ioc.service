@@ -1,0 +1,17 @@
+# PostEulen – tägliche Prüfung auf Spuren eines Einbruchs (v2.0.1, SPEC 13 Punkt 13): neue offene
+# Ports, Programme aus temporären Ordnern, Konten, SSH- und sudo-Zugänge, fremde Autostarts,
+# veränderte Dateien im Release und in Debian-Paketen. Nur lokal, ohne Netz. Sie braucht den
+# echten Blick auf /tmp und /home (kein PrivateTmp, kein ProtectHome).
+[Unit]
+Description=PostEulen – Prüfung auf Einbruchsspuren
+ConditionPathExists=/opt/posteulen/current/deploy/server-check.sh
+# Erst ab 2.0.1 kennt server-check.sh „ioc“ (Rückfall auf ältere Versionen).
+ConditionPathExists=/opt/posteulen/current/deploy/systemd/posteulen-ioc.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/posteulen/current/deploy/server-check.sh ioc
+TimeoutStartSec=1h
+Nice=19
+IOSchedulingClass=idle
+NoNewPrivileges=yes

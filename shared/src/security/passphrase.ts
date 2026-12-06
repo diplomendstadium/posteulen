@@ -48,3 +48,21 @@ export async function passphraseWords(language: 'de' | 'en'): Promise<readonly s
       : await import('./wordlist-de-data.ts');
   return WORDS.split(' ');
 }
+
+/**
+ * v2.0.1: one suggestion in the language of the page, drawn with `crypto.getRandomValues` –
+ * for every field where a new password is chosen (registration, password change of players,
+ * admin panel and bots control centre, SPEC 7.2). `null` when the word list cannot be loaded
+ * (offline): then there is simply no suggestion.
+ */
+export async function drawPassphrase(
+  language: 'de' | 'en',
+  fill: RandomFill = (array) => crypto.getRandomValues(array),
+  words: (language: 'de' | 'en') => Promise<readonly string[]> = passphraseWords,
+): Promise<string | null> {
+  try {
+    return suggestPassphrase(await words(language), fill);
+  } catch {
+    return null;
+  }
+}

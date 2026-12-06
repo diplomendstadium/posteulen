@@ -806,6 +806,8 @@ export const en: Texts = {
     giftTitle: 'Give {name} away',
     giftIntro:
       'The owl flies to your contact by itself and belongs to them from its arrival. Gifts cannot be declined.',
+    giftIntroChick:
+      'The chick flies to your contact by itself and belongs to them from its arrival. You can give chicks away at any time – it affects neither your other gifts nor the owl bazaar. Whoever receives a chick cannot give it away again. Gifts cannot be declined.',
     giftTo: 'To',
     withCover: 'Add a cover letter (short parchment, free)',
     coverText: 'Cover letter',
@@ -887,6 +889,8 @@ export const en: Texts = {
   bazaar: {
     title: 'Owl bazaar',
     enter: 'Enter the owl bazaar',
+    pictureDay: 'Owl bazaar by day',
+    pictureNight: 'Owl bazaar at night',
     intro:
       'At the owl bazaar, owl keepers swap their owls – one for one, without any gold. Nobody learns who made an offer or with whom you swap, and nothing gives away where the other owl lives.',
     rules:
@@ -1220,6 +1224,28 @@ export const en: Texts = {
     osvFound: '⚠ {found} known security holes in the {count} packages checked:',
     osvMore: '… and {count} more (all of them in the error log).',
     osvChecked: 'Last checked: {time}.',
+    iocTitle: 'Signs of an intrusion',
+    iocIntro:
+      'Once a day the server looks for typical signs of an intrusion on itself: new open ports, programs in temporary folders or running from memory, new accounts with root rights or a login shell, changed SSH keys and SSH or sudo configuration, autostarts (systemd, cron) that come neither from a Debian package nor from PostEulen, and changed files in PostEulen and in Debian packages. The first run records the state of the server as its baseline; from then on every difference is reported – here and in the error log. No network and no player data. This does not replace a thorough investigation, but it catches the obvious cases.',
+    iocNever: 'Not checked yet. The check runs once a day in the morning (UTC).',
+    iocFailed: '⚠ Check failed – this is not an all-clear. Details in the error log.',
+    iocBaseline: 'Baseline recorded on {time}. From now on the check reports every difference.',
+    iocClean: '✔ Nothing unusual since the baseline ({time}).',
+    iocFound: '⚠ {count} unusual findings since the baseline ({time}):',
+    iocMore: '… and {count} more.',
+    iocAccept: 'This is fine',
+    iocAcceptConfirm:
+      'Add all findings shown to the baseline? They will not be reported again. Only confirm what you or an update caused – otherwise investigate the server more closely.',
+    iocAccepted: 'Done – these findings count as normal from now on.',
+    iocChecked: 'Last checked: {time}.',
+    ioc_port: 'New open port',
+    ioc_tmp: 'Executable file in a temporary folder',
+    ioc_process: 'Program from a temporary folder or memory',
+    ioc_account: 'Account with root rights or a login shell',
+    ioc_access: 'SSH keys, SSH or sudo configuration',
+    ioc_autostart: 'Autostart not from a package',
+    ioc_release: 'File in PostEulen changed',
+    ioc_system: 'System file from a Debian package changed',
     timeZoneNote: 'All times in the time zone of this device ({zone}).',
     loginHeading: 'Sign in to the administration',
     password: 'Password',
@@ -1234,6 +1260,7 @@ export const en: Texts = {
     currentPassword: 'Current password',
     newPassword: 'New password',
     newPasswordRepeat: 'Repeat the new password',
+    passwordHint: 'At least 15 characters. A sentence only you know works best.',
     save: 'Save',
     changed: 'The admin password has been changed.',
     registrationTitle: 'Registration',

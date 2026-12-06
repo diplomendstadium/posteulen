@@ -100,6 +100,16 @@ export function rescueSeasonOfDate(date: LocalDate): RescueSeason {
   return deskSeasonOfDate(date);
 }
 
+/**
+ * v2.0.1: the season of the owl bazaar pictures (SPEC 9.11, 9.13) – those of the rescue centre,
+ * but there is no November picture: from 1 November to the Christmas season it shows winter.
+ */
+export type BazaarSeason = Exclude<RescueSeason, 'november'>;
+
+export function bazaarSeason(season: RescueSeason): BazaarSeason {
+  return season === 'november' ? 'winter' : season;
+}
+
 /** The season of the rescue centre pictures at this place and time (local time there). */
 export function rescueSeason(at: number, lat: number, lon: number): RescueSeason {
   return rescueSeasonOfDate(localDate(at, zoneAt(lat, lon)));

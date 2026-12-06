@@ -48,6 +48,20 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '2.0.1',
+    title: 'Laternen über dem Basar: Version 2.0.1',
+    paragraphs: [
+      'Die Eulen im Eulenturm haben nach dem ersten Markttag noch einmal aufgeräumt und nachgebessert:',
+      '• Der Eulenbasar hat jetzt sein eigenes Bild – mit den Jahreszeiten, bei Tag und bei Nacht.',
+      '• Küken, die bei dir geschlüpft sind, darfst du jederzeit verschenken – jedes genau einmal. Das zählt nicht als Geschenk: Gold, Eulen und der Eulenbasar bleiben dir trotzdem offen. Ein Küken, das du selbst geschenkt bekommen hast, bleibt bei dir, bis es erwachsen ist.',
+      '• Verschenkst du eine Eule oder ein Küken, siehst du jetzt vorher und danach, wann es ungefähr bei deinem Kontakt ankommt.',
+      '• Nach einem Kauf fragt dich der Namensdialog nach genau der Eule, die du gerade gekauft hast.',
+      '• Auch beim Ändern deines Passworts in den Einstellungen bekommst du jetzt einen Vorschlag für ein starkes Passwort aus vier Wörtern.',
+      '• Auf manchen iPads rutschte die untere Leiste beim Scrollen manchmal ein Stück nach oben. Sie bleibt jetzt unten.',
+      'Frohes Schreiben!',
+    ],
+  },
+  {
     version: '2.0.0',
     title: 'Markttag im Eulenturm: Version 2.0.0',
     paragraphs: [
@@ -583,6 +597,20 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '2.0.1',
+    title: 'Lanterns over the bazaar: version 2.0.1',
+    paragraphs: [
+      'After the first market day the owls in the owl tower have tidied up and made a few improvements:',
+      '• The owl bazaar now has its own picture – through the seasons, by day and at night.',
+      '• Chicks that hatched with you can be given away at any time – each exactly once. This does not count as a gift: gold, owls and the owl bazaar stay open to you. A chick you were given yourself stays with you until it is grown up.',
+      '• When you give away an owl or a chick, you now see before and afterwards roughly when it will reach your contact.',
+      '• After a purchase, the naming dialog asks you about exactly the owl you have just bought.',
+      '• When you change your password in the settings, you now also get a suggestion for a strong password made of four words.',
+      '• On some iPads the bottom bar sometimes slid up a little while scrolling. It now stays at the bottom.',
+      'Happy writing!',
+    ],
+  },
   {
     version: '2.0.0',
     title: 'Market day in the owl tower: version 2.0.0',

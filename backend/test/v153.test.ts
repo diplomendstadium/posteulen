@@ -565,7 +565,7 @@ describe('daily check at osv.dev (SPEC 13 item 13)', () => {
       /^ConditionPathExists=\/opt\/posteulen\/current\/backend\/src\/ops\/osv-cli\.ts$/m,
     );
     const configure = fs.readFileSync(path.join(REPO, 'deploy/configure.sh'), 'utf8');
-    expect(configure).toContain('posteulen-osv.timer; do');
+    expect(configure).toMatch(/for unit in [^;]*posteulen-osv\.timer[^;]*; do/);
     expect(configure).toMatch(/enable --now --quiet .*posteulen-osv\.timer/);
   });
 });

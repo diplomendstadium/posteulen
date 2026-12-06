@@ -64,6 +64,8 @@ describe('short picture descriptions (SPEC 14)', () => {
     texts.rescue.pictureNight,
     texts.rescue.insideDay,
     texts.rescue.insideNight,
+    texts.bazaar.pictureDay,
+    texts.bazaar.pictureNight,
     texts.menagerie.pictureDay,
     texts.menagerie.pictureNight,
     texts.menagerie.pictureChristmasDay,

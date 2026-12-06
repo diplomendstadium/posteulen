@@ -785,7 +785,7 @@ export const de = {
     releaseDone: '{name} ist in die Freiheit geflogen.',
     /** v1.2.1: owls ready for post on top (by energy), then the others (by return). */
     readyGroup: 'Bereit für Post',
-    busyGroup: 'Unterwegs und beschäftigt',
+    busyGroup: 'Unterwegs oder beschäftigt',
     /** v1.2.1: behind the name of a loan owl in the owl overview. */
     loanMark: '(Leiheule)',
     guestGroup: 'Zu Gast bei dir',
@@ -851,6 +851,9 @@ export const de = {
     giftTitle: '{name} verschenken',
     giftIntro:
       'Die Eule fliegt selbst zu deinem Kontakt und gehört ihm ab der Ankunft. Geschenke können nicht abgelehnt werden.',
+    /** v2.0.1: a chick goes at any time, free of the rule for gifts (SPEC 9.9). */
+    giftIntroChick:
+      'Das Küken fliegt selbst zu deinem Kontakt und gehört ihm ab der Ankunft. Küken kannst du jederzeit verschenken – das berührt weder deine anderen Geschenke noch den Eulenbasar. Wer ein Küken geschenkt bekommt, kann es nicht weiterverschenken. Geschenke können nicht abgelehnt werden.',
     giftTo: 'An',
     withCover: 'Begleitbrief mitgeben (kurzes Pergament, kostenlos)',
     coverText: 'Begleitbrief',
@@ -932,6 +935,9 @@ export const de = {
   bazaar: {
     title: 'Eulenbasar',
     enter: 'Eulenbasar betreten',
+    /** v2.0.1: the picture on top of the bazaar (SPEC 9.13). */
+    pictureDay: 'Eulenbasar bei Tag',
+    pictureNight: 'Eulenbasar bei Nacht',
     intro:
       'Im Eulenbasar tauschen Eulenhalter ihre Eulen – eine gegen eine, ganz ohne Gold. Niemand erfährt, wer ein Angebot gemacht hat oder mit wem du tauschst, und nichts verrät, wo die andere Eule wohnt.',
     rules:
@@ -1279,6 +1285,31 @@ export const de = {
     osvFound: '⚠ {found} bekannte Sicherheitslücken in den {count} geprüften Paketen:',
     osvMore: '… und {count} weitere (alle im Fehlerprotokoll).',
     osvChecked: 'Zuletzt geprüft: {time}.',
+    /** v2.0.1: the daily check for signs of an intrusion (SPEC 13 item 13). */
+    iocTitle: 'Spuren eines Einbruchs',
+    iocIntro:
+      'Einmal am Tag sucht der Server bei sich selbst nach typischen Spuren eines Einbruchs: neue offene Ports, Programme in temporären Ordnern oder aus dem Arbeitsspeicher, neue Konten mit Root-Rechten oder Anmelde-Shell, geänderte SSH-Schlüssel und SSH- oder sudo-Konfiguration, Autostarts (systemd, cron), die weder aus einem Debian-Paket noch von PostEulen stammen, und veränderte Dateien in PostEulen und in Debian-Paketen. Der erste Lauf hält den Zustand des Servers als Grundzustand fest; danach wird jede Abweichung gemeldet – hier und im Fehlerprotokoll. Ohne Netz und ohne Spielerdaten. Das ersetzt keine gründliche Untersuchung, fängt aber die offensichtlichen Fälle.',
+    iocNever: 'Noch nicht geprüft. Die Prüfung läuft einmal am Tag am Morgen (UTC).',
+    iocFailed:
+      '⚠ Prüfung fehlgeschlagen – das ist keine Entwarnung. Einzelheiten im Fehlerprotokoll.',
+    iocBaseline:
+      'Grundzustand festgehalten am {time}. Ab jetzt meldet die Prüfung jede Abweichung.',
+    iocClean: '✔ Keine Auffälligkeiten seit dem Grundzustand ({time}).',
+    iocFound: '⚠ {count} Auffälligkeiten seit dem Grundzustand ({time}):',
+    iocMore: '… und {count} weitere.',
+    iocAccept: 'Ist in Ordnung',
+    iocAcceptConfirm:
+      'Alle angezeigten Auffälligkeiten in den Grundzustand übernehmen? Sie werden danach nicht mehr gemeldet. Bestätige nur, was du selbst oder ein Update verursacht hast – sonst den Server genauer untersuchen.',
+    iocAccepted: 'Übernommen – diese Auffälligkeiten gelten ab jetzt als normal.',
+    iocChecked: 'Zuletzt geprüft: {time}.',
+    ioc_port: 'Neuer offener Port',
+    ioc_tmp: 'Ausführbare Datei in einem temporären Ordner',
+    ioc_process: 'Programm aus einem temporären Ordner oder dem Speicher',
+    ioc_account: 'Konto mit Root-Rechten oder Anmelde-Shell',
+    ioc_access: 'SSH-Schlüssel, SSH- oder sudo-Konfiguration',
+    ioc_autostart: 'Autostart nicht aus einem Paket',
+    ioc_release: 'Datei in PostEulen verändert',
+    ioc_system: 'Systemdatei aus einem Debian-Paket verändert',
     /** v0.8.3: all times of the panels in the time zone of the device. */
     timeZoneNote: 'Alle Uhrzeiten in der Zeitzone dieses Geräts ({zone}).',
     loginHeading: 'Anmeldung für die Verwaltung',
@@ -1295,6 +1326,8 @@ export const de = {
     currentPassword: 'Aktuelles Passwort',
     newPassword: 'Neues Passwort',
     newPasswordRepeat: 'Neues Passwort wiederholen',
+    /** v2.0.1: under the new password, followed by a suggestion (SPEC 7.2, 13). */
+    passwordHint: 'Mindestens 15 Zeichen. Am besten ein Satz, den nur du kennst.',
     save: 'Speichern',
     changed: 'Das Adminpasswort wurde geändert.',
     registrationTitle: 'Registrierung',

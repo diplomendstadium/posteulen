@@ -15,6 +15,7 @@ import { setStorageLimits, validLimits } from '../ops/storage.ts';
 import { Id } from '@posteulen/shared/schemas/common.ts';
 import type { Context } from '../context.ts';
 import { HttpError, parse, emptyBody } from '../http/errors.ts';
+import { logError } from '../ops/error-log.ts';
 import { createInvite, getRegistrationMode, listInvites, setRegistrationMode } from './settings.ts';
 import { createVoucher, listVouchers } from './vouchers.ts';
 import { listFeedback } from './feedback.ts';
@@ -28,11 +29,19 @@ import { registerAdminOperations } from './operations.ts';
 import { registerPanelAuth } from './panel-auth.ts';
 import { setPanelTorEnabled, setTorEnabled, torOverview } from '../ops/tor.ts';
 import { serverLoad } from './server-load.ts';
-import { serverInfo, setAutoUpdate, setOsvCheck } from './server-info.ts';
+import { readSmall, serverInfo, setAutoUpdate, setOsvCheck } from './server-info.ts';
+import { acceptFindings } from '../ops/ioc.ts';
 import { grantAdminInfo, listAdminInfo, revokeAdminInfo } from './admin-info.ts';
 
 /** v1.4.3: the switch of the nightly automatic updates (SPEC 13 item 13, 16.3). */
 const AutoUpdate = v.strictObject({ enabled: v.boolean() });
+const IocAccept = v.strictObject({
+  ids: v.pipe(
+    v.array(v.pipe(v.string(), v.regex(/^[0-9a-f]{12}$/))),
+    v.minLength(1),
+    v.maxLength(100),
+  ),
+});
 
 /** Error log IDs are positive integers in decimal notation (no `1e2`, no signs). */
 const ErrorLogId = v.pipe(v.string(), v.regex(/^[1-9][0-9]{0,14}$/));
@@ -70,6 +79,28 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: Context): void {
   app.put('/api/settings/osv', { preHandler: authenticated }, async (request) => {
     const body = parse(AutoUpdate, request.body);
     setOsvCheck(ctx, body.enabled);
+    return serverInfo(ctx);
+  });
+
+  // v2.0.1: „Ist in Ordnung“ – the shown signs of an intrusion become part of the baseline.
+  app.post('/api/server-info/ioc-accept', { preHandler: authenticated }, async (request) => {
+    const body = parse(IocAccept, request.body);
+    try {
+      acceptFindings(ctx.config.iocFile, ctx.config.iocAcceptFile, body.ids, readSmall);
+    } catch (error) {
+      logError(
+        ctx.db,
+        {
+          component: 'Einbruchsspuren',
+          severity: 'error',
+          what: 'Die bestätigten Funde konnten nicht an den Server weitergegeben werden.',
+          cause: error instanceof Error ? error.message : 'Unbekannter Fehler.',
+          action: `Rechte von ${ctx.config.dataDir} prüfen und erneut bestätigen.`,
+        },
+        ctx.now(),
+      );
+      throw new HttpError(503, 'internal');
+    }
     return serverInfo(ctx);
   });
 

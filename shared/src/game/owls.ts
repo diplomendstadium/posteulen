@@ -44,6 +44,20 @@ export function canGift(owl: OwlFacts): boolean {
 }
 
 /**
+ * v2.0.1: giving a chick away (SPEC 9.9) – any own chick at home that hatched with this holder,
+ * at any time and without the rule for gifts (9.1.5). Not a chick given to the holder (each
+ * chick is given only once) and not one of a clutch whose chick still has to be given away:
+ * that goes through the dialog of the clutch.
+ */
+export function canGiftChick(
+  owl: OwlFacts & { readonly hatchedHere: boolean; readonly clutchOpen: boolean },
+): boolean {
+  return (
+    owl.isChick && owl.kind === 'own' && owl.state === 'home' && owl.hatchedHere && !owl.clutchOpen
+  );
+}
+
+/**
  * Petting and feeding at home (9.2.5): at home, brooding or as a chick. A sick owl is cared for
  * in the rescue centre only (SPEC 8.13).
  */
