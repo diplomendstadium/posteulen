@@ -25,7 +25,7 @@ Wünsche des Auftraggebers (SPEC Anhang F, D-577 bis D-584).
 - **Import von Bots:** Bilder aus einer ZIP-Datei wurden ungeprüft übernommen und konnten Metadaten behalten. Jetzt wird jedes bereinigt.
 - **`minimatch`** (nur Entwicklung): GHSA-3924-r96c-gp9w, per Override auf 11.0.10.
 
-**Tests:** `shared/test/v202.test.ts` (Osterformel, Feiertage, `giftBlock` an Feiertagen, Metadaten-Parser für JPEG, PNG und WebP), `backend/test/v202.test.ts` (Kilometer beim Empfänger, Systemnachricht, Geschenke an und nach Feiertagen, Basar, Wartung mit 503, Nachholen, Sicherung, aktive Tage, Bilder und Import), `web/test/v202.test.ts` (`fitInside`); angepasst `routes`, `v02`, `v03`, `v201` und drei Web-Tests.
+**Tests:** `shared/test/v202.test.ts` (Osterformel, Feiertage, `giftBlock` an Feiertagen, Metadaten-Parser für JPEG, PNG und WebP), `backend/test/v202.test.ts` (Kilometer beim Empfänger, Systemnachricht, Geschenke an und nach Feiertagen, Basar, Wartung mit 503, Nachholen, Sicherung, aktive Tage, Bilder und Import), `web/test/v202.test.ts` (`fitInside`), `e2e/v202.spec.ts` (Wartungsbanner, Hinweisseite, Basar an Feiertagen); angepasst `routes`, `v02`, `v03`, `v201` und drei Web-Tests.
 
 ### Hinweise für Betreiber
 
