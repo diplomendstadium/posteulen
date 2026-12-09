@@ -3,6 +3,7 @@
  * extra accounts to a main account. Pure rules over a day log of the last 14 days.
  */
 import { GIFTS } from '../constants.ts';
+import { giftHolidayOfDay } from './holidays.ts';
 
 /** One UTC day of an account in the log: active, a letter to / from a person. */
 export interface ActivityDay {
@@ -25,6 +26,8 @@ export type GiftBlock = 'recent_gift' | 'inactive' | 'few_received' | 'few_sent'
 /**
  * Why this player may not give gold or an owl right now, or null. Gold transfers and owl gifts
  * count together; the chick a player must give away is exempt and does not count.
+ * v2.0.2: on the gift holidays (Christmas, Easter) a recent gift does not hold anyone back; the
+ * other conditions stay, and the last gift of the holidays counts afterwards.
  */
 export function giftBlock(input: {
   readonly today: string;
@@ -33,7 +36,12 @@ export function giftBlock(input: {
   readonly days: readonly ActivityDay[];
 }): GiftBlock | null {
   const window = new Set(giftWindow(input.today));
-  if (input.lastGiftDay !== null && window.has(input.lastGiftDay)) return 'recent_gift';
+  if (
+    input.lastGiftDay !== null &&
+    window.has(input.lastGiftDay) &&
+    giftHolidayOfDay(input.today) === null
+  )
+    return 'recent_gift';
   const inWindow = input.days.filter((entry) => window.has(entry.day));
   const count = (pick: (entry: ActivityDay) => boolean): number =>
     new Set(inWindow.filter(pick).map((entry) => entry.day)).size;

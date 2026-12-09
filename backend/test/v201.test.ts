@@ -436,7 +436,7 @@ describe('signs of an intrusion: the root helper', () => {
         new RegExp(`for unit in [^;]*posteulen-${name.replace('.', '\\.')}[ ;]`),
       );
     expect(configure).toMatch(
-      /enable --now --quiet [^\n]*posteulen-osv\.timer \\\n\s+posteulen-ioc\.timer posteulen-ioc-accept\.path\n/,
+      /enable --now --quiet [^\n]*posteulen-osv\.timer \\\n\s+posteulen-ioc\.timer posteulen-ioc-accept\.path[ \n]/,
     );
   });
 });

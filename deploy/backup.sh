@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Konsistente, verschlüsselte Sicherung der Datenbank (SPEC 16.4 Punkt 5, SPEC Anhang L.7).
-# Aufruf: backup.sh [--reason taeglich|update|manuell]
+# Aufruf: backup.sh [--reason taeglich|update|manuell|wartung]
+# v2.0.2: „wartung“ zu Beginn des Wartungsmodus (posteulen-maintenance-backup.path); das Ergebnis
+# steht danach im Adminpanel (posteulen-cli maintenance-backup ok|failed).
 # Bei --reason update bleibt zusätzlich eine unverschlüsselte Momentaufnahme in
 # /var/lib/posteulen/snapshots (nur für den automatischen Rückfall, D-29); auch sie wird nach
 # 7 Tagen gelöscht.
@@ -17,7 +19,7 @@ while [[ $# -gt 0 ]]; do
     *) die "Unbekannter Parameter: $1" ;;
   esac
 done
-[[ $reason =~ ^(taeglich|update|manuell)$ ]] || die "Ungültiger Grund: $reason"
+[[ $reason =~ ^(taeglich|update|manuell|wartung)$ ]] || die "Ungültiger Grund: $reason"
 
 require_root
 # v1.0: Befehle als Dienstbenutzer brauchen ein Arbeitsverzeichnis, das er betreten darf (find
@@ -84,5 +86,11 @@ find "$PE_BACKUPS" -maxdepth 1 -name 'posteulen-*.sqlite.age' -mmin +$((PE_BACKU
 find "$PE_BACKUPS" -maxdepth 1 -name 'posteulen-bots-*.zip' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
 find "$PE_BACKUPS" -maxdepth 1 -name 'posteulen-onion-*.tar.age' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
 runuser -u "$PE_USER" -- find "$PE_SNAPSHOTS" -maxdepth 1 -name 'vor-update-*.sqlite' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
+
+# v2.0.2: die Sicherung zu Beginn einer Wartung meldet sich im Adminpanel (SPEC 13 Punkt 17).
+if [[ $reason == wartung ]]; then
+  as_service node "$RELEASE/backend/src/cli.ts" maintenance-backup ok >/dev/null ||
+    warn "Ergebnis der Sicherung konnte nicht ins Adminpanel geschrieben werden."
+fi
 
 ok "Sicherung erstellt: $target"

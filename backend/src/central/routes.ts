@@ -397,7 +397,7 @@ export function registerBotsCentreRoutes(app: FastifyInstance, ctx: Context): vo
   );
 
   app.post('/api/import', { preHandler: authenticated }, async (request) => {
-    const plan = applyImport(ctx, rawBody(request, ['application/zip']), targetOf(request));
+    const plan = await applyImport(ctx, rawBody(request, ['application/zip']), targetOf(request));
     ctx.centralBots.kick();
     return plan;
   });

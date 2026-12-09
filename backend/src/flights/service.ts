@@ -38,7 +38,7 @@ import { displayName } from '../contacts/model.ts';
 import type { NotificationType } from '../push/service.ts';
 import { afterReturnHome, scheduleAdult } from '../owls/lifecycle.ts';
 import { noteVisit } from '../owls/pairs.ts';
-import { addFlownKm, afterFlownKm } from '../owls/distance.ts';
+import { addFlownKm, afterFlownKm, creditLanding } from '../owls/distance.ts';
 import { flightOwlLabel } from '../owls/globe.ts';
 import { countFlightKm } from '../accounts/stats.ts';
 import { letterReachedBot } from '../bots/service.ts';
@@ -525,8 +525,10 @@ function legProfile(ctx: Context, flight: FlightRow, stored: FlightProfile): Fli
 }
 
 export function finishFlight(ctx: Context, flightId: string): void {
-  // v1.2.4: the owl's kilometres grow by the distance of the whole flight (SPEC 9.2).
+  // v1.2.4: the owl's kilometres grow by the distance of the whole flight (SPEC 9.2.1);
+  // v2.0.2: by what is left after the landings at the recipients.
   const flight = ctx.db.get<{
+    id: string;
     owl_id: string | null;
     plan: string;
     route: string;
@@ -534,7 +536,7 @@ export function finishFlight(ctx: Context, flightId: string): void {
     holder_kind: string;
     owl_kind: string;
   }>(
-    "SELECT owl_id, plan, route, holder_id, holder_kind, owl_kind FROM flights WHERE id = ? AND state = 'active'",
+    "SELECT id, owl_id, plan, route, holder_id, holder_kind, owl_kind FROM flights WHERE id = ? AND state = 'active'",
     flightId,
   );
   if (flight) {
@@ -1065,6 +1067,8 @@ export function registerFlightHandlers(ctx: Context): void {
       stop.status = 'done';
     }
     saveRoute(ctx, flight, route);
+    // v2.0.2: the kilometres grow at every landing, not only at home (SPEC 9.2.1).
+    if (stop.type === 'deliver') creditLanding(ctx, flight, event.logicalAt);
     if (stop.type === 'deliver') deliver(ctx, flight, stop, event.logicalAt, tools.after);
     else arriveHome(ctx, flight, stop, event.logicalAt, tools.after);
     if (rests) {

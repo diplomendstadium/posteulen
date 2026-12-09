@@ -205,6 +205,51 @@ export const GIFTS = {
 } as const;
 
 /**
+ * v2.0.2: every uploaded picture is decoded, turned upright, scaled down and encoded anew as WebP
+ * – without any metadata (camera, place, time, colour profile; SPEC 2.2, 10.11). Today the
+ * pictures of bot letters; later also pictures players send (then cleaned in the browser before
+ * the end-to-end encryption, `web/src/lib/image-clean.ts`).
+ */
+export const IMAGES = {
+  MAX_UPLOAD_BYTES: 5 * 1024 * 1024,
+  MAX_INPUT_PIXELS: 40_000_000,
+  MAX_EDGE_PX: 1600,
+  /** WebP quality, 0–100. */
+  QUALITY: 82,
+} as const;
+
+/**
+ * v2.0.2: the maintenance mode (SPEC 13 item 17). The admin plans start and end; the app shows a
+ * banner that cannot be closed from the announcement on, and during the maintenance only the
+ * admin panel works.
+ */
+export const MAINTENANCE = {
+  /** Longest maintenance (hours). */
+  MAX_HOURS: 72,
+  /** The start lies at most this far ahead (days). */
+  MAX_AHEAD_DAYS: 90,
+  /** Suggested announcement before the start (hours). */
+  ANNOUNCE_DEFAULT_HOURS: 48,
+  /** Open apps look again after the planned end, spread over this much time (ms). */
+  RECHECK_SPREAD_MS: 60_000,
+} as const;
+
+/**
+ * v2.0.2: the gift holidays (SPEC 9.1.5): from 21 to 24 December and from Good Friday to Easter
+ * Sunday (UTC days, both ends included) a gift or swap in the last 14 days does not hold anyone
+ * back. The other conditions stay, and a gift from these days counts afterwards.
+ */
+export const GIFT_HOLIDAYS = {
+  /** Christmas: month and first and last day. */
+  CHRISTMAS_MONTH: 12,
+  CHRISTMAS_FROM_DAY: 21,
+  CHRISTMAS_TO_DAY: 24,
+  /** Easter: days relative to Easter Sunday (Good Friday = −2). */
+  EASTER_FROM_OFFSET_DAYS: -2,
+  EASTER_TO_OFFSET_DAYS: 0,
+} as const;
+
+/**
  * v2.0.0: the owl bazaar (SPEC 9.13). Players swap owls one for one – anonymously, only while
  * they may give an owl away (9.1.5); a swap counts as a gift for both.
  */
@@ -406,9 +451,10 @@ export const CENTRAL_BOTS = {
   REPLY_AFTER_HOURS: 2,
   /** Up to two pictures per letter, uploads of at most 5 MB each (JPEG, PNG, WebP; v0.8.3, before 2 MB). */
   MEDIA_PER_LETTER: 2,
-  MEDIA_MAX_UPLOAD_BYTES: 5 * 1024 * 1024,
-  MEDIA_MAX_INPUT_PIXELS: 40_000_000,
-  MEDIA_MAX_EDGE_PX: 1600,
+  // v2.0.2: the same limits as every uploaded picture (IMAGES).
+  MEDIA_MAX_UPLOAD_BYTES: IMAGES.MAX_UPLOAD_BYTES,
+  MEDIA_MAX_INPUT_PIXELS: IMAGES.MAX_INPUT_PIXELS,
+  MEDIA_MAX_EDGE_PX: IMAGES.MAX_EDGE_PX,
   /** Gifts in events: like vouchers, 0.1 to 100 gold per player (tenths). */
   GIFT_GOLD_MIN: 1,
   GIFT_GOLD_MAX: 1000,

@@ -517,6 +517,11 @@ export const de = {
       'Du hast den Urlaubsmodus beendet. Deine Eulen machen sich sofort auf den Heimweg von Inchlonaig.',
     /** v1.5.0: the instance celebrates letters between people (the long text: messages.ts). */
     letters_milestone: '🎉 {count} Briefe zwischen Menschen – die Eulerei feiert!',
+    /** v2.0.2: the gift holidays begin (SPEC 9.1.5). */
+    gift_holiday_christmas:
+      '🎄 Frohe Weihnachten aus dem Eulenpostamt! Bis {until} drücken die Posteulen beide Augen zu: Wer aktiv dabei ist, kann so oft Gold und Eulen verschenken und im Eulenbasar tauschen, wie er möchte – mach anderen eine Freude! Danach gelten wieder die üblichen Regeln, und ein Geschenk aus diesen Tagen zählt dann mit.',
+    gift_holiday_easter:
+      '🥚 Frohe Ostern aus dem Eulenpostamt! Bis {until} drücken die Posteulen beide Augen zu: Wer aktiv dabei ist, kann so oft Gold und Eulen verschenken und im Eulenbasar tauschen, wie er möchte – mach anderen eine Freude! Danach gelten wieder die üblichen Regeln, und ein Geschenk aus diesen Tagen zählt dann mit.',
     deletion_warning:
       'Dein Konto wird in 30 Tagen gelöscht, wenn du dich nicht anmeldest. Jede Nutzung der App verhindert das.',
     deletion_cancelled: 'Die Löschung deines Kontos wurde abgebrochen.',
@@ -730,6 +735,9 @@ export const de = {
     /** v1.5.2: held back only by a gift in the last two weeks (SPEC 9.1.5). */
     giftRecent:
       'Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt oder getauscht. Ab dem {time} kannst du wieder etwas verschenken.',
+    /** v2.0.2: the gift holidays (SPEC 9.1.5). */
+    giftHoliday:
+      'Feiertage im Eulenpostamt: Bis {time} kannst du so oft Gold und Eulen verschenken, wie du möchtest. Danach zählt dein letztes Geschenk wieder für zwei Wochen.',
     stateBrooding: 'Brütet bis {until}.',
     stateMenagerie: 'Hilft im Eulenpostamt aus bis {until}.',
     loanUntil: 'Leiheule – muss bis {until} losfliegen.',
@@ -942,6 +950,9 @@ export const de = {
       'Im Eulenbasar tauschen Eulenhalter ihre Eulen – eine gegen eine, ganz ohne Gold. Niemand erfährt, wer ein Angebot gemacht hat oder mit wem du tauschst, und nichts verrät, wo die andere Eule wohnt.',
     rules:
       'Ein Tausch zählt für beide wie ein Eulengeschenk: Danach könnt ihr zwei Wochen lang weder Gold noch eine Eule verschenken und nicht tauschen. Die getauschte Eule erledigt noch ihren Auftrag, fliegt dann zu ihrem neuen Zuhause, behält ihre Kilometer und bekommt dort einen neuen Namen.',
+    /** v2.0.2: the gift holidays (SPEC 9.1.5). */
+    rulesHoliday:
+      'Feiertage im Eulenpostamt: Bis {time} kannst du so oft tauschen und verschenken, wie du möchtest. Danach zählt dein letzter Tausch wie ein Eulengeschenk für zwei Wochen. Die getauschte Eule erledigt noch ihren Auftrag, fliegt dann zu ihrem neuen Zuhause, behält ihre Kilometer und bekommt dort einen neuen Namen.',
     closed:
       'Gerade darfst du nicht tauschen: Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken oder im Eulenbasar tauschen.',
     closedUntil:
@@ -965,6 +976,8 @@ export const de = {
     swapPick: 'Welche deiner Eulen gibst du dafür?',
     swapConfirm:
       '{name} gegen die angebotene Eule tauschen? {name} fliegt dann zu ihrem neuen Zuhause. Danach kannst du zwei Wochen lang weder Gold noch eine Eule verschenken und nicht tauschen.',
+    swapConfirmHoliday:
+      '{name} gegen die angebotene Eule tauschen? {name} fliegt dann zu ihrem neuen Zuhause. Bis {time} darfst du trotzdem weiter tauschen und verschenken; danach zählt dieser Tausch zwei Wochen lang wie ein Geschenk.',
     swapYes: 'Ja, tauschen',
     swapDone: 'Getauscht! Deine neue Eule wartet unter „Meine Eulen“ auf ihren Namen.',
     mineTitle: 'Deine Angebote',
@@ -1188,6 +1201,18 @@ export const de = {
     banner: 'Du musst noch ein Küken verschenken – bis {until}, sonst entscheidet das Los.',
     bannerAll: 'Du musst noch Küken verschenken – bis {until}, sonst entscheidet das Los.',
     bannerLink: 'Jetzt verschenken',
+  },
+  /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
+  maintenance: {
+    banner:
+      'Bald wird im Eulenpostamt aufgeräumt: Vom {start} bis voraussichtlich {end} bleibt es geschlossen. Die Posteulen bekommen frisches Stroh, die Stangen werden geölt und die Postsäcke geflickt. Solange ruht die ganze Eulenwelt – keine Eule fliegt los oder landet, und nichts geht verloren.',
+    title: 'Das Eulenpostamt ist gerade geschlossen',
+    text: 'Die Posteulen bekommen frisches Stroh, die Stangen werden geölt und die Postsäcke geflickt. Bis voraussichtlich {end} bleiben die Türen zu – danach öffnet sich diese Seite von selbst.',
+    textNoEnd:
+      'Die Posteulen bekommen frisches Stroh, die Stangen werden geölt und die Postsäcke geflickt. Bald sind die Türen wieder offen.',
+    calm: 'Keine Sorge: Deine Briefe, deine Eulen und dein Gold sind sicher verwahrt. Solange gewartet wird, ruht die ganze Eulenwelt; was in der Zeit fällig wäre, holen die Eulen gleich danach nach.',
+    again: 'Nochmal nachsehen',
+    pages: 'Weiterhin erreichbar',
   },
   banner: {
     hide: 'Hinweis ausblenden',
@@ -1518,11 +1543,44 @@ export const de = {
     openaiBotsLimit: 'Tageslimit der Bots aus dem Kontrollzentrum',
     openaiBotsUsed: 'Bots heute verbraucht: {used} von {limit}',
     openaiLimitExplainer: 'Tageslimit des Erklärbärs',
+    /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
+    maintenanceTitle: 'Wartungsmodus',
+    maintenanceIntro:
+      'Während einer Wartung sind App und Bots-Kontrollzentrum für alle geschlossen und zeigen einen Hinweis; nur dieses Adminpanel bleibt erreichbar. Offene Apps werden sofort getrennt, die Eulenwelt ruht (was in der Zeit fällig wäre – Landungen, Zustellungen, Events, Tagesgold –, folgt danach in der richtigen Reihenfolge), und gleich nach dem Beginn wird eine Sicherung erstellt. Ab der Ankündigung sehen alle ein Banner, das sich nicht wegklicken lässt. Die Tage der Wartung zählen für alle aktiven Spieler als aktive Tage.',
+    maintenanceLimits: 'Höchstens {hours} Stunden; Beginn höchstens {days} Tage im Voraus.',
+    maintenanceStartNow: 'Sofort beginnen',
+    maintenanceStart: 'Beginn',
+    maintenanceEnd: 'Ende',
+    maintenanceAnnounce: 'Ankündigen ab (Banner)',
+    maintenancePlan: 'Wartung planen',
+    maintenanceSave: 'Änderung speichern',
+    maintenanceCancel: 'Geplante Wartung absagen',
+    maintenanceEndNow: 'Wartung jetzt beenden',
+    maintenanceChangeEnd: 'Ende ändern',
+    maintenanceNone: 'Keine Wartung geplant.',
+    maintenancePlanned: 'Geplant: {start} bis {end}. Banner ab {announce}.',
+    maintenanceActive: 'Die Wartung läuft seit {start}. Geplantes Ende: {end}.',
+    maintenanceDone: 'Letzte Wartung: {start} bis {end}.',
+    maintenanceBackupRequested: 'Sicherung: wird erstellt …',
+    maintenanceBackupOk: 'Sicherung: erstellt um {time}.',
+    maintenanceBackupFailed: 'Sicherung: fehlgeschlagen – siehe Fehlerprotokoll.',
+    maintenanceConfirmNow:
+      'Die Wartung beginnt sofort, und alle Nutzer werden getrennt. Fortfahren?',
+    maintenanceSaved: 'Gespeichert.',
   },
   /** v0.8: the bots control centre (bots.<domain>, SPEC 10.12). */
   centre: {
     title: 'PostEulen – Bots-Kontrollzentrum',
     loginHeading: 'Anmeldung im Bots-Kontrollzentrum',
+    /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
+    maintenanceTitle: 'Wartung',
+    maintenanceText:
+      'Die Instanz wird gerade gewartet. Das Bots-Kontrollzentrum ist bis voraussichtlich {end} geschlossen. Events, die in diese Zeit fallen, gehen gleich danach auf die Reise.',
+    maintenanceTextNoEnd:
+      'Die Instanz wird gerade gewartet. Das Bots-Kontrollzentrum ist bald wieder offen. Events, die in diese Zeit fallen, gehen gleich danach auf die Reise.',
+    maintenanceBanner:
+      'Wartung angekündigt: Vom {start} bis voraussichtlich {end} sind App und Bots-Kontrollzentrum geschlossen. Events, die in diese Zeit fallen, gehen gleich danach auf die Reise.',
+    maintenanceAgain: 'Nochmal nachsehen',
     sessionExpired:
       'Nach 12 Stunden ohne Aktivität wurdest du abgemeldet. Bitte melde dich neu an.',
     overviewTitle: 'Bots',
@@ -1791,6 +1849,12 @@ export const de = {
     banner_invalid:
       'Der Text des Banners enthält Zeichen, die nicht erlaubt sind (z. B. Emojis), oder fehlt.',
     banner_period: 'Bitte ein Ende in der Zukunft wählen, höchstens 90 Tage nach dem Beginn.',
+    /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
+    maintenance: 'Die Instanz wird gerade gewartet. Bitte versuche es später noch einmal.',
+    maintenance_period: 'Bitte einen Beginn ab jetzt und ein Ende nach dem Beginn wählen.',
+    maintenance_too_long: 'Eine Wartung dauert höchstens 72 Stunden.',
+    maintenance_too_far: 'Eine Wartung lässt sich höchstens 90 Tage im Voraus planen.',
+    maintenance_none: 'Gerade ist keine passende Wartung geplant oder im Gange.',
     internal: 'Da ist etwas schiefgegangen. Bitte versuche es später noch einmal.',
     not_found: 'Das gibt es hier nicht.',
     bad_request: 'Die Anfrage war ungültig.',

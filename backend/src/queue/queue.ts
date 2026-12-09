@@ -38,10 +38,17 @@ export class EventQueue {
   private stopped = true;
   private readonly db: Database;
   private readonly now: () => number;
+  /** v2.0.2: while it says so (a maintenance runs), nothing is processed (SPEC 13 item 17). */
+  private gate: (() => boolean) | undefined;
 
   constructor(db: Database, now: () => number) {
     this.db = db;
     this.now = now;
+  }
+
+  /** v2.0.2: the queue rests while `paused()` is true; due events wait and run afterwards. */
+  setGate(paused: () => boolean): void {
+    this.gate = paused;
   }
 
   on(type: string, handler: Handler): void {
@@ -141,6 +148,8 @@ export class EventQueue {
 
   /** Processes all events due at `until` (default: now), oldest first. Returns their count. */
   runDue(until: number = this.now()): number {
+    // v2.0.2: during a maintenance the world rests; afterwards everything due runs in order.
+    if (this.gate?.()) return 0;
     let processed = 0;
     for (;;) {
       const row = this.db.get<{

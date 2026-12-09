@@ -213,6 +213,16 @@ export const BannerCreate = v.strictObject({
   endsAt: v.pipe(v.number(), v.integer(), v.minValue(0)),
 });
 
+/**
+ * v2.0.2: plan or change a maintenance (SPEC 13 item 17). `startsAt` null = now, `announceAt`
+ * null = at once; while one runs only `endsAt` counts.
+ */
+export const MaintenancePlanBody = v.strictObject({
+  startsAt: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
+  endsAt: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  announceAt: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
+});
+
 /** OpenAI settings (SPEC 13 item 5): the key is write-only. */
 export const OpenAiKey = v.strictObject({
   key: v.pipe(v.string(), v.minLength(20), v.maxLength(300), v.regex(/^[A-Za-z0-9_-]+$/)),

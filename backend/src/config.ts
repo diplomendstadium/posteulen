@@ -47,6 +47,8 @@ export interface Config {
   /** v2.0.1: findings of the daily check for signs of an intrusion and the accepted IDs. */
   readonly iocFile: string;
   readonly iocAcceptFile: string;
+  /** v2.0.2: written at the start of a maintenance – posteulen-maintenance-backup.path makes a backup. */
+  readonly maintenanceBackupFile: string;
   readonly logLevel: string;
   /**
    * v1.4.2: the instance runs in the Tor network only (SPEC 16.6, `install.sh --tor-only`): no
@@ -141,6 +143,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     osvSwitchFile: path.join(dataDir, 'osv-switch'),
     iocFile: path.join(dataDir, 'ioc'),
     iocAcceptFile: path.join(dataDir, 'ioc-accept'),
+    // v2.0.2: the backend asks the root helper for a backup at the start of a maintenance.
+    maintenanceBackupFile: path.join(dataDir, 'maintenance-backup'),
     logLevel: env['POSTEULEN_LOG_LEVEL'] ?? 'info',
     torOnly,
   };

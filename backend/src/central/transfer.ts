@@ -14,6 +14,7 @@ import type { Context } from '../context.ts';
 import { HttpError } from '../http/errors.ts';
 import { randomId } from '../security/ids.ts';
 import { centralBot, mediaOf, type CentralBotRow, type EventRow } from './model.ts';
+import { keepOrClean, type CleanImage } from '../media/images.ts';
 import { checkNewBotName, eventGift, insertEvent } from './admin.ts';
 import { readZip, writeZip, ZipError, type ZipEntry } from './zip.ts';
 
@@ -256,9 +257,41 @@ function makePlan(ctx: Context, file: ExportFileType, targetBotId?: string): Imp
   return { bots, media: file.media.length };
 }
 
+/**
+ * v2.0.2: the pictures of an import file are checked like an upload (SPEC 10.11, Anhang S): a
+ * clean WebP stays as it is, anything else – another format, metadata, too large – is cleaned
+ * (new checksum and size); a picture that cannot be read makes the file invalid.
+ */
+async function cleanMedia(
+  media: ExportFileType['media'],
+  files: Map<string, Buffer>,
+): Promise<ExportFileType['media']> {
+  const cleaned: ExportFileType['media'][number][] = [];
+  for (const item of media) {
+    const content = files.get(item.file);
+    if (!content) throw new HttpError(400, 'import_invalid');
+    let image: CleanImage;
+    try {
+      image = await keepOrClean(content);
+    } catch {
+      throw new HttpError(400, 'import_invalid');
+    }
+    files.set(item.file, image.data);
+    cleaned.push({ ...item, sha256: image.sha256, width: image.width, height: image.height });
+  }
+  return cleaned;
+}
+
 /** Imports as planned (one transaction). New bots always start as drafts. */
-export function applyImport(ctx: Context, zip: Uint8Array, targetBotId?: string): ImportPlan {
-  const { file, files } = parseFile(zip);
+export async function applyImport(
+  ctx: Context,
+  zip: Uint8Array,
+  targetBotId?: string,
+): Promise<ImportPlan> {
+  const parsed = parseFile(zip);
+  const files = parsed.files;
+  // Outside the transaction: cleaning pictures takes a moment (sharp works asynchronously).
+  const file = { ...parsed.file, media: await cleanMedia(parsed.file.media, files) };
   const now = ctx.now();
   return ctx.db.transaction(() => {
     const plan = makePlan(ctx, file, targetBotId);

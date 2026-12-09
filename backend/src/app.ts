@@ -32,6 +32,7 @@ import {
   sendUpdateNotes,
 } from './messages/periodic.ts';
 import { initLetterMilestones, registerMilestoneHandler } from './messages/milestones.ts';
+import { initGiftHoliday, registerGiftHolidayJob } from './messages/holidays.ts';
 import { BotReplies, registerReplyHandler } from './bots/replies.ts';
 import { registerBotRoutes } from './bots/routes.ts';
 import { registerGoldJobs, registerGoldRoutes } from './gold/routes.ts';
@@ -46,6 +47,8 @@ import { registerBotsCentreRoutes } from './central/routes.ts';
 import { keepTorOn, panelTorEnabled, syncTorSwitch, torEnabled } from './ops/tor.ts';
 import { syncAutoUpdateSwitch, syncOsvSwitch } from './admin/server-info.ts';
 import { registerVacationHandlers } from './owls/vacation.ts';
+import { Maintenance } from './ops/maintenance.ts';
+import { registerMaintenanceGate } from './ops/maintenance-gate.ts';
 
 export interface App {
   readonly config: Config;
@@ -145,6 +148,9 @@ export async function createApp(config: Config, options: ContextOptions = {}): P
   ctx.push = new PushService(ctx, options.pushSender, options.pushTimer);
   ctx.botReplies = new BotReplies(ctx, ctx.ai);
   ctx.centralBots = new CentralRunner(ctx, ctx.ai);
+  // v2.0.2: the maintenance mode – the queue rests while one runs (SPEC 13 item 17).
+  ctx.maintenance = new Maintenance(ctx);
+  ctx.queue.setGate(() => ctx.maintenance.active());
   registerLetterHandlers(ctx);
   registerFlightHandlers(ctx);
   registerBazaarHandlers(ctx);
@@ -192,6 +198,9 @@ export async function createApp(config: Config, options: ContextOptions = {}): P
   // v1.5.0: milestones of letters between people – the highest one passed is celebrated once.
   registerMilestoneHandler(ctx);
   initLetterMilestones(ctx);
+  // v2.0.2: the gift holidays (Christmas, Easter) are announced at their start (SPEC 9.1.5).
+  registerGiftHolidayJob(ctx);
+  initGiftHoliday(ctx);
   // v1.4.2: a Tor-only instance cannot switch Tor off – also not with a restored backup of an
   // instance that had it switched off (SPEC 16.6).
   if (config.torOnly) keepTorOn(ctx);
@@ -204,6 +213,8 @@ export async function createApp(config: Config, options: ContextOptions = {}): P
     syncOsvSwitch(ctx);
   }
   registerGoldJobs(ctx);
+  // v2.0.2: the maintenance mode – the gate comes first, before every other route.
+  registerMaintenanceGate({ userApi, botsApi }, ctx);
   registerUserRoutes(userApi, ctx);
   await registerContactRoutes(userApi, ctx);
   registerLetterRoutes(userApi, ctx);
@@ -228,6 +239,7 @@ export async function createApp(config: Config, options: ContextOptions = {}): P
     ctx,
     async close() {
       ctx.queue.stop();
+      ctx.maintenance.stop();
       ctx.push.stop();
       ctx.hub.shutdown();
       await Promise.allSettled([userApi.close(), adminApi.close(), botsApi.close()]);
@@ -238,6 +250,8 @@ export async function createApp(config: Config, options: ContextOptions = {}): P
 
 /** Starts background work: event queue (with daily jobs) and pending pushes. */
 export function startWorkers(app: App): void {
+  // v2.0.2: first the maintenance (a running one keeps the queue resting).
+  app.ctx.maintenance.start();
   app.ctx.queue.start();
   app.ctx.botReplies.kick();
   app.ctx.centralBots.kick();

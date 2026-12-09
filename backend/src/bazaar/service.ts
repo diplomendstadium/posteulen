@@ -23,6 +23,7 @@ import { leftHome } from '../owls/care.ts';
 import { assignLook } from '../owls/look.ts';
 import { owlLabel } from '../owls/globe.ts';
 import { isTradeFlight, routeOf, startTradeFlight, type FlightRow } from '../flights/service.ts';
+import { giftHolidayAt } from '@posteulen/shared/game/holidays.ts';
 
 type After = (work: () => void) => void;
 
@@ -409,6 +410,8 @@ export interface BazaarView {
   readonly open: boolean;
   /** When a player who gave something lately may swap again (null otherwise). */
   readonly giftAgainAt: number | null;
+  /** v2.0.2: the end of the gift holidays running now, or null (SPEC 9.1.5). */
+  readonly holidayUntil: number | null;
   readonly maxOffers: number;
   readonly offers: readonly BazaarOfferView[];
   readonly mine: readonly BazaarOwnOfferView[];
@@ -429,6 +432,7 @@ export function bazaarView(ctx: Context, userId: string, now: number, after: Aft
     return {
       open: false,
       giftAgainAt: giftAgainAt(ctx, userId, now),
+      holidayUntil: giftHolidayAt(now)?.endsAt ?? null,
       maxOffers: BAZAAR.MAX_OFFERS,
       offers: [],
       mine: [],
@@ -492,6 +496,7 @@ export function bazaarView(ctx: Context, userId: string, now: number, after: Aft
   return {
     open: true,
     giftAgainAt: null,
+    holidayUntil: giftHolidayAt(now)?.endsAt ?? null,
     maxOffers: BAZAAR.MAX_OFFERS,
     offers: shown,
     mine,

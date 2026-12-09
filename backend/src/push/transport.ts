@@ -6,7 +6,7 @@
 import dns from 'node:dns/promises';
 import https from 'node:https';
 import net from 'node:net';
-import webpush from 'web-push';
+import { generateRequestDetails } from 'web-push';
 
 /** Address ranges that must never be contacted (private, loopback, link-local, reserved …). */
 const BLOCKED_V4: readonly (readonly [string, number])[] = [
@@ -165,7 +165,7 @@ export async function sendPush(
       ? { error: message, permanent: true }
       : { error: message };
   }
-  const details = webpush.generateRequestDetails(
+  const details = generateRequestDetails(
     {
       endpoint: subscription.endpoint,
       keys: { p256dh: subscription.p256dh, auth: subscription.auth },

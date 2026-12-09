@@ -1,29 +1,57 @@
 /**
- * v1.2.4: the kilometres an own owl has flown in all (SPEC 9.2). Every finished flight adds
- * the distance of its plan; the flights from before the update are counted once.
+ * v1.2.4: the kilometres an own owl has flown in all (SPEC 9.2.1). The flights from before the
+ * update are counted once.
+ * v2.0.2: the kilometres grow at every landing – at each recipient and at home – not only when
+ * the flight ends. `flights.km_credited` remembers what a flight has already added, so nothing
+ * is counted twice (also not after turning back or re-planning: the past of a plan stays).
  */
-import { flownKm, type Segment } from '@posteulen/shared/game/flight.ts';
+import { flownKm, segmentsUntil, type Segment } from '@posteulen/shared/game/flight.ts';
 import type { Context } from '../context.ts';
 import { announceBadges } from './globe.ts';
 
-/** Adds the flown distance of a finished flight to its owl (own owls only). */
-export function addFlownKm(ctx: Context, flight: { owl_id: string | null; plan: string }): void {
-  if (!flight.owl_id) return;
-  const km = flownKm(JSON.parse(flight.plan) as Segment[]);
-  if (!(km > 0)) return;
+interface CreditFlight {
+  readonly id?: string;
+  readonly owl_id: string | null;
+  readonly plan: string;
+}
+
+/**
+ * Adds the distance the owl of a flight has flown up to `at` (the whole plan without `at`) and
+ * not yet credited to the owl (own owls only). Returns the kilometres added.
+ */
+export function addFlownKm(ctx: Context, flight: CreditFlight, at?: number): number {
+  if (!flight.owl_id) return 0;
+  const plan = JSON.parse(flight.plan) as Segment[];
+  const flown = flownKm(at === undefined ? plan : segmentsUntil(plan, at));
+  const credited = flight.id
+    ? (ctx.db.get<{ km_credited: number }>(
+        'SELECT km_credited FROM flights WHERE id = ?',
+        flight.id,
+      )?.km_credited ?? 0)
+    : 0;
+  const km = flown - credited;
+  // Below a metre is rounding (a re-plan rounds the cut point).
+  if (!(km > 1e-3)) return 0;
   ctx.db.run(
     "UPDATE owls SET km_flown = km_flown + ? WHERE id = ? AND kind = 'own'",
     km,
     flight.owl_id,
   );
+  if (flight.id) ctx.db.run('UPDATE flights SET km_credited = ? WHERE id = ?', flown, flight.id);
+  return km;
 }
 
 /**
- * After the kilometres of a finished flight – a new badge (🌍, 🌙, 👑) is announced once
+ * After the kilometres of a landing – a new badge (🌍, 🌙, 👑) is announced once
  * (SPEC 9.2.1).
  */
 export function afterFlownKm(ctx: Context, flight: { owl_id: string | null }, now: number): void {
   if (flight.owl_id) announceBadges(ctx, flight.owl_id, now);
+}
+
+/** v2.0.2: a landing at a recipient – the kilometres so far, then perhaps a new badge. */
+export function creditLanding(ctx: Context, flight: CreditFlight, at: number): void {
+  if (addFlownKm(ctx, flight, at) > 0) afterFlownKm(ctx, flight, at);
 }
 
 /**

@@ -48,6 +48,18 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '2.0.2',
+    title: 'Kerzen im Eulenturm: Version 2.0.2',
+    paragraphs: [
+      'Im Eulenturm wird es festlich – und die Eulen haben dafür ein paar Dinge neu geordnet:',
+      '• Zu Weihnachten (21. bis 24. Dezember) und zu Ostern (Karfreitag bis Ostersonntag) darfst du so oft Gold und Eulen verschenken und im Eulenbasar tauschen, wie du magst. Die übrigen Bedingungen bleiben, und nach den Feiertagen gilt wieder die Pause von 14 Tagen ab deinem letzten Geschenk. Zu Beginn jeder dieser Zeiten schreiben dir die Eulen.',
+      '• Der Kilometerzähler deiner Eule läuft jetzt bei jeder Landung weiter – auch beim Empfänger, nicht erst daheim.',
+      '• Muss der Eulenturm einmal ausgebessert werden, kündigen die Eulen das vorher mit einem Hinweis oben an. Während der Arbeiten ruht die Eulenwelt: Keine Eule fliegt, nichts geht verloren, danach geht es genau dort weiter. Diese Tage zählen für dich als aktive Tage.',
+      '• Bilder in Briefen kommen ohne versteckte Angaben an: Kameramodell, Ort und Ähnliches werden beim Hochladen entfernt.',
+      'Frohe Feiertage und frohes Schreiben!',
+    ],
+  },
+  {
     version: '2.0.1',
     title: 'Laternen über dem Basar: Version 2.0.1',
     paragraphs: [
@@ -597,6 +609,18 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '2.0.2',
+    title: 'Candles in the owl tower: version 2.0.2',
+    paragraphs: [
+      'The owl tower is getting festive – and the owls have rearranged a few things for it:',
+      '• At Christmas (21 to 24 December) and at Easter (Good Friday to Easter Sunday) you may give away gold and owls and swap in the owl bazaar as often as you like. The other conditions stay, and after the holidays the 14-day pause from your last gift applies again. The owls write to you when each of these times begins.',
+      '• Your owl’s mileage now goes up at every landing – at the recipient too, not only back home.',
+      '• If the owl tower ever needs repairs, the owls announce it beforehand with a notice at the top. While the work goes on, the owl world rests: no owl flies, nothing gets lost, and afterwards everything continues right where it stopped. These days count as active days for you.',
+      '• Pictures in letters arrive without hidden details: camera model, location and the like are removed when they are uploaded.',
+      'Happy holidays and happy writing!',
+    ],
+  },
   {
     version: '2.0.1',
     title: 'Lanterns over the bazaar: version 2.0.1',

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as opaque from '@serenity-kit/opaque';
-import webpush from 'web-push';
+import { generateVAPIDKeys } from 'web-push';
 import * as v from 'valibot';
 import { hkdfSha256 } from '@posteulen/shared/crypto/hkdf.ts';
 import { SERVER_CONTEXTS } from '@posteulen/shared/crypto/contexts.ts';
@@ -31,7 +31,7 @@ export class SecretsError extends Error {}
 
 export async function generateSecrets(): Promise<Secrets> {
   await opaque.ready;
-  const vapid = webpush.generateVAPIDKeys();
+  const vapid = generateVAPIDKeys();
   return {
     format: 1,
     opaqueServerSetup: opaque.server.createSetup(),

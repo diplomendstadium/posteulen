@@ -4,57 +4,15 @@
  * any metadata (EXIF, GPS, colour profiles). Every picture is stored once per bot (SHA-256 of the
  * result) and only referenced by events and letters; players never see file names.
  */
-import crypto from 'node:crypto';
-import sharp from 'sharp';
-import { CENTRAL_BOTS } from '@posteulen/shared/constants.ts';
 import type { Context } from '../context.ts';
-import { HttpError } from '../http/errors.ts';
+import { cleanImage, type CleanImage } from '../media/images.ts';
 import { randomId } from '../security/ids.ts';
 
-const ALLOWED = new Set(['jpeg', 'png', 'webp']);
+export type NormalizedImage = CleanImage;
 
-export interface NormalizedImage {
-  readonly data: Buffer;
-  readonly width: number;
-  readonly height: number;
-  readonly sha256: string;
-}
-
-export async function normalizeImage(input: Uint8Array): Promise<NormalizedImage> {
-  if (input.length === 0 || input.length > CENTRAL_BOTS.MEDIA_MAX_UPLOAD_BYTES)
-    throw new HttpError(400, 'media_too_large');
-  const options = {
-    limitInputPixels: CENTRAL_BOTS.MEDIA_MAX_INPUT_PIXELS,
-    failOn: 'error' as const,
-  };
-  let format: string | undefined;
-  try {
-    format = (await sharp(input, options).metadata()).format;
-  } catch {
-    throw new HttpError(400, 'media_invalid');
-  }
-  if (!format || !ALLOWED.has(format)) throw new HttpError(400, 'media_invalid');
-  try {
-    // Without withMetadata() sharp writes no EXIF, XMP or ICC data.
-    const { data, info } = await sharp(input, options)
-      .rotate()
-      .resize({
-        width: CENTRAL_BOTS.MEDIA_MAX_EDGE_PX,
-        height: CENTRAL_BOTS.MEDIA_MAX_EDGE_PX,
-        fit: 'inside',
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 82 })
-      .toBuffer({ resolveWithObject: true });
-    return {
-      data,
-      width: info.width,
-      height: info.height,
-      sha256: crypto.createHash('sha256').update(data).digest('hex'),
-    };
-  } catch {
-    throw new HttpError(400, 'media_invalid');
-  }
+/** v2.0.2: the cleaning itself lives in `media/images.ts` (one place for every upload). */
+export function normalizeImage(input: Uint8Array): Promise<NormalizedImage> {
+  return cleanImage(input);
 }
 
 /** Stores a normalised picture for a bot – once (same picture → same ID). */

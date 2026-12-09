@@ -27,7 +27,12 @@ interface Route {
 }
 
 const SOURCE = path.resolve(import.meta.dirname, '../src');
-const ADMIN_FILES = new Set(['admin/admin-routes.ts', 'admin/operations.ts']);
+// v2.0.2: the maintenance mode is planned in the admin panel.
+const ADMIN_FILES = new Set([
+  'admin/admin-routes.ts',
+  'admin/operations.ts',
+  'ops/maintenance-routes.ts',
+]);
 /** v0.8: the bots control centre is a third API. */
 const BOTS_FILES = new Set(['central/routes.ts']);
 /** Login of admin panel and control centre: the same routes on both APIs. */
@@ -88,6 +93,8 @@ const PUBLIC = [
   'user GET /api/health',
   // v1.3.2: the figures of "Über diese Instanz" on the start page (only counters).
   'user GET /api/instance',
+  // v2.0.2: whether a maintenance is announced or running (also on the start page).
+  'user GET /api/maintenance',
   // v0.9: target of the footer link „Tor-Netz“ (public like the registration mode).
   'user GET /api/onion',
   'user GET /api/registration',

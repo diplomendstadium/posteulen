@@ -26,6 +26,7 @@ import {
 } from '@posteulen/shared/schemas/vouchers.ts';
 import { grantPrivilege, listPrivileged, revokePrivilege } from '../gold/privilege.ts';
 import { registerAdminOperations } from './operations.ts';
+import { registerMaintenanceAdminRoutes } from '../ops/maintenance-routes.ts';
 import { registerPanelAuth } from './panel-auth.ts';
 import { setPanelTorEnabled, setTorEnabled, torOverview } from '../ops/tor.ts';
 import { serverLoad } from './server-load.ts';
@@ -60,6 +61,8 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: Context): void {
   });
 
   registerAdminOperations(app, ctx, authenticated);
+  // v2.0.2: the maintenance mode (SPEC 13 item 17).
+  registerMaintenanceAdminRoutes(app, ctx, authenticated);
 
   // ── Server-Dashboard (v1.2.1, SPEC 13 item 13): grobe Auslastung, keine Spielerdaten ──
   app.get('/api/server-load', { preHandler: authenticated }, async () =>

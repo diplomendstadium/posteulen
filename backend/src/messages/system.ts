@@ -81,7 +81,10 @@ export type SystemMessageType =
   | 'bazaar_trade'
   | 'bazaar_offer_expired'
   | 'bazaar_offer_removed'
-  | 'bazaar_offers_closed';
+  | 'bazaar_offers_closed'
+  /** v2.0.2: the gift holidays begin (SPEC 9.1.5). */
+  | 'gift_holiday_christmas'
+  | 'gift_holiday_easter';
 
 /**
  * Stores a system message without telling open apps (v1.5.3: also usable where only the database

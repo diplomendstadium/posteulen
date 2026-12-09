@@ -17,7 +17,9 @@ export type Topic =
   /** v0.7.2: an own owl came home (overlay). */
   | 'homecomings'
   /** v0.8.2: timed banners of the admin. */
-  | 'banners';
+  | 'banners'
+  /** v2.0.2: a maintenance was announced, changed or begins (SPEC 13 item 17). */
+  | 'maintenance';
 
 const MAX_PER_USER = 3;
 const HEARTBEAT_MS = 25_000;
@@ -67,6 +69,12 @@ export class EventHub {
   close(userId: string): void {
     for (const stream of this.streams.get(userId) ?? []) stream.end();
     this.streams.delete(userId);
+  }
+
+  /** v2.0.2: ends every stream (start of a maintenance); the apps then show the notice. */
+  closeAll(): void {
+    for (const set of this.streams.values()) for (const stream of set) stream.end();
+    this.streams.clear();
   }
 
   connected(userId: string): number {

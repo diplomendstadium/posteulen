@@ -19,6 +19,7 @@ import { createContext } from './context.ts';
 import { applyImport, exportBots, planImport } from './central/transfer.ts';
 import { reportTorError, setTorStatus } from './ops/tor.ts';
 import { logError } from './ops/error-log.ts';
+import { setMaintenanceBackup } from './ops/maintenance.ts';
 
 function fail(message: string): never {
   console.error(`Fehler: ${message}`);
@@ -169,7 +170,7 @@ async function main(argv: string[]): Promise<void> {
         } else {
           if (!values.file) fail('--file fehlt');
           const zip = fs.readFileSync(path.resolve(values.file));
-          const plan = values.apply ? applyImport(app.ctx, zip) : planImport(app.ctx, zip);
+          const plan = values.apply ? await applyImport(app.ctx, zip) : planImport(app.ctx, zip);
           for (const bot of plan.bots) {
             const events = bot.events.reduce<Record<string, number>>((count, event) => {
               count[event.action] = (count[event.action] ?? 0) + 1;
@@ -333,6 +334,25 @@ async function main(argv: string[]): Promise<void> {
       return;
     }
 
+    case 'maintenance-backup': {
+      // v2.0.2: backup.sh reports the backup at the start of a maintenance (SPEC 13 item 17).
+      const [state] = rest;
+      if (state !== 'ok' && state !== 'failed')
+        fail('Aufruf: posteulen-cli maintenance-backup <ok|failed>');
+      const config = configFromEnv();
+      if (!fs.existsSync(config.databaseFile)) fail(`Datenbank fehlt: ${config.databaseFile}`);
+      const db = openDatabase(config.databaseFile);
+      try {
+        if (schemaState(db, loadMigrations()).kind !== 'current')
+          fail('Bitte zuerst „posteulen-cli migrate“ ausführen.');
+        const changed = setMaintenanceBackup(db, state, Date.now());
+        console.log(changed ? `Sicherung der Wartung: ${state}` : 'Keine Sicherung angefordert.');
+      } finally {
+        db.close();
+      }
+      return;
+    }
+
     case 'backup': {
       const { values } = parseArgs({ args: rest, options: { out: { type: 'string' } } });
       if (!values.out) fail('--out fehlt');
@@ -352,7 +372,7 @@ async function main(argv: string[]): Promise<void> {
 
     default:
       console.error(
-        'Aufruf: posteulen-cli <setup|migrate|check|admin-init|admin-reset|bots-init|bots-reset|bots-export|bots-import|caddyfile|backup|tor-status|version|schema-version>',
+        'Aufruf: posteulen-cli <setup|migrate|check|admin-init|admin-reset|bots-init|bots-reset|bots-export|bots-import|caddyfile|backup|maintenance-backup|tor-status|version|schema-version>',
       );
       process.exit(2);
   }

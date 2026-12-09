@@ -118,6 +118,8 @@ export interface Context {
   random(): number;
   /** v1.4.2: free space for the database (SPEC 13 item 14). */
   readonly storage: StorageWatch;
+  /** v2.0.2: set right after creation – the maintenance mode (SPEC 13 item 17). */
+  maintenance: import('./ops/maintenance.ts').Maintenance;
 }
 
 /** A prepared transport (letter, gold, gift), valid for 5 minutes (SPEC Anhang L.4). */
@@ -245,5 +247,6 @@ export async function createContext(
     flightTimeScale: options.flightTimeScale ?? 1,
     random: options.random ?? secureRandom,
     storage: new StorageWatch(options.freeBytes ?? (() => measureFree(config.dataDir))),
+    maintenance: undefined as unknown as import('./ops/maintenance.ts').Maintenance,
   };
 }

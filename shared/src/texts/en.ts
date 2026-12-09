@@ -489,6 +489,11 @@ export const en: Texts = {
       'You have ended holiday mode. Your owls are setting off home from Inchlonaig straight away.',
     /** v1.5.0: the instance celebrates letters between people (the long text: messages.ts). */
     letters_milestone: '🎉 {count} letters between people – the owlery is celebrating!',
+    /** v2.0.2: the gift holidays begin (SPEC 9.1.5). */
+    gift_holiday_christmas:
+      '🎄 Merry Christmas from the owl post office! Until {until} the post owls turn a blind eye: if you are an active player, you may give gold and owls and swap in the owl bazaar as often as you like – go and make someone happy! Afterwards the usual rules apply again, and a gift from these days then counts too.',
+    gift_holiday_easter:
+      '🥚 Happy Easter from the owl post office! Until {until} the post owls turn a blind eye: if you are an active player, you may give gold and owls and swap in the owl bazaar as often as you like – go and make someone happy! Afterwards the usual rules apply again, and a gift from these days then counts too.',
     deletion_warning:
       'Your account will be deleted in 30 days if you do not sign in. Any use of the app prevents this.',
     deletion_cancelled: 'The deletion of your account has been cancelled.',
@@ -694,6 +699,9 @@ export const en: Texts = {
       'Only active players can give away gold or an owl, or swap at the owl bazaar, once every two weeks.',
     giftRecent:
       'You have already given away or swapped gold or an owl in the last two weeks. From {time} you can give something again.',
+    /** v2.0.2: the gift holidays (SPEC 9.1.5). */
+    giftHoliday:
+      'Holidays at the owl post office: until {time} you can give away gold and owls as often as you like. Afterwards your last gift counts again for two weeks.',
     stateBrooding: 'Brooding until {until}.',
     stateMenagerie: 'Helping out at the owl post office until {until}.',
     loanUntil: 'Loan owl – must take off by {until}.',
@@ -895,6 +903,9 @@ export const en: Texts = {
       'At the owl bazaar, owl keepers swap their owls – one for one, without any gold. Nobody learns who made an offer or with whom you swap, and nothing gives away where the other owl lives.',
     rules:
       'A swap counts as an owl gift for both of you: for two weeks afterwards neither of you can give away gold or an owl or swap again. The swapped owl finishes its errand, then flies to its new home, keeps its kilometres and gets a new name there.',
+    /** v2.0.2: the gift holidays (SPEC 9.1.5). */
+    rulesHoliday:
+      'Holidays at the owl post office: until {time} you can swap and give as often as you like. Afterwards your last swap counts as an owl gift for two weeks. The swapped owl finishes its errand, then flies to its new home, keeps its kilometres and gets a new name there.',
     closed:
       'You cannot swap right now: only active players can give away gold or an owl, or swap at the owl bazaar, once every two weeks.',
     closedUntil:
@@ -917,6 +928,8 @@ export const en: Texts = {
     swapPick: 'Which of your owls do you give for it?',
     swapConfirm:
       'Swap {name} for the owl on offer? {name} will then fly to its new home. For two weeks afterwards you cannot give away gold or an owl or swap again.',
+    swapConfirmHoliday:
+      'Swap {name} for the owl on offer? {name} will then fly to its new home. Until {time} you may still swap and give as you like; afterwards this swap counts as a gift for two weeks.',
     swapYes: 'Yes, swap',
     swapDone: 'Swapped! Your new owl is waiting for its name under “My owls”.',
     mineTitle: 'Your offers',
@@ -1132,6 +1145,18 @@ export const en: Texts = {
     banner: 'You still have to give a chick away – by {until}, or the lot decides.',
     bannerAll: 'You still have to give chicks away – by {until}, or the lot decides.',
     bannerLink: 'Give it away now',
+  },
+  /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
+  maintenance: {
+    banner:
+      'The owl post office is due for a tidy-up: from {start} until about {end} it will be closed. The post owls get fresh straw, the perches are oiled and the mailbags mended. Meanwhile the whole owl world rests – no owl takes off or lands, and nothing gets lost.',
+    title: 'The owl post office is closed right now',
+    text: 'The post owls are getting fresh straw, the perches are being oiled and the mailbags mended. The doors stay shut until about {end} – then this page opens again by itself.',
+    textNoEnd:
+      'The post owls are getting fresh straw, the perches are being oiled and the mailbags mended. The doors will open again soon.',
+    calm: 'Don’t worry: your letters, your owls and your gold are safely kept. While the work goes on, the whole owl world rests; whatever falls due meanwhile, the owls catch up on right afterwards.',
+    again: 'Check again',
+    pages: 'Still available',
   },
   banner: {
     hide: 'Hide notice',
@@ -1446,10 +1471,42 @@ export const en: Texts = {
     openaiBotsLimit: 'Daily limit of the control-centre bots',
     openaiBotsUsed: 'Bots used today: {used} of {limit}',
     openaiLimitExplainer: 'Daily limit of the Explainer Bear',
+    /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
+    maintenanceTitle: 'Maintenance mode',
+    maintenanceIntro:
+      'During a maintenance the app and the bots control centre are closed for everyone and show a notice; only this admin panel stays reachable. Open apps are cut off at once, the owl world rests (whatever falls due meanwhile – landings, deliveries, events, daily gold – follows afterwards in the right order), and a backup is made right after the start. From the announcement on, everyone sees a banner that cannot be closed. The days of the maintenance count as active days for all active players.',
+    maintenanceLimits: 'At most {hours} hours; the start at most {days} days ahead.',
+    maintenanceStartNow: 'Start at once',
+    maintenanceStart: 'Start',
+    maintenanceEnd: 'End',
+    maintenanceAnnounce: 'Announce from (banner)',
+    maintenancePlan: 'Plan maintenance',
+    maintenanceSave: 'Save change',
+    maintenanceCancel: 'Cancel planned maintenance',
+    maintenanceEndNow: 'End maintenance now',
+    maintenanceChangeEnd: 'Change end',
+    maintenanceNone: 'No maintenance planned.',
+    maintenancePlanned: 'Planned: {start} to {end}. Banner from {announce}.',
+    maintenanceActive: 'Maintenance running since {start}. Planned end: {end}.',
+    maintenanceDone: 'Last maintenance: {start} to {end}.',
+    maintenanceBackupRequested: 'Backup: being made …',
+    maintenanceBackupOk: 'Backup: made at {time}.',
+    maintenanceBackupFailed: 'Backup: failed – see the error log.',
+    maintenanceConfirmNow: 'The maintenance starts at once and all users are cut off. Continue?',
+    maintenanceSaved: 'Saved.',
   },
   centre: {
     title: 'PostEulen – Bots control centre',
     loginHeading: 'Sign in to the bots control centre',
+    /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
+    maintenanceTitle: 'Maintenance',
+    maintenanceText:
+      'The instance is being maintained. The bots control centre is closed until about {end}. Events that fall into this time set off right afterwards.',
+    maintenanceTextNoEnd:
+      'The instance is being maintained. The bots control centre will open again soon. Events that fall into this time set off right afterwards.',
+    maintenanceBanner:
+      'Maintenance announced: from {start} until about {end} the app and the bots control centre are closed. Events that fall into this time set off right afterwards.',
+    maintenanceAgain: 'Check again',
     sessionExpired: 'You were signed out after 12 hours without activity. Please sign in again.',
     overviewTitle: 'Bots',
     overviewIntro:
@@ -1711,6 +1768,12 @@ export const en: Texts = {
     banner_invalid:
       'The banner text contains characters that are not allowed (e.g. emojis), or is missing.',
     banner_period: 'Please choose an end in the future, at most 90 days after the start.',
+    /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
+    maintenance: 'The instance is being maintained. Please try again later.',
+    maintenance_period: 'Please choose a start from now on and an end after the start.',
+    maintenance_too_long: 'A maintenance lasts at most 72 hours.',
+    maintenance_too_far: 'A maintenance can be planned at most 90 days ahead.',
+    maintenance_none: 'No matching maintenance is planned or running right now.',
     internal: 'Something went wrong. Please try again later.',
     not_found: 'That does not exist here.',
     bad_request: 'The request was invalid.',

@@ -4,6 +4,7 @@
  */
 import { DEFAULT_LANGUAGE, isLanguage } from '@posteulen/shared/i18n.ts';
 import { giftAgainAt, giftBlockOf } from '../accounts/stats.ts';
+import { giftHolidayAt } from '@posteulen/shared/game/holidays.ts';
 import { dailyWage } from '@posteulen/shared/game/gold.ts';
 import * as opaque from '@serenity-kit/opaque';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -760,6 +761,8 @@ export function profileOf(ctx: Context, userId: string) {
     canGift: giftBlockOf(ctx, userId, ctx.now()) === null,
     // v1.5.2: only held back by a gift in the last two weeks – from when it goes again.
     giftAgainAt: giftAgainAt(ctx, userId, ctx.now()),
+    // v2.0.2: the end of the gift holidays running now (Christmas, Easter), or null.
+    giftHolidayUntil: giftHolidayAt(ctx.now())?.endsAt ?? null,
     // v1.3.1: the pouch (SPEC 9.1.6) and the privilege set by the admin (SPEC 9.1.7).
     bag: { biscuits: row.bag_biscuits, treats: row.bag_treats, mealworms: row.bag_mealworms },
     // v1.5.1: hide paid feeding, planned delivery (SPEC 8.4, 8.10).

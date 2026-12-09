@@ -8,9 +8,9 @@
   "dependencies": {
     "@fastify/cookie": "11.1.5",
     "@serenity-kit/opaque": "1.1.0",
-    "altcha-lib": "2.8.0",
-    "fastify": "5.12.7",
+    "altcha-lib": "2.10.0",
+    "fastify": "5.12.8",
     "sharp": "0.35.5",
-    "web-push": "3.6.7"
+    "web-push": "4.0.0"
   }
 }

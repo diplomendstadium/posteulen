@@ -1,0 +1,11 @@
+# PostEulen – Beginn einer Wartung im Adminpanel (v2.0.2, SPEC 13 Punkt 17).
+# Das Backend schreibt nur den Zeitpunkt in diese Datei; dann folgt eine Sicherung.
+[Unit]
+Description=PostEulen: Beginn einer Wartung beobachten
+
+[Path]
+PathModified=/var/lib/posteulen/maintenance-backup
+Unit=posteulen-maintenance-backup.service
+
+[Install]
+WantedBy=multi-user.target
