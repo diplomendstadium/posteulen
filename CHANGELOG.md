@@ -3,6 +3,38 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v2.0.2 – Kerzen im Eulenturm
+
+Wünsche des Auftraggebers (SPEC Anhang F, D-577 bis D-584).
+
+**Neu:**
+
+- **Abhängigkeiten bei jeder Version:** Neue Kernregel 0 der SPEC – jedes Update bringt alle Abhängigkeiten und eingebundenen Bausteine auf den neuesten zulässigen Stand (14-Tage-Regel, indirekte Pakete per neu erzeugtem Lockfile, Sicherheitskorrekturen sofort). Reine Aktualisierungsversionen braucht es dadurch nicht.
+- **Feiertage zum Verschenken:** Vom 21. bis 24. Dezember und von Karfreitag bis Ostersonntag (UTC) entfällt die Grenze von einem Geschenk bzw. Tausch je 14 Tage; die Aktivitätsbedingungen bleiben, danach zählt das letzte Geschenk. Zu Beginn eine Systemnachricht an alle (🎄 bzw. 🥚), Hinweise in „Meine Eulen“ und im Eulenbasar.
+- **Wartungsmodus im Adminpanel:** Ankündigung (Standard 48 Stunden vorher), Beginn (oder sofort) und Ende planen, höchstens 72 Stunden. Ab der Ankündigung ein Banner ohne Wegklicken in App und Kontrollzentrum; während der Wartung Hinweisseiten statt App und Kontrollzentrum (`503 maintenance`), getrennte Live-Verbindungen, die Eulenwelt ruht und holt danach alles in der richtigen Reihenfolge nach, Sicherung gleich nach dem Trennen; Wartungstage zählen als aktive Tage.
+- **Bilder ohne Metadaten überall:** ein Baustein (`backend/src/media/images.ts`) für alle Bilder, der das Ergebnis mit einem eigenen Parser auf EXIF, GPS, XMP, IPTC, ICC und Textblöcke prüft; für künftige Bilder zwischen Menschen eine Bereinigung im Browser vor dem Verschlüsseln vorbereitet.
+
+**Geändert:**
+
+- **Kilometer bei jeder Landung:** Der Kilometerstand wächst schon bei der Zustellung beim Empfänger, nicht erst bei der Heimkehr (Abzeichen ebenso).
+- **Abhängigkeiten aktualisiert** (Stichtag 2026-11-25): u. a. `fastify` 5.12.8, `svelte` 5.59.2, `vite` 8.3.8, `vitest` 5.1.2, `@playwright/test` 1.65.1, `eslint` 10.15.0, `typescript-eslint` 8.74.0, `prettier` 3.10.1 (der Code ist neu formatiert), `web-push` 4.0.0 (jetzt ein reines ES-Modul, benannte Importe), `altcha-lib` 2.10.0, `@hpke/*`, `suncalc` 2.1.4; Lockfile neu erzeugt; Node.js 26.15.0 in der Entwicklung.
+- Update-Nachricht, Hilfe, Startseite, Erklärbär, README, SPEC und PROMPT auf Deutsch und Englisch aktualisiert.
+
+**Behoben:**
+
+- **Import von Bots:** Bilder aus einer ZIP-Datei wurden ungeprüft übernommen und konnten Metadaten behalten. Jetzt wird jedes bereinigt.
+- **`minimatch`** (nur Entwicklung): GHSA-3924-r96c-gp9w, per Override auf 11.0.10.
+
+**Tests:** `shared/test/v202.test.ts` (Osterformel, Feiertage, `giftBlock` an Feiertagen, Metadaten-Parser für JPEG, PNG und WebP), `backend/test/v202.test.ts` (Kilometer beim Empfänger, Systemnachricht, Geschenke an und nach Feiertagen, Basar, Wartung mit 503, Nachholen, Sicherung, aktive Tage, Bilder und Import), `web/test/v202.test.ts` (`fitInside`); angepasst `routes`, `v02`, `v03`, `v201` und drei Web-Tests.
+
+### Hinweise für Betreiber
+
+- **Migration 0034:** neue Spalte `flights.km_credited` und Tabelle `maintenance`; läuft beim Update automatisch.
+- **Neue Units:** `posteulen-maintenance-backup.path` mit `posteulen-maintenance-backup.service` (Sicherung zu Beginn einer Wartung, Grund `wartung`); das Update installiert und startet sie selbst.
+- **Neuer täglicher Job** `gift_holiday` (00:00 UTC). Wer das Update während der Feiertage einspielt, dessen Spieler bekommen die Feiertagsnachricht beim Start.
+- **Abhängigkeiten:** viele npm-Pakete in neuen Versionen (siehe `DEPENDENCIES.md`); keine neuen Pakete, keine neuen Verbindungsziele.
+- Update wie immer mit `sudo posteulen-update`.
+
 ## v2.0.1 – Laternen über dem Basar
 
 Wünsche des Auftraggebers (SPEC Anhang F, D-569 bis D-576).

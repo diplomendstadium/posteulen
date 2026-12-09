@@ -1,26 +1,26 @@
 # PostEulen.de – Abhängigkeiten
 
-> Stand: Version 2.0.1 (2026-12-06): keine neuen Abhängigkeiten (die Prüfung auf Einbruchsspuren nutzt nur Werkzeuge, die auf Debian 13 schon da sind: `ss`, `dpkg`, `sha256sum`, `find`). Zuletzt neu (1.4.3) `uqr` (QR-Code der Zwei-Faktor-Anmeldung); TOTP läuft mit dem eingebauten `node:crypto`. Alle Versionen sind im Lockfile exakt gepinnt (`package-lock.json`). Regel für die Versionswahl: die neueste Version, die mindestens 14 Tage alt ist; Ausnahmen nur für Sicherheitskorrekturen. Zu 1.0.0 wurden alle direkten Abhängigkeiten nach dieser Regel aktualisiert (`@fastify/cookie`, `altcha-lib`, `svelte`, `@types/node`, `eslint`, `typescript-eslint`, `svelte-check`, `globals`); `typescript` bleibt bei 6.x, die indirekten Pakete auf dem Stand des Lockfiles. `sharp` ist auch Laufzeitabhängigkeit des Backends (Bilder der Bots); auf dem Server kommt das Debian-Paket `tor` für den Onion-Dienst dazu. Alle Lizenzen sind OSI-anerkannt bzw. für Schriften die SIL OFL 1.1.
-> `npm audit` vom 2026-12-04: **0 Funde** (Laufzeit- und Entwicklungs-Abhängigkeiten). Regel: Laufzeit 0 Funde Pflicht, Entwicklung blockiert ab „hoch“.
+> Stand: Version 2.0.2 (2026-12-09): **alle Abhängigkeiten aktualisiert** (Pflicht bei jeder Version, SPEC 0.2 Regel 0): die direkten nach der 14-Tage-Regel (Stichtag 2026-11-25), die indirekten durch ein neu erzeugtes Lockfile (`npm install --before=2026-11-25T23:59:59Z`); Ausnahme für eine Sicherheitskorrektur: `minimatch` 11.0.10 (siehe „Bekannte Funde“). Noch nicht 14 Tage alt und ohne Sicherheitsbezug, daher beim nächsten Mal: `sharp` 0.35.6, `valibot` 1.6.0, `globals` 17.15.0, `svelte-check` 4.7.9, die `@fontsource`-Schriften 5.3.1. Keine neuen Pakete: Metadaten in Bildern liest ein eigener kleiner Parser (`shared/src/media/metadata.ts`), die Osterformel ist eigener Code. Zuletzt neu (1.4.3) `uqr` (QR-Code der Zwei-Faktor-Anmeldung); TOTP läuft mit dem eingebauten `node:crypto`. Alle Versionen sind im Lockfile exakt gepinnt (`package-lock.json`). Regel für die Versionswahl: die neueste Version, die mindestens 14 Tage alt ist; Ausnahmen nur für Sicherheitskorrekturen. `typescript` bleibt bei 6.x (D-11). `sharp` ist auch Laufzeitabhängigkeit des Backends (Bilder); auf dem Server kommt das Debian-Paket `tor` für den Onion-Dienst dazu. Alle Lizenzen sind OSI-anerkannt bzw. für Schriften die SIL OFL 1.1.
+> `npm audit` vom 2026-12-09: **0 Funde** (Laufzeit- und Entwicklungs-Abhängigkeiten). Regel: Laufzeit 0 Funde Pflicht, Entwicklung blockiert ab „hoch“.
 > Vollständige Liste aller indirekten Pakete mit Lizenz: `npm run deps:report` (Lizenzen MIT, Apache-2.0, ISC, BSD-2/3-Clause, MPL-2.0, LGPL-3.0-or-later (libvips in sharp, Build und seit v0.8 Bilder der Bots), BlueOak-1.0.0, 0BSD, OFL-1.1).
 
 ## Laufzeit – Backend
 
 | Paket | Version | Lizenz | Zweck |
 |---|---|---|---|
-| Node.js | 26.x LTS „Lithium“ (Entwicklung: 26.13.0) | MIT | Laufzeit; eingebaut genutzt: `node:sqlite`, `node:crypto`, WebCrypto, Type-Stripping |
-| `fastify` | 5.12.7 | MIT | HTTP-Server, Routing, Schema-Hooks |
+| Node.js | 26.x LTS „Lithium“ (Entwicklung: 26.15.0, Sicherheitsversion) | MIT | Laufzeit; eingebaut genutzt: `node:sqlite`, `node:crypto`, WebCrypto, Type-Stripping |
+| `fastify` | 5.12.8 | MIT | HTTP-Server, Routing, Schema-Hooks |
 | `@fastify/cookie` | 11.1.5 | MIT | Cookies lesen und setzen |
 | `pino` | über Fastify | MIT | strukturiertes Logging mit Redaktion (keine eigene Abhängigkeit, kommt mit Fastify) |
 | `valibot` | 1.5.0 | MIT | Schema-Validierung, gemeinsam mit dem Browser (`shared/`, D-13) |
 | `@serenity-kit/opaque` | 1.1.0 | MIT | OPAQUE (RFC 9807; auf Basis von opaque-ke 4.0.0) |
 | `libsodium-wrappers-sumo` | 0.8.4 (libsodium 1.0.22) | ISC | Ed25519, X25519, XChaCha20-Poly1305, Zufall, Padding |
-| `@hpke/core` | 1.9.0 | MIT | HPKE (RFC 9180) |
-| `@hpke/dhkem-x25519` | 1.8.0 | MIT | HPKE-KEM DHKEM(X25519, HKDF-SHA256) |
-| `@hpke/chacha20poly1305` | 1.8.0 | MIT | HPKE-AEAD ChaCha20-Poly1305 |
-| `web-push` | 3.6.7 | MPL-2.0 | VAPID und Nutzlast-Verschlüsselung (RFC 8291/8292); der Versand läuft über einen eigenen HTTPS-Client (D-06) |
-| `altcha-lib` | 2.8.0 | MIT | ALTCHA-Challenges erzeugen und prüfen |
-| `suncalc` | 2.1.1 | BSD-2-Clause | Sonnenhöhe (Flug Tag/Nacht, Karte). Hinweis: Im npm-Paket fehlt das Feld `license`; die LICENSE-Datei im Repository ist BSD-2-Clause |
+| `@hpke/core` | 1.10.1 | MIT | HPKE (RFC 9180) |
+| `@hpke/dhkem-x25519` | 1.8.1 | MIT | HPKE-KEM DHKEM(X25519, HKDF-SHA256) |
+| `@hpke/chacha20poly1305` | 1.8.1 | MIT | HPKE-AEAD ChaCha20-Poly1305 |
+| `web-push` | 4.0.0 | MPL-2.0 | VAPID und Nutzlast-Verschlüsselung (RFC 8291/8292); der Versand läuft über einen eigenen HTTPS-Client (D-06). Seit 4.0 ein reines ES-Modul: benannte Importe (`generateVAPIDKeys`, `generateRequestDetails`) |
+| `altcha-lib` | 2.10.0 | MIT | ALTCHA-Challenges erzeugen und prüfen |
+| `suncalc` | 2.1.4 | BSD-2-Clause | Sonnenhöhe (Flug Tag/Nacht, Karte). Hinweis: Im npm-Paket fehlt das Feld `license`; die LICENSE-Datei im Repository ist BSD-2-Clause |
 
 Indirekte Laufzeit-Abhängigkeiten: rund 100 Pakete (vor allem Fastify und Pino). Die vollständige Liste mit Lizenzen erzeugt `npm run deps:report` aus dem Lockfile.
 
@@ -28,10 +28,10 @@ Indirekte Laufzeit-Abhängigkeiten: rund 100 Pakete (vor allem Fastify und Pino)
 
 | Paket | Version | Lizenz | Zweck |
 |---|---|---|---|
-| `svelte` | 5.57.3 | MIT | UI-Framework (kompiliert, ohne SSR) |
+| `svelte` | 5.59.2 | MIT | UI-Framework (kompiliert, ohne SSR) |
 | `@serenity-kit/opaque`, `libsodium-wrappers-sumo`, `@hpke/*`, `valibot`, `suncalc` | wie oben | wie oben | Client-Kryptografie, Schemas, Kartenanzeige |
 | `uqr` | 0.1.3 | MIT | QR-Code für Authenticator-Apps bei der Zwei-Faktor-Anmeldung (App, Adminpanel, Kontrollzentrum; `shared/src/qr.ts`, als SVG-Pfad gezeichnet), ohne Abhängigkeiten |
-| `altcha-lib` | 2.8.0 | MIT | Lösen der Proof-of-Work-Aufgabe im Browser; eigene kleine Oberfläche statt des ALTCHA-Widgets (strikte CSP) |
+| `altcha-lib` | 2.10.0 | MIT | Lösen der Proof-of-Work-Aufgabe im Browser; eigene kleine Oberfläche statt des ALTCHA-Widgets (strikte CSP) |
 | `@fontsource/atkinson-hyperlegible-next` | 5.3.0 | OFL-1.1 | Fließtext und alle Namen |
 | `@fontsource/cinzel-decorative` | 5.3.0 | OFL-1.1 | Zierschrift für Überschriften (F-08) |
 | `@fontsource/dancing-script` | 5.3.0 | OFL-1.1 | Handschrift für eigene Briefe (v0.3, D-112; veröffentlicht 2026-07-19) |
@@ -42,25 +42,25 @@ Indirekte Laufzeit-Abhängigkeiten: rund 100 Pakete (vor allem Fastify und Pino)
 
 | Paket | Version | Lizenz | Zweck |
 |---|---|---|---|
-| `vite` | 8.3.5 | MIT | Build von `web/` und `admin/` (Rolldown, vorkompilierte Binärdateien) |
-| `@sveltejs/vite-plugin-svelte` | 7.3.1 | MIT | Svelte in Vite |
-| `typescript` | 6.0.3 | Apache-2.0 | Typprüfung (`tsc --noEmit`). Nicht 7.x, weil typescript-eslint dafür noch keine Unterstützung hat (D-11) |
+| `vite` | 8.3.8 | MIT | Build von `web/` und `admin/` (Rolldown, vorkompilierte Binärdateien) |
+| `@sveltejs/vite-plugin-svelte` | 7.3.2 | MIT | Svelte in Vite |
+| `typescript` | 6.0.3 | Apache-2.0 | Typprüfung (`tsc --noEmit`). Nicht 7.x, weil typescript-eslint (auch 8.74.0) nur `typescript <6.1.0` unterstützt (D-11) |
 | `svelte-check` | 4.7.8 | MIT | Typprüfung der Svelte-Komponenten |
-| `eslint` | 10.14.0 | MIT | Lint |
-| `typescript-eslint` | 8.72.1 | MIT | Lint-Regeln für TypeScript |
-| `eslint-plugin-svelte` | 3.23.1 | MIT | Lint für Svelte, u. a. `no-at-html-tags` als Fehler |
-| `prettier` | 3.9.10 | MIT | Formatierung |
-| `prettier-plugin-svelte` | 4.1.1 | MIT | Formatierung von Svelte |
-| `vitest` | 5.0.5 | MIT | Unit- und Integrationstests |
-| `@vitest/coverage-v8` | 5.0.5 | MIT | Abdeckung |
-| `fast-check` | 4.10.2 | MIT | Property-based Tests |
-| `@playwright/test` | 1.64.1 | Apache-2.0 | Ende-zu-Ende-Tests, Screenshots (Browser werden nur auf dem Entwicklungsrechner geladen, nie auf dem Server) |
-| `@axe-core/playwright` (mit `axe-core` 4.14.0) | 4.14.0 | MPL-2.0 | Automatische Prüfung der Barrierefreiheit (WCAG 2.2 AA) in den E2E-Tests (D-93) |
-| `@types/node` | 26.6.6 | MIT | Typen für Node.js |
+| `eslint` | 10.15.0 | MIT | Lint |
+| `typescript-eslint` | 8.74.0 | MIT | Lint-Regeln für TypeScript |
+| `eslint-plugin-svelte` | 3.24.1 | MIT | Lint für Svelte, u. a. `no-at-html-tags` als Fehler |
+| `prettier` | 3.10.1 | MIT | Formatierung |
+| `prettier-plugin-svelte` | 4.2.0 | MIT | Formatierung von Svelte |
+| `vitest` | 5.1.2 | MIT | Unit- und Integrationstests |
+| `@vitest/coverage-v8` | 5.1.2 | MIT | Abdeckung |
+| `fast-check` | 4.11.0 | MIT | Property-based Tests |
+| `@playwright/test` | 1.65.1 | Apache-2.0 | Ende-zu-Ende-Tests, Screenshots (Browser werden nur auf dem Entwicklungsrechner geladen, nie auf dem Server) |
+| `@axe-core/playwright` (mit `axe-core` 4.14.1) | 4.14.1 | MPL-2.0 | Automatische Prüfung der Barrierefreiheit (WCAG 2.2 AA) in den E2E-Tests (D-93) |
+| `@types/node` | 26.6.10 | MIT | Typen für Node.js |
 | `@types/web-push` | 3.6.4 | MIT | Typen für web-push |
 | `@eslint/js` | 10.0.1 | MIT | Grundregeln für ESLint |
 | `globals` | 17.14.0 | MIT | Liste globaler Bezeichner für ESLint |
-| `sharp` | 0.35.5 | Apache-2.0 (libvips: LGPL-3.0) | Eulenbilder → WebP beim Build; seit v0.8 auch zur Laufzeit im Backend: Bilder der Bots normalisieren (WebP, ohne Metadaten, SPEC 10.11, D-240); vorkompilierte Binärdatei für amd64 und arm64, nichts wird auf dem Server kompiliert (D-16) |
+| `sharp` | 0.35.5 | Apache-2.0 (libvips: LGPL-3.0) | Eulenbilder → WebP beim Build; seit v0.8 auch zur Laufzeit im Backend: Bilder der Bots normalisieren; seit v2.0.2 zentral für jedes hochgeladene oder importierte Bild (`backend/src/media/images.ts`: aufrecht drehen, höchstens 1.600 px, neu als WebP kodieren, danach ohne EXIF/GPS/XMP/IPTC/ICC/Kommentar geprüft, SPEC 10.11); vorkompilierte Binärdatei für amd64 und arm64, nichts wird auf dem Server kompiliert (D-16) |
 
 ## Werkzeug Kartendaten (`tools/map/`, nur Entwicklungsrechner)
 
@@ -108,10 +108,11 @@ Beide Listen lädt der Browser nur auf der Seite „Konto erstellen“ und nur i
 | `shellcheck` 0.10.0 | Debian (nur Entwicklung und Test, D-36) | GPL-3.0 | Skriptprüfung |
 | `qemu-system-x86`, `xorriso` | Debian (nur Entwicklungsrechner) | GPL-2.0 | VM-Test (D-22) |
 
-## Bekannte Funde (`npm audit`, Stand 2026-12-04: keine offenen)
+## Bekannte Funde (`npm audit`, Stand 2026-12-09: keine offenen)
 
 | Paket | Schwere | Advisory | Weg | Bewertung |
 |---|---|---|---|---|
 | `minimatch` 10.2.6 | mittel | GHSA-g3hv-75wg-m249 (DoS bei Glob-Mustern) | eslint, typescript-eslint (nur Entwicklung) | **Behoben:** per `overrides` auf 11.0.4 (`package.json`) |
 | `minimatch` 11.0.4 | hoch | GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75 (Laufzeit beim Übersetzen langer Muster, `escape()`, Speicher des Muster-Caches) | eslint, typescript-eslint (nur Entwicklung) | **Behoben (v1.5.3):** `overrides` auf 11.0.9 (17 Tage alt; zieht `@isaacs/nonrecursive-glob-match` 1.1.0 nach) |
+| `minimatch` 11.0.9 | niedrig | GHSA-3924-r96c-gp9w (Schlüssel wie `__proto__` umgehen die Gewichtung im gemeinsamen Muster-Cache) | eslint, typescript-eslint (nur Entwicklung) | **Behoben (v2.0.2):** `overrides` auf 11.0.10 (Sicherheitsausnahme, 9 Tage alt) |
 | `@serenity-kit/opaque` 1.1.0 | – (kein Advisory) | Changelog 1.1.1 (noch nicht veröffentlicht): Speicherleck im WASM bei Aufrufen mit falsch geformten Parametern; nach einigen tausend Aufrufen bricht die Instanz | Laufzeit | Abgefangen: Jede Eingabe wird vor dem Aufruf strikt per Schema geprüft (Typ, Base64url, exakte Länge); was die Bibliothek trotzdem nicht lesen kann (z. B. kein gültiger Punkt), ergibt seit v0.6.1 `400` statt `500` (`backend/src/auth/opaque-guard.ts`). Gemessen (D-178): 60 000 solche Aufrufe → etwa 20 MB mehr Speicher, die Instanz bleibt funktionsfähig. Auf 1.1.1 wechseln, sobald veröffentlicht (Stand 2026-11-08: neueste Version 1.1.0) |
