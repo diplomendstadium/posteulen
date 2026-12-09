@@ -394,7 +394,7 @@ Außerdem bekommt jedes Konto alle fünf Wochen nach der Registrierung eine freu
 **Signaturprüfung:** Jede Version ist ein vom Projektverantwortlichen signiertes Git-Tag. `install.sh` und `posteulen-update` prüfen diese Signatur **immer** gegen die Schlüssel in `deploy/allowed_signers` (beim Update die Datei der installierten Version) und auch, dass der im Tag eingetragene Name stimmt. Ist die Signatur ungültig oder fehlt sie, bricht das Skript ab, bevor irgendetwas gebaut wird. Der Fingerabdruck des Schlüssels für die offiziellen Versionen lautet:
 
 ```text
-SHA256:DVR9kntFOoln4Oiqhwn13rEa/wpVDo5gvbV4C6uR900
+SHA256:DK6nxysu5WxUkUOh95H7zuizbvoKmk6ZGF+idXa1Mmo
 ```
 
 Nur für eigene, bewusst unsignierte Stände (z. B. ein Fork mit eigenen Tags) lässt sich die Prüfung mit `--no-verify-tags` abschalten; wer selbst signiert, trägt stattdessen den eigenen öffentlichen Schlüssel in `deploy/allowed_signers` ein.
