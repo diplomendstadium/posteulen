@@ -73,9 +73,9 @@
       />
       <div class="buttons">
         <button class="button" type="submit" disabled={!matches}>{t.owls.releaseNext}</button>
-        <button class="button secondary" type="button" onclick={() => dialog?.close()}
-          >{t.owls.cancel}</button
-        >
+        <button class="button secondary" type="button" onclick={() => dialog?.close()}>
+          {t.owls.cancel}
+        </button>
       </div>
     </form>
   {:else}
@@ -87,11 +87,13 @@
         class="button danger"
         type="button"
         disabled={busy || !status.online}
-        onclick={() => void release()}>{fill(t.owls.releaseFinal, { name })}</button
+        onclick={() => void release()}
       >
-      <button class="button secondary" type="button" onclick={() => dialog?.close()}
-        >{t.owls.cancel}</button
-      >
+        {fill(t.owls.releaseFinal, { name })}
+      </button>
+      <button class="button secondary" type="button" onclick={() => dialog?.close()}>
+        {t.owls.cancel}
+      </button>
     </div>
   {/if}
 </dialog>

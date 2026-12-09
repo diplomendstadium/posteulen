@@ -105,6 +105,13 @@
   );
   // v1.5.2: held back only by a gift in the last two weeks – say so, with the moment it goes again.
   const giftAgainAt = $derived(account.profile?.giftAgainAt ?? null);
+  // v2.0.2: on the gift holidays a recent gift holds no one back – a festive note says so.
+  const holidayUntil = $derived(account.profile?.giftHolidayUntil ?? null);
+  const giftHoliday = $derived(
+    holidayUntil !== null &&
+      giftAllowed &&
+      owls.some((owl) => (owl.actions.gift && !owl.isChick) || canSendGold(owl)),
+  );
 
   /**
    * v1.4: only buttons that can be pressed right now stand under an owl (SPEC 8.5) – what does not
@@ -420,14 +427,23 @@
 
 <ErrorText message={error} />
 
+{#if giftHoliday && holidayUntil !== null}
+  <!-- v2.0.2: the gift holidays (SPEC 9.1.5). -->
+  <p class="notice" data-testid="gift-holiday">
+    <span aria-hidden="true">🎁</span><span>
+      {fill(t.owls.giftHoliday, { time: dayAndTime(holidayUntil) })}
+    </span>
+  </p>
+{/if}
+
 {#if giftBlocked}
   <!-- v1.4: once above the cards instead of under every card (SPEC 9.1.5, 8.5). -->
   <p class="notice" data-testid="gift-rule">
-    <span aria-hidden="true">ℹ</span><span
-      >{giftAgainAt !== null
+    <span aria-hidden="true">ℹ</span><span>
+      {giftAgainAt !== null
         ? fill(t.owls.giftRecent, { time: dayAndTime(giftAgainAt) })
-        : t.owls.giftRule}</span
-    >
+        : t.owls.giftRule}
+    </span>
   </p>
 {/if}
 
@@ -453,8 +469,9 @@
         <h3 class="name">
           <!-- v1.2.2: the space stands before the block – Svelte drops it at the start of one. -->
           {label(owl)}
-          {#if markLoans && owl.kind === 'loan'}<span class="loan-mark">{t.owls.loanMark}</span
-            >{/if}
+          {#if markLoans && owl.kind === 'loan'}<span class="loan-mark">
+              {t.owls.loanMark}
+            </span>{/if}
         </h3>
         <p class="species">
           {speciesName(owl.species)} · {owl.sex === 'f' ? t.owls.female : t.owls.male}
@@ -468,41 +485,45 @@
           <GaugeBar share={owl.maxEnergy > 0 ? owl.energy / owl.maxEnergy : 0} />
         </p>
         <p class="energy" data-testid="owl-motivation">
-          <span
-            >{fill(t.owls.motivation, {
+          <span>
+            {fill(t.owls.motivation, {
               value: Math.round(motivationFactor(owl.motivation) * 100),
-            })}</span
-          >
+            })}
+          </span>
           <GaugeBar share={motivationShare(owl.motivation)} />
         </p>
         <p class="values">
-          <span
-            >{fill(t.owls.speed, {
+          <span>
+            {fill(t.owls.speed, {
               speed: speedOf(owl),
             })}{#if motivationPercent(owl.motivation) !== 0}<span
                 class="effect"
                 class:up={motivationPercent(owl.motivation) > 0}
-                class:down={motivationPercent(owl.motivation) < 0}>{effectOf(owl)}</span
-              >{/if}</span
-          >
-          <span
-            >{fill(t.owls.recovery, {
+                class:down={motivationPercent(owl.motivation) < 0}
+              >
+                {effectOf(owl)}
+              </span>{/if}
+          </span>
+          <span>
+            {fill(t.owls.recovery, {
               recovery: recoveryOf(owl),
             })}{#if motivationPercent(owl.motivation) !== 0}<span
                 class="effect"
                 class:up={motivationPercent(owl.motivation) > 0}
-                class:down={motivationPercent(owl.motivation) < 0}>{effectOf(owl)}</span
-              >{/if}</span
-          >
+                class:down={motivationPercent(owl.motivation) < 0}
+              >
+                {effectOf(owl)}
+              </span>{/if}
+          </span>
         </p>
         <!-- v0.10: what the owl can carry; v0.10.1 not while it is on its way (also resting). -->
         {#if owl.state !== 'flying'}
           <p class="cargo" data-testid="owl-cargo">{t.owls[`cargo_${owl.cargo}`]}</p>
         {/if}
         <p class="state" class:away={owl.state !== 'home'}>
-          <span aria-hidden="true"
-            >{owl.state === 'home' ? '⌂' : owl.state === 'flying' ? '🦉' : 'ℹ'}</span
-          >
+          <span aria-hidden="true">
+            {owl.state === 'home' ? '⌂' : owl.state === 'flying' ? '🦉' : 'ℹ'}
+          </span>
           {stateText(owl)}
         </p>
         {#if owl.state === 'sick'}
@@ -521,8 +542,10 @@
                 class="button"
                 type="button"
                 disabled={!status.online}
-                onclick={() => (writing = owl)}>{t.owls.write}</button
+                onclick={() => (writing = owl)}
               >
+                {t.owls.write}
+              </button>
             {/if}
             {#if show.gold}
               <!-- v0.10: gold with exactly this owl (before: on the finance page). -->
@@ -530,24 +553,30 @@
                 class="button"
                 type="button"
                 disabled={!status.online}
-                onclick={() => (sendingGold = owl)}>{t.owls.sendGold}</button
+                onclick={() => (sendingGold = owl)}
               >
+                {t.owls.sendGold}
+              </button>
             {/if}
             {#if show.water}
               <button
                 class="button secondary"
                 type="button"
                 disabled={busy || !status.online}
-                onclick={() => void water(owl)}>{t.owls.water}</button
+                onclick={() => void water(owl)}
               >
+                {t.owls.water}
+              </button>
             {/if}
             {#if show.pet}
               <button
                 class="button secondary"
                 type="button"
                 disabled={busy || !status.online}
-                onclick={() => void pet(owl)}>{t.owls.pet}</button
+                onclick={() => void pet(owl)}
               >
+                {t.owls.pet}
+              </button>
             {/if}
             {#if show.feed}
               <!-- v0.10: again and again while the energy is not full (each time paid). -->
@@ -556,8 +585,9 @@
                 type="button"
                 disabled={busy || !status.online}
                 onclick={() => void feed(owl)}
-                >{fill(t.owls.feed, { price: careCost('feed', GOLD.FEED_PRICE) })}</button
               >
+                {fill(t.owls.feed, { price: careCost('feed', GOLD.FEED_PRICE) })}
+              </button>
             {/if}
             {#if show.mealworm}
               <!-- v1.5.0: a chick gets a mealworm once a day (SPEC 9.9); v1.5.1 from the pouch. -->
@@ -566,18 +596,21 @@
                 type="button"
                 disabled={busy || !status.online}
                 onclick={() => void mealworm(owl)}
-                >{fill(t.owls.mealworm, {
-                  price: careCost('mealworm', GOLD.MEALWORM_PRICE),
-                })}</button
               >
+                {fill(t.owls.mealworm, {
+                  price: careCost('mealworm', GOLD.MEALWORM_PRICE),
+                })}
+              </button>
             {/if}
             {#if show.snack}
               <button
                 class="button secondary"
                 type="button"
                 disabled={busy || !status.online}
-                onclick={() => void snack(owl)}>{snackButton(owl)}</button
+                onclick={() => void snack(owl)}
               >
+                {snackButton(owl)}
+              </button>
             {/if}
             {#if show.lend}
               <!-- v1.4: to the post office, once per owl and quarter (SPEC 9.7). -->
@@ -585,8 +618,10 @@
                 class="button secondary"
                 type="button"
                 disabled={busy || !status.online}
-                onclick={() => void menagerie(owl)}>{t.owls.lend}</button
+                onclick={() => void menagerie(owl)}
               >
+                {t.owls.lend}
+              </button>
             {/if}
             {#if show.rename}
               <button
@@ -595,23 +630,29 @@
                 onclick={() => {
                   renaming = renaming === owl.id ? null : owl.id;
                   newName = owl.name ?? '';
-                }}>{t.owls.rename}</button
+                }}
               >
+                {t.owls.rename}
+              </button>
             {/if}
             {#if show.gift}
               <button
                 class="button secondary"
                 type="button"
-                onclick={() => (gifting = gifting === owl.id ? null : owl.id)}>{t.owls.gift}</button
+                onclick={() => (gifting = gifting === owl.id ? null : owl.id)}
               >
+                {t.owls.gift}
+              </button>
             {/if}
             {#if show.release}
               <button
                 class="button danger"
                 type="button"
                 disabled={busy || !status.online}
-                onclick={() => (releasing = owl)}>{t.owls.release}</button
+                onclick={() => (releasing = owl)}
               >
+                {t.owls.release}
+              </button>
             {/if}
           </div>
         {/if}
@@ -623,9 +664,9 @@
               void saveName(owl);
             }}
           >
-            <label for={`rename-${owl.id}`}
-              >{fill(t.owls.renameTitle, { name: owl.name ?? '' })}</label
-            >
+            <label for={`rename-${owl.id}`}>
+              {fill(t.owls.renameTitle, { name: owl.name ?? '' })}
+            </label>
             <input
               id={`rename-${owl.id}`}
               bind:value={newName}
@@ -634,12 +675,12 @@
               required
             />
             <p class="hint">{t.owls.nameHint}</p>
-            <button class="button" type="submit" disabled={busy || !status.online}
-              >{t.owls.save}</button
-            >
-            <button class="button secondary" type="button" onclick={() => (renaming = null)}
-              >{t.owls.cancel}</button
-            >
+            <button class="button" type="submit" disabled={busy || !status.online}>
+              {t.owls.save}
+            </button>
+            <button class="button secondary" type="button" onclick={() => (renaming = null)}>
+              {t.owls.cancel}
+            </button>
           </form>
         {/if}
         {#if gifting === owl.id}

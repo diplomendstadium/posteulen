@@ -14,10 +14,10 @@
 {#if vacation?.active}
   <div class="banner" role="status" data-testid="vacation-banner">
     <span aria-hidden="true">🏝</span>
-    <span
-      >{fill(t.vacation.banner, { until: dateTime(vacation.endsAt) })}
-      <Link href="/app/einstellungen">{t.vacation.bannerLink}</Link></span
-    >
+    <span>
+      {fill(t.vacation.banner, { until: dateTime(vacation.endsAt) })}
+      <Link href="/app/einstellungen">{t.vacation.bannerLink}</Link>
+    </span>
   </div>
 {/if}
 

@@ -110,8 +110,9 @@
                 !status.online ||
                 !canAfford(gold, priceTenths(species.price))}
               onclick={() => void buy(species.id, species.name, priceTenths(species.price))}
-              >{fill(t.menagerie.buy, { species: species.name })}</button
             >
+              {fill(t.menagerie.buy, { species: species.name })}
+            </button>
           </div>
         </li>
       {/each}

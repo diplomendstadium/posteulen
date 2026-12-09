@@ -2,6 +2,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/lib/status.svelte.ts', () => ({ status: { online: true, updateReady: false } }));
+// v2.0.2: the maintenance state (a Svelte rune module) is not needed here.
+vi.mock('../src/lib/maintenance.svelte.ts', () => ({
+  enterMaintenance: () => undefined,
+  checkMaintenance: async () => undefined,
+  maintenance: { phase: 'none', startsAt: null, endsAt: null },
+}));
 
 const { installHost } = await import('../src/lib/instance.ts');
 

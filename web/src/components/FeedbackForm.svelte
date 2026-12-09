@@ -79,9 +79,9 @@
         {fill(t.feedback.counter, { count, max: FEEDBACK.MAX_CHARS })}
       </p>
       <ErrorText message={error} />
-      <button class="button" type="submit" disabled={busy || !status.online}
-        >{t.feedback.send}</button
-      >
+      <button class="button" type="submit" disabled={busy || !status.online}>
+        {t.feedback.send}
+      </button>
     </form>
   {/if}
 </section>

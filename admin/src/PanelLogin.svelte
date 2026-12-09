@@ -106,12 +106,12 @@
     {#if error}<p class="error" role="alert">⚠ {error}</p>{/if}
     <p class="actions">
       {#if codeAsked}
-        <button class="button" type="submit" disabled={code.trim() === ''}
-          >{t.twoFactor.loginSubmit}</button
-        >
-        <button class="button secondary" type="button" onclick={() => giveCode(null)}
-          >{t.twoFactor.cancel}</button
-        >
+        <button class="button" type="submit" disabled={code.trim() === ''}>
+          {t.twoFactor.loginSubmit}
+        </button>
+        <button class="button secondary" type="button" onclick={() => giveCode(null)}>
+          {t.twoFactor.cancel}
+        </button>
       {:else}
         <button class="button" type="submit" disabled={busy}>{t.admin.login}</button>
       {/if}

@@ -108,14 +108,15 @@
       <legend>{t.admin.voucherKind}</legend>
       <label><input type="radio" value="gold" bind:group={kind} /> {t.admin.voucherGold}</label>
       <label><input type="radio" value="owl" bind:group={kind} /> {t.admin.voucherOwl}</label>
-      <label
-        ><input type="radio" value="biscuits" bind:group={kind} /> {t.admin.voucherBiscuits}</label
-      >
+      <label>
+        <input type="radio" value="biscuits" bind:group={kind} />
+        {t.admin.voucherBiscuits}
+      </label>
       <label><input type="radio" value="treats" bind:group={kind} /> {t.admin.voucherTreats}</label>
-      <label
-        ><input type="radio" value="mealworms" bind:group={kind} />
-        {t.admin.voucherMealworms}</label
-      >
+      <label>
+        <input type="radio" value="mealworms" bind:group={kind} />
+        {t.admin.voucherMealworms}
+      </label>
     </fieldset>
     {#if kind === 'gold'}
       <label for="voucher-gold">{t.admin.voucherAmount}</label>
@@ -144,17 +145,17 @@
     <ul class="list">
       {#each vouchers as voucher (voucher.id)}
         <li>
-          <span
-            >{fill(voucher.redeemed ? t.admin.voucherHintRedeemed : t.admin.voucherHint, {
+          <span>
+            {fill(voucher.redeemed ? t.admin.voucherHintRedeemed : t.admin.voucherHint, {
               hint: voucher.hint,
               what: contentOf(voucher),
               until: time(voucher.expiresAt),
-            })}</span
-          >
+            })}
+          </span>
           {#if !voucher.redeemed}
-            <button class="button secondary" type="button" onclick={() => void revoke(voucher.id)}
-              >{t.admin.inviteRevoke}</button
-            >
+            <button class="button secondary" type="button" onclick={() => void revoke(voucher.id)}>
+              {t.admin.inviteRevoke}
+            </button>
           {/if}
         </li>
       {/each}

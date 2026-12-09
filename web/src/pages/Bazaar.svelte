@@ -186,18 +186,22 @@
 
 <div class="card intro">
   <p>{t.bazaar.intro}</p>
-  <p>{t.bazaar.rules}</p>
+  <p>
+    {bazaar?.holidayUntil
+      ? fill(t.bazaar.rulesHoliday, { time: dayAndTime(bazaar.holidayUntil) })
+      : t.bazaar.rules}
+  </p>
 </div>
 
 <ErrorText message={error} />
 
 {#if bazaar && !bazaar.open}
   <p class="notice" data-testid="bazaar-closed">
-    <span aria-hidden="true">ℹ</span><span
-      >{bazaar.giftAgainAt !== null
+    <span aria-hidden="true">ℹ</span><span>
+      {bazaar.giftAgainAt !== null
         ? fill(t.bazaar.closedUntil, { time: dayAndTime(bazaar.giftAgainAt) })
-        : t.bazaar.closed}</span
-    >
+        : t.bazaar.closed}
+    </span>
   </p>
 {:else if bazaar}
   <section aria-labelledby="offers-title">
@@ -225,8 +229,10 @@
               class="button"
               type="button"
               disabled={busy || !status.online || offer.matches.length === 0}
-              onclick={() => startSwap(offer)}>{t.bazaar.swap}</button
+              onclick={() => startSwap(offer)}
             >
+              {t.bazaar.swap}
+            </button>
           </li>
         {/each}
       </ul>
@@ -263,14 +269,18 @@
                 class="button secondary"
                 type="button"
                 disabled={busy || !status.online}
-                onclick={() => openForm(offer)}>{t.bazaar.edit}</button
+                onclick={() => openForm(offer)}
               >
+                {t.bazaar.edit}
+              </button>
               <button
                 class="button secondary"
                 type="button"
                 disabled={busy || !status.online}
-                onclick={() => void withdraw(offer)}>{t.bazaar.remove}</button
+                onclick={() => void withdraw(offer)}
               >
+                {t.bazaar.remove}
+              </button>
             </div>
           </li>
         {/each}
@@ -292,13 +302,13 @@
         <label for="offer-owl">{t.bazaar.formOwl}</label>
         <select id="offer-owl" bind:value={formOwl} required>
           {#each offerable as owl (owl.id)}
-            <option value={owl.id}
-              >{fill(t.bazaar.yourOwl, {
+            <option value={owl.id}>
+              {fill(t.bazaar.yourOwl, {
                 name: owl.name,
                 species: speciesName(owl.species),
                 sex: sexText(owl.sex),
-              })}</option
-            >
+              })}
+            </option>
           {/each}
         </select>
         <label for="offer-species">{t.bazaar.formSpecies}</label>
@@ -317,12 +327,12 @@
         <p class="hint">{t.bazaar.formHint}</p>
         <ErrorText message={formError} />
         <div class="buttons">
-          <button class="button" type="submit" disabled={busy || !status.online || !formOwl}
-            >{t.bazaar.save}</button
-          >
-          <button class="button secondary" type="button" onclick={() => (editing = null)}
-            >{t.bazaar.cancel}</button
-          >
+          <button class="button" type="submit" disabled={busy || !status.online || !formOwl}>
+            {t.bazaar.save}
+          </button>
+          <button class="button secondary" type="button" onclick={() => (editing = null)}>
+            {t.bazaar.cancel}
+          </button>
         </div>
       </form>
     {:else if bazaar.mine.length < bazaar.maxOffers}
@@ -334,8 +344,10 @@
             class="button"
             type="button"
             disabled={busy || !status.online}
-            onclick={() => openForm('new')}>{t.bazaar.newOffer}</button
+            onclick={() => openForm('new')}
           >
+            {t.bazaar.newOffer}
+          </button>
         </p>
       {/if}
     {/if}
@@ -365,7 +377,10 @@
       {/each}
     </fieldset>
     {#if giving}<p class="sure" role="alert">
-        {fill(t.bazaar.swapConfirm, { name: givingName })}
+        {fill(bazaar?.holidayUntil ? t.bazaar.swapConfirmHoliday : t.bazaar.swapConfirm, {
+          name: givingName,
+          time: bazaar?.holidayUntil ? dayAndTime(bazaar.holidayUntil) : '',
+        })}
       </p>{/if}
     <ErrorText message={swapError} />
     <div class="buttons">
@@ -373,11 +388,13 @@
         class="button"
         type="button"
         disabled={busy || !status.online || !giving}
-        onclick={() => void swap()}>{t.bazaar.swapYes}</button
+        onclick={() => void swap()}
       >
-      <button class="button secondary" type="button" onclick={() => swapDialog?.close()}
-        >{t.bazaar.cancel}</button
-      >
+        {t.bazaar.swapYes}
+      </button>
+      <button class="button secondary" type="button" onclick={() => swapDialog?.close()}>
+        {t.bazaar.cancel}
+      </button>
     </div>
   {/if}
 </dialog>

@@ -91,9 +91,9 @@
     onchange={() => void loadEarliest()}
   >
     <option value="">{t.letters.choose}</option>
-    {#each contacts as contact (contact.userId)}<option value={contact.userId}
-        >{contact.name}</option
-      >{/each}
+    {#each contacts as contact (contact.userId)}<option value={contact.userId}>
+        {contact.name}
+      </option>{/each}
   </select>
   <CoverInput bind:value={cover} id={`gift-cover-${owl.id}`} />
   <ArrivalChoice {earliest} bind:value={arriveAt} id={`gift-arrival-${owl.id}`} />
@@ -102,9 +102,9 @@
       {fill(t.owls.giftArrival, { name: nameOf(recipient), time: dateTime(arriveAt ?? earliest) })}
     </p>{/if}
   <ErrorText message={error} />
-  <button class="button" type="submit" disabled={busy || !recipient || !status.online}
-    >{t.owls.giftSend}</button
-  >
+  <button class="button" type="submit" disabled={busy || !recipient || !status.online}>
+    {t.owls.giftSend}
+  </button>
 </form>
 
 <style>

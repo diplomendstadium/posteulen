@@ -55,9 +55,9 @@
         <li>
           <span class="when">{time(entry.createdAt)}</span>
           <p class="text">{entry.text}</p>
-          <button class="button secondary" type="button" onclick={() => void remove(entry.id)}
-            >{t.admin.feedbackDelete}</button
-          >
+          <button class="button secondary" type="button" onclick={() => void remove(entry.id)}>
+            {t.admin.feedbackDelete}
+          </button>
         </li>
       {/each}
     </ul>

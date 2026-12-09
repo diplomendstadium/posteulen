@@ -63,8 +63,10 @@
           width={size}
           height={size}
           stroke-width={1.5 * scale}
-          transform={`rotate(45 ${p.x} ${p.y})`}><title>{home.name}</title></rect
+          transform={`rotate(45 ${p.x} ${p.y})`}
         >
+          <title>{home.name}</title>
+        </rect>
       {/each}
       {#each owls as owl, index (index)}
         {@const p = toSvg(owl.lat, owl.lon)}
@@ -73,12 +75,13 @@
           class={`owl ${owl.state}`}
           d={shape(owl.state, p.x, p.y, r)}
           stroke-width={1.5 * scale}
-          ><title
-            >{owl.botName}: {owl.owl} – {t.centre[`owl_${owl.state}`]}{owl.sleeping
-              ? `, ${t.centre.owlSleeping}`
-              : ''}</title
-          ></path
         >
+          <title>
+            {owl.botName}: {owl.owl} – {t.centre[`owl_${owl.state}`]}{owl.sleeping
+              ? `, ${t.centre.owlSleeping}`
+              : ''}
+          </title>
+        </path>
       {/each}
       {#if marker}
         {@const p = toSvg(marker.lat, marker.lon)}

@@ -66,14 +66,14 @@
 {#if shown && earliest !== null && latest !== null}
   <fieldset class="arrival" data-testid="arrival-choice">
     <legend>{t.schedule.legend}</legend>
-    <label class="option"
-      ><input type="radio" name={`${id}-when`} checked={!later} onchange={() => (later = false)} />
-      {fill(t.schedule.asap, { time: dateTime(earliest) })}</label
-    >
-    <label class="option"
-      ><input type="radio" name={`${id}-when`} checked={later} onchange={chooseLater} />
-      {t.schedule.later}</label
-    >
+    <label class="option">
+      <input type="radio" name={`${id}-when`} checked={!later} onchange={() => (later = false)} />
+      {fill(t.schedule.asap, { time: dateTime(earliest) })}
+    </label>
+    <label class="option">
+      <input type="radio" name={`${id}-when`} checked={later} onchange={chooseLater} />
+      {t.schedule.later}
+    </label>
     {#if later}
       <label for={id}>{t.schedule.at}</label>
       <input

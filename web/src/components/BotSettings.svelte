@@ -42,8 +42,10 @@
       class="button secondary"
       type="button"
       disabled={busy || !status.online}
-      onclick={() => void removeAll()}>{t.bots.removeAll}</button
+      onclick={() => void removeAll()}
     >
+      {t.bots.removeAll}
+    </button>
   {/if}
 </section>
 

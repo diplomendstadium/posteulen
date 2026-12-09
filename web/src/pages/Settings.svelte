@@ -89,9 +89,9 @@
 <section class="card" aria-labelledby="logout-title">
   <h2 id="logout-title">{t.settings.logoutTitle}</h2>
   <p>{t.settings.logoutHint}</p>
-  <button class="button secondary" type="button" onclick={() => void signOut()}
-    >{t.settings.logout}</button
-  >
+  <button class="button secondary" type="button" onclick={() => void signOut()}>
+    {t.settings.logout}
+  </button>
 </section>
 
 <!-- v1.2.4: notifications right below signing out, above everything else (v1.4.2: none on a
@@ -143,9 +143,9 @@
     {#if done}<p class="notice" role="status">
         <span aria-hidden="true">✔</span><span>{t.settings.changed}</span>
       </p>{/if}
-    <button class="button" type="submit" disabled={busy !== null || !status.online}
-      >{t.settings.change}</button
-    >
+    <button class="button" type="submit" disabled={busy !== null || !status.online}>
+      {t.settings.change}
+    </button>
     {#if busy}<p class="notice" role="status">
         <span aria-hidden="true">⏳</span><span>{busy}</span>
       </p>{/if}

@@ -44,9 +44,9 @@
   <div class="banner" role="status" data-testid="admin-banner">
     <span aria-hidden="true">📯</span>
     <LetterText text={banner.text} />
-    <button class="hide" type="button" onclick={() => hide(banner.id)}
-      ><span aria-hidden="true">✕</span><span class="visually-hidden">{t.banner.hide}</span></button
-    >
+    <button class="hide" type="button" onclick={() => hide(banner.id)}>
+      <span aria-hidden="true">✕</span><span class="visually-hidden">{t.banner.hide}</span>
+    </button>
   </div>
 {/each}
 

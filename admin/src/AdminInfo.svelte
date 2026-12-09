@@ -94,14 +94,14 @@
       />
       <fieldset>
         <legend>{t.admin.privilegedDuration}</legend>
-        <label
-          ><input type="radio" value="forever" bind:group={duration} />
-          {t.admin.privilegedForever}</label
-        >
-        <label
-          ><input type="radio" value="until" bind:group={duration} />
-          {t.admin.privilegedUntilOption}</label
-        >
+        <label>
+          <input type="radio" value="forever" bind:group={duration} />
+          {t.admin.privilegedForever}
+        </label>
+        <label>
+          <input type="radio" value="until" bind:group={duration} />
+          {t.admin.privilegedUntilOption}
+        </label>
       </fieldset>
       {#if duration === 'until'}
         <label for="admin-info-until">{t.admin.privilegedUntil}</label>
@@ -120,19 +120,19 @@
     <ul class="list" data-testid="admin-info-list">
       {#each players as entry (entry.name)}
         <li>
-          <span
-            >{fill(t.admin.privilegedEntry, {
+          <span>
+            {fill(t.admin.privilegedEntry, {
               name: entry.name,
               since: time(entry.since),
               until:
                 entry.until === null
                   ? t.admin.privilegedEntryForever
                   : fill(t.admin.privilegedEntryUntil, { until: time(entry.until) }),
-            })}</span
-          >
-          <button class="button secondary" type="button" onclick={() => void revoke(entry)}
-            >{t.admin.privilegedRevoke}</button
-          >
+            })}
+          </span>
+          <button class="button secondary" type="button" onclick={() => void revoke(entry)}>
+            {t.admin.privilegedRevoke}
+          </button>
         </li>
       {/each}
     </ul>

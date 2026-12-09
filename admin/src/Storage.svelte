@@ -65,11 +65,11 @@
   {#if error}<p class="error" role="alert">⚠ {error}</p>{/if}
   {#if status}
     <p data-testid="storage-state">
-      <strong
-        >{status.freeBytes === null
+      <strong>
+        {status.freeBytes === null
           ? t.admin.storageFreeUnknown
-          : fill(t.admin.storageFree, { gb: gb(status.freeBytes / 1024 ** 3) })}</strong
-      >
+          : fill(t.admin.storageFree, { gb: gb(status.freeBytes / 1024 ** 3) })}
+      </strong>
       · {stateText}
     </p>
   {/if}

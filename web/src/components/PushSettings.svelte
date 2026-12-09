@@ -60,14 +60,14 @@
   {#if pushSupported()}
     <p class="actions">
       {#if pushState === 'confirmed' || pushState === 'unconfirmed'}
-        <button class="button" type="button" disabled={busy} onclick={() => void run(sendTest)}
-          >{t.push.test}</button
-        >
+        <button class="button" type="button" disabled={busy} onclick={() => void run(sendTest)}>
+          {t.push.test}
+        </button>
       {/if}
       {#if pushState !== 'confirmed'}
-        <button class="button" type="button" disabled={busy} onclick={() => void run(enablePush)}
-          >{t.push.enable}</button
-        >
+        <button class="button" type="button" disabled={busy} onclick={() => void run(enablePush)}>
+          {t.push.enable}
+        </button>
       {/if}
     </p>
   {/if}

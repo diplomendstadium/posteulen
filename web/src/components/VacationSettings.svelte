@@ -124,55 +124,59 @@
   </p>
   {#if current?.active}
     <p class="notice" role="status">
-      <span aria-hidden="true">🏝</span><span
-        >{fill(t.vacation.running, { until: dateTime(current.endsAt) })}</span
-      >
+      <span aria-hidden="true">🏝</span><span>
+        {fill(t.vacation.running, { until: dateTime(current.endsAt) })}
+      </span>
     </p>
     <button
       class="button secondary"
       type="button"
       disabled={busy || !status.online}
-      onclick={finish}>{t.vacation.end}</button
+      onclick={finish}
     >
+      {t.vacation.end}
+    </button>
   {:else if current}
     <p class="notice" role="status">
-      <span aria-hidden="true">🧳</span><span
-        >{fill(t.vacation.plannedFor, {
+      <span aria-hidden="true">🧳</span><span>
+        {fill(t.vacation.plannedFor, {
           from: dateTime(current.startsAt),
           until: dateTime(current.endsAt),
-        })}</span
-      >
+        })}
+      </span>
     </p>
     <button
       class="button secondary"
       type="button"
       disabled={busy || !status.online}
-      onclick={cancel}>{t.vacation.cancel}</button
+      onclick={cancel}
     >
+      {t.vacation.cancel}
+    </button>
   {:else if view && left > 0}
     <form onsubmit={plan}>
       <fieldset>
         <legend>{t.vacation.startLegend}</legend>
-        <label class="option"
-          ><input
+        <label class="option">
+          <input
             type="radio"
             name="vacation-start"
             value="now"
             checked={startNow}
             onchange={() => (startNow = true)}
           />
-          {t.vacation.startNow}</label
-        >
-        <label class="option"
-          ><input
+          {t.vacation.startNow}
+        </label>
+        <label class="option">
+          <input
             type="radio"
             name="vacation-start"
             value="later"
             checked={!startNow}
             onchange={() => (startNow = false)}
           />
-          {t.vacation.startLater}</label
-        >
+          {t.vacation.startLater}
+        </label>
         {#if !startNow}
           <label for="vacation-start">{t.vacation.startAt}</label>
           <input
@@ -187,9 +191,9 @@
       <label for="vacation-end">{t.vacation.endAt}</label>
       <input id="vacation-end" type="datetime-local" bind:value={end} min={minEnd} required />
       <p>
-        <button class="button" type="submit" disabled={busy || !status.online}
-          >{startNow ? t.vacation.startButton : t.vacation.planButton}</button
-        >
+        <button class="button" type="submit" disabled={busy || !status.online}>
+          {startNow ? t.vacation.startButton : t.vacation.planButton}
+        </button>
       </p>
     </form>
   {:else if view}

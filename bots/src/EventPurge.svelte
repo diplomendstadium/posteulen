@@ -88,8 +88,9 @@
       class="button danger"
       type="submit"
       disabled={busy || !password || (withCode && code.trim() === '')}
-      >{t.centre.pastDeleteRun}</button
     >
+      {t.centre.pastDeleteRun}
+    </button>
     <button class="button secondary" type="button" onclick={oncancel}>{t.centre.cancel}</button>
   </p>
 </form>

@@ -98,8 +98,10 @@
                 notice = null;
                 deleting = null;
                 editing = event;
-              }}>{t.centre.pastEdit}</button
+              }}
             >
+              {t.centre.pastEdit}
+            </button>
           {/if}
           <button
             class="button danger"
@@ -109,8 +111,10 @@
               notice = null;
               editing = null;
               deleting = deleting === event.id ? null : event.id;
-            }}>{t.centre.pastDelete}</button
+            }}
           >
+            {t.centre.pastDelete}
+          </button>
         </p>
         {#if deleting === event.id}
           <EventPurge

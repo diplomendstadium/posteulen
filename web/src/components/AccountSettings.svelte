@@ -125,9 +125,9 @@
         required
       />
       <ErrorText message={nameError} />
-      <button class="button" type="submit" disabled={busy || !status.online}
-        >{t.settings.nameSave}</button
-      >
+      <button class="button" type="submit" disabled={busy || !status.online}>
+        {t.settings.nameSave}
+      </button>
     </form>
   {/if}
   {#if nameDone}<p class="notice" role="status">
@@ -140,9 +140,9 @@
   <p>{t.settings.homeIntro}</p>
   {#if homeBlocked}
     <p class="notice">
-      <span aria-hidden="true">ℹ</span><span
-        >{fill(t.settings.homeBlocked, { date: homeFrom })}</span
-      >
+      <span aria-hidden="true">ℹ</span><span>
+        {fill(t.settings.homeBlocked, { date: homeFrom })}
+      </span>
     </p>
   {:else}
     <p>{fill(t.settings.homeLeft, { count: profile?.homeChangesLeft ?? 0 })}</p>
@@ -174,8 +174,10 @@
       class="button"
       type="button"
       disabled={!home || busy || !status.online}
-      onclick={() => void saveHome()}>{t.settings.homeSave}</button
+      onclick={() => void saveHome()}
     >
+      {t.settings.homeSave}
+    </button>
   {/if}
   {#if homeDone}<p class="notice" role="status">
       <span aria-hidden="true">✔</span><span>{t.settings.homeChanged}</span>
@@ -199,9 +201,9 @@
     />
     {#if twoFactor}<TwoFactorInput id="delete-code" bind:value={code} />{/if}
     <ErrorText message={deleteError} />
-    <button class="button danger" type="submit" disabled={busy || !password || !status.online}
-      >{t.settings.deleteButton}</button
-    >
+    <button class="button danger" type="submit" disabled={busy || !password || !status.online}>
+      {t.settings.deleteButton}
+    </button>
   </form>
 </section>
 

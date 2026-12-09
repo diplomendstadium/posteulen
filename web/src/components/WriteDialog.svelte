@@ -91,13 +91,13 @@
   {/if}
   <div class="buttons">
     {#if contacts.length > 0 || bots.length > 0}
-      <button class="button" type="button" disabled={picked.length === 0} onclick={write}
-        >{t.owls.writeGo}</button
-      >
+      <button class="button" type="button" disabled={picked.length === 0} onclick={write}>
+        {t.owls.writeGo}
+      </button>
     {/if}
-    <button class="button secondary" type="button" onclick={() => dialog?.close()}
-      >{t.owls.cancel}</button
-    >
+    <button class="button secondary" type="button" onclick={() => dialog?.close()}>
+      {t.owls.cancel}
+    </button>
   </div>
 </dialog>
 

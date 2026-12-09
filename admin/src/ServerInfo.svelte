@@ -273,13 +273,15 @@
           <li class="listed">
             <span class="name">{finding.id}</span>
             <span class="target">{finding.name} {finding.version}</span>
-            <span class="state"
-              ><a
+            <span class="state">
+              <a
                 href={`https://osv.dev/vulnerability/${encodeURIComponent(finding.id)}`}
                 target="_blank"
-                rel="noopener noreferrer">osv.dev</a
-              ></span
-            >
+                rel="noopener noreferrer"
+              >
+                osv.dev
+              </a>
+            </span>
           </li>
         {/each}
       </ul>
@@ -315,10 +317,9 @@
       <ul class="findings">
         {#each info.ioc.findings as finding (finding.id)}
           <li>
-            <span class="name"
-              >{(t.admin as Record<string, string>)[`ioc_${finding.category}`] ??
-                finding.category}</span
-            >
+            <span class="name">
+              {(t.admin as Record<string, string>)[`ioc_${finding.category}`] ?? finding.category}
+            </span>
             <span class="target">{finding.detail}</span>
           </li>
         {/each}
@@ -327,9 +328,9 @@
           {fill(t.admin.iocMore, { count: info.ioc.more })}
         </p>{/if}
       <p class="actions">
-        <button class="button" type="button" disabled={busy} onclick={() => void acceptIoc()}
-          >{t.admin.iocAccept}</button
-        >
+        <button class="button" type="button" disabled={busy} onclick={() => void acceptIoc()}>
+          {t.admin.iocAccept}
+        </button>
       </p>
     {/if}
     {#if iocAccepted}<p role="status">✔ {t.admin.iocAccepted}</p>{/if}
@@ -358,10 +359,11 @@
               <li class:listed={row.state === 'listed'}>
                 <span class="name">{row.name}</span>
                 <span class="target">{row.target}</span>
-                <span class="state"
-                  >{#if row.state === 'listed'}<span class="icon" aria-hidden="true">⚠</span
-                    >{/if}{stateText(row.state)}</span
-                >
+                <span class="state">
+                  {#if row.state === 'listed'}<span class="icon" aria-hidden="true">
+                      ⚠
+                    </span>{/if}{stateText(row.state)}
+                </span>
               </li>
             {/each}
           </ul>

@@ -110,14 +110,19 @@
     {:else}
       <p>
         {#each block.inlines as inline, inlineIndex (inlineIndex)}
-          {#if inline.kind === 'strong'}<strong>{inline.text}</strong
-            >{:else if inline.kind === 'em'}<em>{inline.text}</em
-            >{:else if inline.kind === 'link' && inline.href === 'donate'}<a
+          {#if inline.kind === 'strong'}<strong>
+              {inline.text}
+            </strong>{:else if inline.kind === 'em'}<em>
+              {inline.text}
+            </em>{:else if inline.kind === 'link' && inline.href === 'donate'}<a
               href={DONATION.URL}
               target="_blank"
-              rel="noopener noreferrer">{inline.text}</a
-            >{:else if inline.kind === 'link'}<Link href={inline.href}>{inline.text}</Link
-            >{:else}{inline.text}{/if}
+              rel="noopener noreferrer"
+            >
+              {inline.text}
+            </a>{:else if inline.kind === 'link'}<Link href={inline.href}>
+              {inline.text}
+            </Link>{:else}{inline.text}{/if}
         {/each}
       </p>
     {/if}

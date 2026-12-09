@@ -14,10 +14,22 @@
   import { legalOf } from '@posteulen/shared/texts/legal.ts';
   import Register from './pages/Register.svelte';
   import Welcome from './pages/Welcome.svelte';
+  import Maintenance from './pages/Maintenance.svelte';
+  import { checkMaintenance, maintenance } from './lib/maintenance.svelte.ts';
 
   onMount(() => {
     void restore();
+    // v2.0.2: an announced or running maintenance (SPEC 13 item 17).
+    void checkMaintenance();
   });
+
+  /** v2.0.2: during a maintenance only help and the legal texts stay (SPEC 13 item 17). */
+  const closed = $derived(
+    maintenance.phase === 'active' &&
+      route.path !== '/hilfe' &&
+      route.path !== '/datenschutz' &&
+      route.path !== '/impressum',
+  );
 
   const needsLogin = $derived(
     route.path === '/app' || route.path.startsWith('/app/') || route.path === '/willkommen',
@@ -67,7 +79,9 @@
     <nav class="language-row" aria-label={t.nav.tools}><LanguageFlag /><HelpLink /></nav>
   {/if}
   <main id="main" tabindex="-1">
-    {#if !account.checked}
+    {#if closed}
+      <Maintenance />
+    {:else if !account.checked}
       <p class="loading" role="status">…</p>
     {:else if route.path === '/'}
       <Start />

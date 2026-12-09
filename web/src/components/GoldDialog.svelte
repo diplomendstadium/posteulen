@@ -111,9 +111,9 @@
       <label for="gold-to">{t.finance.recipient}</label>
       <select id="gold-to" bind:value={recipient} required onchange={() => (arrival = null)}>
         <option value="">{t.letters.choose}</option>
-        {#each contacts as contact (contact.userId)}<option value={contact.userId}
-            >{contact.name}</option
-          >{/each}
+        {#each contacts as contact (contact.userId)}<option value={contact.userId}>
+            {contact.name}
+          </option>{/each}
       </select>
       <label for="gold-amount">{t.finance.amountLabel}</label>
       <input
@@ -128,9 +128,9 @@
         <ArrivalChoice earliest={arrival} bind:value={arriveAt} id="gold-arrival" />
       {:else if arrival !== null}
         <p class="notice" role="status">
-          <span aria-hidden="true">🦉</span><span
-            >{fill(t.letters.arrival, { name: nameOf(recipient), time: dateTime(arrival) })}</span
-          >
+          <span aria-hidden="true">🦉</span><span>
+            {fill(t.letters.arrival, { name: nameOf(recipient), time: dateTime(arrival) })}
+          </span>
         </p>
       {/if}
       <ErrorText message={error} />
@@ -138,17 +138,17 @@
         <button class="button" type="submit" disabled={busy || !status.online}>
           {arrival === null ? t.finance.check : t.finance.send}
         </button>
-        <button class="button secondary" type="button" onclick={() => dialog?.close()}
-          >{t.owls.cancel}</button
-        >
+        <button class="button secondary" type="button" onclick={() => dialog?.close()}>
+          {t.owls.cancel}
+        </button>
       </div>
     </form>
   {/if}
   {#if possible <= 0 || contacts.length === 0}
     <div class="buttons">
-      <button class="button secondary" type="button" onclick={() => dialog?.close()}
-        >{t.owls.cancel}</button
-      >
+      <button class="button secondary" type="button" onclick={() => dialog?.close()}>
+        {t.owls.cancel}
+      </button>
     </div>
   {/if}
 </dialog>

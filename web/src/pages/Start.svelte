@@ -146,16 +146,16 @@
         <ErrorText message={error} />
         <div class="actions">
           {#if codeAsked}
-            <button class="button" type="submit" disabled={code.trim() === ''}
-              >{t.twoFactor.loginSubmit}</button
-            >
-            <button class="button secondary" type="button" onclick={() => giveCode(null)}
-              >{t.twoFactor.cancel}</button
-            >
+            <button class="button" type="submit" disabled={code.trim() === ''}>
+              {t.twoFactor.loginSubmit}
+            </button>
+            <button class="button secondary" type="button" onclick={() => giveCode(null)}>
+              {t.twoFactor.cancel}
+            </button>
           {:else}
-            <button class="button" type="submit" disabled={busy !== null || !status.online}
-              >{t.start.login}</button
-            >
+            <button class="button" type="submit" disabled={busy !== null || !status.online}>
+              {t.start.login}
+            </button>
             <Link href="/konto-erstellen" class="button secondary">{t.start.createAccount}</Link>
           {/if}
         </div>
@@ -184,16 +184,16 @@
     <Link href="/hilfe">{t.nav.help}</Link>
     <Link href="/datenschutz">{t.nav.privacy}</Link>
     <Link href="/impressum">{t.nav.imprint}</Link>
-    <a href={DONATION.URL} target="_blank" rel="noopener noreferrer"
-      >{t.nav.donate}<span class="visually-hidden">{` ${t.nav.donateLink}`}</span></a
-    >
-    <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer"
-      >{t.app.sourceCode}<span class="visually-hidden">{t.app.versionLink}</span></a
-    >
+    <a href={DONATION.URL} target="_blank" rel="noopener noreferrer">
+      {t.nav.donate}<span class="visually-hidden">{` ${t.nav.donateLink}`}</span>
+    </a>
+    <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
+      {t.app.sourceCode}<span class="visually-hidden">{t.app.versionLink}</span>
+    </a>
     {#if onion}
-      <a href={onion} rel="noopener noreferrer" data-testid="tor-link"
-        >{t.nav.tor}<span class="visually-hidden">{` ${t.nav.torLink}`}</span></a
-      >
+      <a href={onion} rel="noopener noreferrer" data-testid="tor-link">
+        {t.nav.tor}<span class="visually-hidden">{` ${t.nav.torLink}`}</span>
+      </a>
     {/if}
   </nav>
 

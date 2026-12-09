@@ -47,9 +47,9 @@
     <!-- United Kingdom (Union Flag) -->
     <svg viewBox="0 0 60 30" width="30" height="15" aria-hidden="true" focusable="false">
       <clipPath id="flag-uk-all"><path d="M0,0 v30 h60 v-30 z" /></clipPath>
-      <clipPath id="flag-uk-quarters"
-        ><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" /></clipPath
-      >
+      <clipPath id="flag-uk-quarters">
+        <path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" />
+      </clipPath>
       <g clip-path="url(#flag-uk-all)">
         <path d="M0,0 v30 h60 v-30 z" fill="#012169" />
         <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6" />

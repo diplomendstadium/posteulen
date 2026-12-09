@@ -125,20 +125,21 @@
   <header class="topbar">
     <p class="brand-line">
       <Link href="/app" class="brand">{t.app.name}</Link>
-      {#if route.path === '/app'}<span class="version"
-          >{fill(t.app.version, { version: VERSION })}</span
-        >{/if}
+      {#if route.path === '/app'}<span class="version">
+          {fill(t.app.version, { version: VERSION })}
+        </span>{/if}
     </p>
     {#if unread > 0}
       <!-- Restarts with every new letter; runs about five seconds, then rests (WCAG 2.2.2). -->
       {#key unread}
         <Link href="/app/briefe" class="new-post">
-          <span class="new-post-text" aria-hidden="true"
-            >{#each newPostLetters as letter, index (index)}<span>{letter}</span>{/each}</span
-          >
-          <span class="visually-hidden"
-            >{t.app.newPost} {fill(t.app.newPostCount, { count: unread })}</span
-          >
+          <span class="new-post-text" aria-hidden="true">
+            {#each newPostLetters as letter, index (index)}<span>{letter}</span>{/each}
+          </span>
+          <span class="visually-hidden">
+            {t.app.newPost}
+            {fill(t.app.newPostCount, { count: unread })}
+          </span>
         </Link>
       {/key}
     {/if}
@@ -147,8 +148,10 @@
       <p class="gold" data-testid="topbar-gold">
         <span aria-hidden="true">⛀</span>
         <span>{privileged() ? '∞' : formatGold(account.profile?.gold ?? 0)}</span><span
-          class="visually-hidden">{t.app.goldLabel}</span
+          class="visually-hidden"
         >
+          {t.app.goldLabel}
+        </span>
       </p>
       <LanguageFlag onwood />
       <HelpLink onwood />
@@ -158,9 +161,9 @@
   {#if live.pushState !== 'confirmed' && !account.pushHintHidden && !edition.torOnly}
     <p class="push-hint">
       <Link href="/app/einstellungen">{t.push.headerHint}</Link>
-      <button class="hide-hint" type="button" onclick={() => setPushHintHidden(true)}
-        >{t.push.headerHide}</button
-      >
+      <button class="hide-hint" type="button" onclick={() => setPushHintHidden(true)}>
+        {t.push.headerHide}
+      </button>
     </p>
   {/if}
   <!-- v1.4: holiday mode (SPEC 8.10). -->

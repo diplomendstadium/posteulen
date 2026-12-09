@@ -40,8 +40,8 @@
   <fieldset>
     <legend>{t.language.legend}</legend>
     {#each LANGUAGES as language (language)}
-      <label class="option" lang={language}
-        ><input
+      <label class="option" lang={language}>
+        <input
           type="radio"
           name="language"
           value={language}
@@ -49,8 +49,8 @@
           disabled={busy || !status.online}
           onchange={() => void choose(language)}
         />
-        {t.language[language]}</label
-      >
+        {t.language[language]}
+      </label>
     {/each}
   </fieldset>
   <ErrorText message={error} />

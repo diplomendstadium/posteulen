@@ -77,9 +77,9 @@
     <label for="contact-name">{t.contacts.name}</label>
     <input id="contact-name" type="text" autocomplete="off" maxlength="100" bind:value={name} />
     <p class="actions">
-      <button class="button" type="submit" disabled={busy || !status.online}
-        >{t.contacts.add}</button
-      >
+      <button class="button" type="submit" disabled={busy || !status.online}>
+        {t.contacts.add}
+      </button>
     </p>
   </form>
   {#if notice}<p class="notice" role="status">
@@ -102,10 +102,10 @@
   {#each live.requests as request (request.id)}
     <li class="contact">
       <span class="name">{labels[request.id] ?? '…'}</span>
-      <span class="state"
-        ><span aria-hidden="true">⏳</span>
-        {fill(t.contacts.pending, { duration: duration(request.expiresAt - Date.now()) })}</span
-      >
+      <span class="state">
+        <span aria-hidden="true">⏳</span>
+        {fill(t.contacts.pending, { duration: duration(request.expiresAt - Date.now()) })}
+      </span>
       <button
         class="button secondary"
         type="button"
@@ -113,8 +113,10 @@
           void api('DELETE', `/api/contacts/requests/${request.id}`).then(
             () => (live.requests = live.requests.filter((r) => r.id !== request.id)),
             (caught: unknown) => (error = errorMessage(caught)),
-          )}>{t.contacts.cancel}</button
+          )}
       >
+        {t.contacts.cancel}
+      </button>
     </li>
   {/each}
   {#each live.contacts as contact (contact.userId)}
@@ -122,19 +124,26 @@
     <li class="contact" data-testid="person-contact">
       <span class="name">{contact.name}</span>
       <span class="state">
-        {#if contact.keyWarning}<span class="bad"
-            ><span aria-hidden="true">⚠</span> {t.contacts.keyWarning}</span
-          >{/if}
-        {#if !contact.active}<span><span aria-hidden="true">💤</span> {t.contacts.inactive}</span
-          >{/if}
-        {#if compared}<span><span aria-hidden="true">✔</span> {t.contacts.compared}</span
-          >{:else}<span><span aria-hidden="true">?</span> {t.contacts.notCompared}</span>{/if}
+        {#if contact.keyWarning}<span class="bad">
+            <span aria-hidden="true">⚠</span>
+            {t.contacts.keyWarning}
+          </span>{/if}
+        {#if !contact.active}<span>
+            <span aria-hidden="true">💤</span>
+            {t.contacts.inactive}
+          </span>{/if}
+        {#if compared}<span>
+            <span aria-hidden="true">✔</span>
+            {t.contacts.compared}
+          </span>{:else}<span><span aria-hidden="true">?</span> {t.contacts.notCompared}</span>{/if}
       </span>
       <div class="buttons">
         {#if contact.active && !contact.keyWarning}<Link
             href={`/app/briefe/${contact.userId}`}
-            class="button">{t.contacts.write}</Link
-          >{/if}
+            class="button"
+          >
+            {t.contacts.write}
+          </Link>{/if}
         <button
           class="button secondary"
           type="button"
@@ -146,8 +155,10 @@
         <button
           class="button secondary"
           type="button"
-          onclick={() => void remove(contact.userId, contact.name)}>{t.contacts.remove}</button
+          onclick={() => void remove(contact.userId, contact.name)}
         >
+          {t.contacts.remove}
+        </button>
       </div>
       {#if shown[contact.userId]}
         <div class="safety">
@@ -155,9 +166,9 @@
           <p>{t.contacts.safetyIntro}</p>
           <p class="number" data-testid="safety-number">{shown[contact.userId]}</p>
           {#if !compared}
-            <button class="button" type="button" onclick={() => void markCompared(contact.userId)}
-              >{fill(t.contacts.safetyConfirm, { name: contact.name })}</button
-            >
+            <button class="button" type="button" onclick={() => void markCompared(contact.userId)}>
+              {fill(t.contacts.safetyConfirm, { name: contact.name })}
+            </button>
           {/if}
           <p class="hint">{t.contacts.safetyNote}</p>
         </div>

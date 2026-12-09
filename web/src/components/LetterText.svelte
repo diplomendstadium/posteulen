@@ -21,10 +21,14 @@
     {#if part.href}{#if clickable}<a
           href={part.href}
           target="_blank"
-          rel="noopener noreferrer nofollow">{part.text}</a
-        >{:else}<span class="address">{part.text}</span>{/if}{#if part.suspicious}
-        <span class="link-warning"><span aria-hidden="true">⚠</span> {t.letters.linkWarning}</span
-        >{/if}{:else}{part.text}{/if}
+          rel="noopener noreferrer nofollow"
+        >
+          {part.text}
+        </a>{:else}<span class="address">{part.text}</span>{/if}{#if part.suspicious}
+        <span class="link-warning">
+          <span aria-hidden="true">⚠</span>
+          {t.letters.linkWarning}
+        </span>{/if}{:else}{part.text}{/if}
   {/each}
 </p>
 

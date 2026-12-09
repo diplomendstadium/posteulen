@@ -86,23 +86,27 @@
           type="button"
           disabled={busy || problems.length > 0}
           onclick={() => void setState('active')}
-          >{bot.state === 'paused' ? t.centre.resume : t.centre.activate}</button
         >
+          {bot.state === 'paused' ? t.centre.resume : t.centre.activate}
+        </button>
       {:else}
         <button
           class="button secondary"
           type="button"
           disabled={busy}
-          onclick={() => void setState('paused')}>{t.centre.pause}</button
+          onclick={() => void setState('paused')}
         >
+          {t.centre.pause}
+        </button>
       {/if}
       <button
         class="button secondary"
         type="button"
         disabled={busy}
         onclick={() => void run(() => download(`/api/bots/${id}/export`, {}, 'posteulen-bot.zip'))}
-        >{t.centre.exportBot}</button
       >
+        {t.centre.exportBot}
+      </button>
     </p>
   </section>
 
@@ -114,12 +118,13 @@
         class="tab"
         aria-selected={tab === name}
         onclick={() => (tab = name)}
-        >{name === 'planned'
+      >
+        {name === 'planned'
           ? t.centre.tabPlanned
           : name === 'past'
             ? t.centre.tabPast
-            : t.centre.tabSettings}</button
-      >
+            : t.centre.tabSettings}
+      </button>
     {/each}
   </div>
 
@@ -136,9 +141,9 @@
         <form onsubmit={(event) => void remove(event)}>
           <label for="delete-name">{t.centre.deleteName}</label>
           <input id="delete-name" type="text" bind:value={deleteName} autocomplete="off" />
-          <button class="button danger" type="submit" disabled={busy || deleteName.trim() === ''}
-            >{t.centre.delete}</button
-          >
+          <button class="button danger" type="submit" disabled={busy || deleteName.trim() === ''}>
+            {t.centre.delete}
+          </button>
         </form>
       </section>
     {/if}

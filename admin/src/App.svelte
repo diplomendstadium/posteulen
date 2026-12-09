@@ -53,9 +53,9 @@
   <span class="tools">
     <LanguageSwitch />
     {#if view === 'ready' || view === 'change'}
-      <button class="button secondary" type="button" onclick={() => void logout()}
-        >{t.admin.logout}</button
-      >
+      <button class="button secondary" type="button" onclick={() => void logout()}>
+        {t.admin.logout}
+      </button>
     {/if}
   </span>
 </header>

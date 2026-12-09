@@ -5,9 +5,15 @@
    */
   import { onMount } from 'svelte';
   import { ACCOUNT, TIME } from '@posteulen/shared/constants.ts';
-  import { api, SESSION_ENDED_EVENT, setIdleTime, touchSession } from '../../admin/src/lib/api.ts';
+  import {
+    api,
+    MAINTENANCE_EVENT,
+    SESSION_ENDED_EVENT,
+    setIdleTime,
+    touchSession,
+  } from '../../admin/src/lib/api.ts';
   import { message } from '../../admin/src/lib/messages.ts';
-  import { fill, panel, t } from '../../admin/src/lib/i18n.svelte.ts';
+  import { fill, locale, panel, t } from '../../admin/src/lib/i18n.svelte.ts';
   import LanguageSwitch from '../../admin/src/LanguageSwitch.svelte';
   import PasswordForm from '../../admin/src/PasswordForm.svelte';
   import PanelLogin from '../../admin/src/PanelLogin.svelte';
@@ -22,6 +28,46 @@
   let initial = $state('');
   /** The open bot (null: overview). */
   let botId = $state<string | null>(null);
+
+  /**
+   * v2.0.2: the maintenance mode (SPEC 13 item 17) – a banner from the announcement on, the
+   * notice instead of everything while it runs. One timer looks again at the start or end.
+   */
+  let maintenance = $state<{
+    phase: 'none' | 'announced' | 'active';
+    startsAt: number | null;
+    endsAt: number | null;
+  }>({ phase: 'none', startsAt: null, endsAt: null });
+  let maintenanceTimer: ReturnType<typeof setTimeout> | undefined;
+  const when = (ms: number): string =>
+    new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
+      new Date(ms),
+    );
+
+  function armMaintenance(): void {
+    if (maintenanceTimer) clearTimeout(maintenanceTimer);
+    maintenanceTimer = undefined;
+    const at =
+      maintenance.phase === 'announced'
+        ? maintenance.startsAt
+        : maintenance.phase === 'active'
+          ? maintenance.endsAt
+          : null;
+    if (at === null) return;
+    const delay = Math.min(24 * TIME.HOUR, Math.max(1000, at - Date.now() + 5000));
+    maintenanceTimer = setTimeout(() => void checkMaintenance(), delay);
+  }
+
+  async function checkMaintenance(): Promise<void> {
+    const wasActive = maintenance.phase === 'active';
+    try {
+      maintenance = await api<typeof maintenance>('GET', '/api/maintenance');
+    } catch {
+      return;
+    }
+    armMaintenance();
+    if (wasActive && maintenance.phase !== 'active') location.reload();
+  }
 
   async function check(): Promise<void> {
     try {
@@ -38,7 +84,14 @@
   }
 
   onMount(() => {
+    void checkMaintenance();
     void check();
+    const closed = (event: Event): void => {
+      const endsAt = (event as CustomEvent<number | null>).detail;
+      maintenance = { phase: 'active', startsAt: maintenance.startsAt, endsAt };
+      armMaintenance();
+    };
+    window.addEventListener(MAINTENANCE_EVENT, closed);
     const ended = (): void => {
       if (view === 'login' || view === 'loading') return;
       view = 'login';
@@ -47,7 +100,11 @@
       error = t.centre.sessionExpired;
     };
     window.addEventListener(SESSION_ENDED_EVENT, ended);
-    return () => window.removeEventListener(SESSION_ENDED_EVENT, ended);
+    return () => {
+      window.removeEventListener(SESSION_ENDED_EVENT, ended);
+      window.removeEventListener(MAINTENANCE_EVENT, closed);
+      if (maintenanceTimer) clearTimeout(maintenanceTimer);
+    };
   });
 
   async function logout(): Promise<void> {
@@ -63,15 +120,35 @@
   <span class="tools">
     <LanguageSwitch />
     {#if view === 'ready' || view === 'change'}
-      <button class="button secondary" type="button" onclick={() => void logout()}
-        >{t.admin.logout}</button
-      >
+      <button class="button secondary" type="button" onclick={() => void logout()}>
+        {t.admin.logout}
+      </button>
     {/if}
   </span>
 </header>
 {#key panel.lang}
+  {#if maintenance.phase === 'announced' && maintenance.startsAt !== null && maintenance.endsAt !== null}
+    <p class="maintenance-banner" role="status" data-testid="maintenance-banner">
+      {fill(t.centre.maintenanceBanner, {
+        start: when(maintenance.startsAt),
+        end: when(maintenance.endsAt),
+      })}
+    </p>
+  {/if}
   <main id="main" class="page">
-    {#if view === 'login'}
+    {#if maintenance.phase === 'active'}
+      <section class="card" aria-labelledby="centre-maintenance" data-testid="maintenance">
+        <h1 id="centre-maintenance">{t.centre.maintenanceTitle}</h1>
+        <p>
+          {maintenance.endsAt !== null
+            ? fill(t.centre.maintenanceText, { end: when(maintenance.endsAt) })
+            : t.centre.maintenanceTextNoEnd}
+        </p>
+        <button class="button" type="button" onclick={() => void checkMaintenance()}>
+          {t.centre.maintenanceAgain}
+        </button>
+      </section>
+    {:else if view === 'login'}
       <PanelLogin
         id="centre"
         heading={t.centre.loginHeading}
@@ -99,6 +176,15 @@
 {/key}
 
 <style>
+  .maintenance-banner {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    background: var(--parchment-deep);
+    border-bottom: 2px solid var(--wood);
+    text-align: center;
+    font-weight: 700;
+  }
+
   .zone {
     margin: 1.5rem 0 0;
     text-align: center;

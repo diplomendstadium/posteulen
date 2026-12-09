@@ -44,6 +44,8 @@ export interface Profile {
   readonly canGift?: boolean;
   /** v1.5.2: held back only by a gift in the last two weeks: from when it goes again. */
   readonly giftAgainAt?: number | null;
+  /** v2.0.2: the end of the gift holidays running now (Christmas, Easter), or null. */
+  readonly giftHolidayUntil?: number | null;
   /** v1.4: a planned or running holiday (SPEC 8.10, 9.12). */
   readonly vacation?: {
     readonly startsAt: number;

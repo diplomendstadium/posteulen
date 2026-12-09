@@ -321,14 +321,14 @@
   <h2 id="compose-title">{t.letters.compose}</h2>
   <fieldset>
     <legend>{t.letters.parchment}</legend>
-    <label class="option"
-      ><input type="radio" name="parchment" value="small" bind:group={parchment} />
-      {t.letters.smallOption}</label
-    >
-    <label class="option"
-      ><input type="radio" name="parchment" value="large" bind:group={parchment} />
-      {t.letters.largeOption}</label
-    >
+    <label class="option">
+      <input type="radio" name="parchment" value="small" bind:group={parchment} />
+      {t.letters.smallOption}
+    </label>
+    <label class="option">
+      <input type="radio" name="parchment" value="large" bind:group={parchment} />
+      {t.letters.largeOption}
+    </label>
   </fieldset>
 
   <label for="letter-text">{t.letters.text}</label>
@@ -345,10 +345,10 @@
       aria-describedby="letter-count"></textarea>
   </div>
   {#if asciiMode && !bot}
-    <label class="option mono-option"
-      ><input type="checkbox" bind:checked={mono} data-testid="letter-mono" />
-      {t.letters.monoOption}</label
-    >
+    <label class="option mono-option">
+      <input type="checkbox" bind:checked={mono} data-testid="letter-mono" />
+      {t.letters.monoOption}
+    </label>
   {/if}
   <p id="letter-count" class:over={count > max} class="counter">
     {fill(t.letters.counter, { count, max: max.toLocaleString(locale()) })}
@@ -370,21 +370,27 @@
                 class="button secondary small"
                 aria-label={t.letters.up}
                 disabled={index === 0}
-                onclick={() => move(index, -1)}>↑</button
+                onclick={() => move(index, -1)}
               >
+                ↑
+              </button>
               <button
                 type="button"
                 class="button secondary small"
                 aria-label={t.letters.down}
                 disabled={index === recipients.length - 1}
-                onclick={() => move(index, 1)}>↓</button
+                onclick={() => move(index, 1)}
               >
+                ↓
+              </button>
               <button
                 type="button"
                 class="button secondary small"
                 aria-label={t.letters.removeRecipient}
-                onclick={() => void setRecipients(recipients.filter((r) => r !== id))}>✕</button
+                onclick={() => void setRecipients(recipients.filter((r) => r !== id))}
               >
+                ✕
+              </button>
             {/if}
           </li>
         {/each}
@@ -403,9 +409,9 @@
           }}
         >
           <option value="">{t.letters.choose}</option>
-          {#each candidates as contact (contact.userId)}<option value={contact.userId}
-              >{contact.name}</option
-            >{/each}
+          {#each candidates as contact (contact.userId)}<option value={contact.userId}>
+              {contact.name}
+            </option>{/each}
         </select>
       {/if}
     </fieldset>
@@ -424,8 +430,10 @@
       class="button secondary"
       type="button"
       disabled={!status.online}
-      onclick={() => void loadChoices()}>{t.letters.preview}</button
+      onclick={() => void loadChoices()}
     >
+      {t.letters.preview}
+    </button>
   {/if}
   {#if restShown}
     <!-- v0.7: the owl may rest at each recipient and take a reply back; v0.8.5 preselected by
@@ -433,9 +441,9 @@
     <label for="rest">{t.letters.restLabel}</label>
     <select id="rest" value={rest} onchange={chooseRest} aria-describedby="rest-hint">
       {#each LETTER.REST_HOURS_CHOICES as hours (hours)}
-        <option value={hours}
-          >{hours === 0 ? t.letters.restNone : fill(t.letters.restHours, { hours })}</option
-        >
+        <option value={hours}>
+          {hours === 0 ? t.letters.restNone : fill(t.letters.restHours, { hours })}
+        </option>
       {/each}
     </select>
     <p id="rest-hint" class="hint">
@@ -459,8 +467,10 @@
     class="button"
     type="button"
     disabled={busy || !status.online || !owlId || !prepared || live.storageFull}
-    onclick={() => void send()}>{t.letters.send}</button
+    onclick={() => void send()}
   >
+    {t.letters.send}
+  </button>
   {#if sentNotice}<p class="notice" role="status">
       <span aria-hidden="true">🦉</span><span>{t.letters.sent}</span>
     </p>{/if}

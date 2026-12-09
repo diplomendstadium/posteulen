@@ -81,25 +81,25 @@
     <fieldset>
       <legend>{t.settings.retentionLegend}</legend>
       {#each LETTER.RETENTION_CHOICES as days (days)}
-        <label class="option"
-          ><input
+        <label class="option">
+          <input
             type="radio"
             name="retention"
             value={days}
             bind:group={retentionDays}
             onchange={() => (saved = false)}
           />
-          {labels[days]}</label
-        >
+          {labels[days]}
+        </label>
       {/each}
     </fieldset>
-    <label class="option"
-      ><input type="checkbox" bind:checked={print} onchange={() => (saved = false)} />
-      {t.settings.printLabel}</label
-    >
+    <label class="option">
+      <input type="checkbox" bind:checked={print} onchange={() => (saved = false)} />
+      {t.settings.printLabel}
+    </label>
     <p class="hint">{t.settings.printHint}</p>
-    <label class="option switch-row"
-      ><input
+    <label class="option switch-row">
+      <input
         type="checkbox"
         role="switch"
         class="switch"
@@ -107,11 +107,11 @@
         disabled={busy || !status.online}
         onchange={() => void toggle('links', links, () => (links = !links))}
       />
-      {t.settings.linksLabel}</label
-    >
+      {t.settings.linksLabel}
+    </label>
     <p class="hint">{t.settings.linksHint}</p>
-    <label class="option switch-row"
-      ><input
+    <label class="option switch-row">
+      <input
         type="checkbox"
         role="switch"
         class="switch"
@@ -120,11 +120,11 @@
         onchange={() => void toggle('ascii', ascii, () => (ascii = !ascii))}
         data-testid="ascii-mode"
       />
-      {t.settings.asciiLabel}</label
-    >
+      {t.settings.asciiLabel}
+    </label>
     <p class="hint">{t.settings.asciiHint}</p>
-    <label class="option switch-row"
-      ><input
+    <label class="option switch-row">
+      <input
         type="checkbox"
         role="switch"
         class="switch"
@@ -133,11 +133,11 @@
         onchange={() => void toggle('hidePaid', hidePaid, () => (hidePaid = !hidePaid))}
         data-testid="hide-paid"
       />
-      {t.settings.hidePaidLabel}</label
-    >
+      {t.settings.hidePaidLabel}
+    </label>
     <p class="hint">{t.settings.hidePaidHint}</p>
-    <label class="option switch-row"
-      ><input
+    <label class="option switch-row">
+      <input
         type="checkbox"
         role="switch"
         class="switch"
@@ -146,16 +146,16 @@
         onchange={() => void toggle('scheduled', scheduled, () => (scheduled = !scheduled))}
         data-testid="scheduled-delivery"
       />
-      {t.settings.scheduledLabel}</label
-    >
+      {t.settings.scheduledLabel}
+    </label>
     <p class="hint">{t.settings.scheduledHint}</p>
     <ErrorText message={error} />
     {#if saved}<p class="notice" role="status">
         <span aria-hidden="true">✔</span><span>{t.settings.lettersSaved}</span>
       </p>{/if}
-    <button class="button" type="submit" disabled={busy || !status.online}
-      >{t.settings.lettersSave}</button
-    >
+    <button class="button" type="submit" disabled={busy || !status.online}>
+      {t.settings.lettersSave}
+    </button>
   </form>
 </section>
 

@@ -97,10 +97,10 @@
   <div class="facts">
     <p class="banner" role="note">
       <span aria-hidden="true">🛖</span>
-      <span
-        ><strong>{t.owls.guestBanner}</strong>
-        {fill(t.owls.guestUntil, { time: dateTime(guest.restUntil) })}</span
-      >
+      <span>
+        <strong>{t.owls.guestBanner}</strong>
+        {fill(t.owls.guestUntil, { time: dateTime(guest.restUntil) })}
+      </span>
     </p>
     <h3 class="name">{guest.name}</h3>
     <p class="species">
@@ -113,11 +113,11 @@
     </p>
     {#if !guest.bot}
       <p class="energy">
-        <span
-          >{fill(t.owls.motivation, {
+        <span>
+          {fill(t.owls.motivation, {
             value: Math.round(motivationFactor(guest.motivation) * 100),
-          })}</span
-        >
+          })}
+        </span>
         <GaugeBar share={motivationShare(guest.motivation)} />
       </p>
     {/if}
@@ -134,16 +134,18 @@
           disabled={busy || !status.online}
           onclick={() =>
             void care('water', 'drinking', fill(t.owls.drinking, { name: guest.name }))}
-          >{t.owls.water}</button
         >
+          {t.owls.water}
+        </button>
       {/if}
       <button
         class="button secondary"
         type="button"
         disabled={busy || !status.online}
         onclick={() => void care('pet', 'petting', fill(t.owls.petting, { name: guest.name }))}
-        >{t.owls.pet}</button
       >
+        {t.owls.pet}
+      </button>
       <!-- v1.5.1: feeding that costs gold right now is left out if the player hides it. -->
       {#if guest.feedable && careOffered('feed', guest.bot)}
         <button
@@ -151,8 +153,9 @@
           type="button"
           disabled={busy || !status.online}
           onclick={() => void care('feed', 'feeding', fill(t.owls.feeding, { name: guest.name }))}
-          >{feedText}</button
         >
+          {feedText}
+        </button>
       {/if}
       {#if guest.snackable && careOffered('snack', guest.bot)}
         <button
@@ -161,8 +164,9 @@
           disabled={busy || !status.online}
           onclick={() =>
             void care('snack', 'snack', fill(t.owls.snacking, { name: guest.name, snack }))}
-          >{snackButton()}</button
         >
+          {snackButton()}
+        </button>
       {/if}
       {#if guest.holderName !== null}
         <!-- v0.7.1: opens the chat with exactly this owl chosen. -->
@@ -173,16 +177,20 @@
             replyWith.peerId = guest.holderId;
             replyWith.owlId = guest.id;
             navigate(`/app/briefe/${guest.holderId}`);
-          }}>{fill(t.owls.guestReply, { name: holder })}</button
+          }}
         >
+          {fill(t.owls.guestReply, { name: holder })}
+        </button>
       {/if}
       <!-- v0.8.2: send the visiting owl on early, without a letter (confirmed first). -->
       <button
         class="button secondary"
         type="button"
         disabled={busy || !status.online}
-        onclick={() => void sendOn()}>{t.owls.guestSendOn}</button
+        onclick={() => void sendOn()}
       >
+        {t.owls.guestSendOn}
+      </button>
     </div>
   </div>
 </li>

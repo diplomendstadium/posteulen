@@ -14,31 +14,33 @@
     <Link href="/app/briefe/system" class="chat pinned">
       <span class="icon" aria-hidden="true">📌</span>
       <span class="who">{t.letters.system}</span>
-      {#if live.systemUnread > 0}<span class="badge"
-          >{fill(t.letters.unread, { count: live.systemUnread })}</span
-        >{/if}
+      {#if live.systemUnread > 0}<span class="badge">
+          {fill(t.letters.unread, { count: live.systemUnread })}
+        </span>{/if}
     </Link>
   </li>
   {#each live.chats as chat (chat.peerId)}
     <li>
       <Link href={`/app/briefe/${chat.peerId}`} class="chat">
         <span class="icon" aria-hidden="true">{chat.peerKind === 'bot' ? '🤖' : '✉'}</span>
-        <span class="who"
-          ><span class="name">{chat.name ?? t.letters.unknown}</span
-          >{#if (chat.owlsResting ?? 0) > 0}<!-- Owls of this peer rest here right now: one 🦉 each (v1.4). -->
+        <span class="who">
+          <span class="name">
+            {chat.name ?? t.letters.unknown}
+          </span>{#if (chat.owlsResting ?? 0) > 0}<!-- Owls of this peer rest here right now: one 🦉 each (v1.4). -->
             {@const count = chat.owlsResting ?? 0}
             {@const resting = fill(
               count === 1 ? t.letters.owlRestingHere : t.letters.owlsRestingHere,
               { name: chat.name ?? t.letters.unknown, count },
             )}
-            <span class="resting" aria-hidden="true" title={resting}>{'🦉'.repeat(count)}</span
-            ><span class="visually-hidden">{` – ${resting}`}</span>{/if}</span
-        >
+            <span class="resting" aria-hidden="true" title={resting}>
+              {'🦉'.repeat(count)}
+            </span><span class="visually-hidden">{` – ${resting}`}</span>{/if}
+        </span>
         {#if chat.peerKind === 'bot'}<span class="bot-label">{t.bots.label}</span>{/if}
         <span class="when">{dateTime(chat.lastActivityAt)}</span>
-        {#if chat.unread > 0}<span class="badge"
-            >{fill(t.letters.unread, { count: chat.unread })}</span
-          >{/if}
+        {#if chat.unread > 0}<span class="badge">
+            {fill(t.letters.unread, { count: chat.unread })}
+          </span>{/if}
       </Link>
     </li>
   {/each}

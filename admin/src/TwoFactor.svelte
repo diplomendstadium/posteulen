@@ -114,9 +114,9 @@
         {#each backupCodes as item (item)}<li><code>{item}</code></li>{/each}
       </ol>
       <p>
-        <button class="button" type="button" onclick={() => (backupCodes = null)}
-          >{t.twoFactor.codesDone}</button
-        >
+        <button class="button" type="button" onclick={() => (backupCodes = null)}>
+          {t.twoFactor.codesDone}
+        </button>
       </p>
     </div>
   {:else if setup}
@@ -144,9 +144,9 @@
       />
       {#if error}<p class="error" role="alert">⚠ {error}</p>{/if}
       <p class="actions">
-        <button class="button" type="submit" disabled={busy || code.trim() === ''}
-          >{t.twoFactor.confirm}</button
-        >
+        <button class="button" type="submit" disabled={busy || code.trim() === ''}>
+          {t.twoFactor.confirm}
+        </button>
         <button
           class="button secondary"
           type="button"
@@ -154,8 +154,10 @@
             setup = null;
             code = '';
             error = null;
-          }}>{t.twoFactor.cancel}</button
+          }}
         >
+          {t.twoFactor.cancel}
+        </button>
       </p>
     </form>
   {:else if tf?.active}
@@ -189,8 +191,10 @@
         <button
           class="button secondary"
           type="submit"
-          disabled={busy || !password || code.trim() === ''}>{t.twoFactor.disable}</button
+          disabled={busy || !password || code.trim() === ''}
         >
+          {t.twoFactor.disable}
+        </button>
       </p>
     </form>
   {:else if tf}
@@ -210,9 +214,9 @@
       />
       {#if error}<p class="error" role="alert">⚠ {error}</p>{/if}
       <p class="actions">
-        <button class="button" type="submit" disabled={busy || !password}
-          >{t.twoFactor.start}</button
-        >
+        <button class="button" type="submit" disabled={busy || !password}>
+          {t.twoFactor.start}
+        </button>
       </p>
     </form>
   {:else if error}<p class="error" role="alert">⚠ {error}</p>{/if}

@@ -90,9 +90,9 @@
     <input id="banner-end" type="datetime-local" bind:value={end} required />
     {#if error}<p class="error" role="alert">⚠ {error}</p>{/if}
     {#if done}<p role="status">{t.admin.bannerSaved}</p>{/if}
-    <button class="button" type="submit" disabled={busy || textDe.trim() === ''}
-      >{t.admin.bannerCreate}</button
-    >
+    <button class="button" type="submit" disabled={busy || textDe.trim() === ''}>
+      {t.admin.bannerCreate}
+    </button>
   </form>
   {#if banners.length === 0}
     <p>{t.admin.bannersNone}</p>
@@ -100,17 +100,17 @@
     <ul class="list">
       {#each banners as banner (banner.id)}
         <li>
-          <span class="when"
-            >{fill(t.admin.bannerPeriod, {
+          <span class="when">
+            {fill(t.admin.bannerPeriod, {
               start: time(banner.startsAt),
               end: time(banner.endsAt),
-            })}</span
-          >
+            })}
+          </span>
           <p class="text">{banner.textDe}</p>
           {#if banner.textEn}<p class="text" lang="en">{banner.textEn}</p>{/if}
-          <button class="button secondary" type="button" onclick={() => void remove(banner.id)}
-            >{t.admin.bannerDelete}</button
-          >
+          <button class="button secondary" type="button" onclick={() => void remove(banner.id)}>
+            {t.admin.bannerDelete}
+          </button>
         </li>
       {/each}
     </ul>

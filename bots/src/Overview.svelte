@@ -76,9 +76,9 @@
   <form onsubmit={(event) => void create(event)}>
     <label for="new-bot">{t.centre.newName}</label>
     <input id="new-bot" type="text" maxlength={CENTRAL_BOTS.NAME_MAX_CHARS} bind:value={name} />
-    <button class="button" type="submit" disabled={busy || name.trim() === ''}
-      >{t.centre.create}</button
-    >
+    <button class="button" type="submit" disabled={busy || name.trim() === ''}>
+      {t.centre.create}
+    </button>
   </form>
 </section>
 
@@ -96,9 +96,9 @@
         <p><strong>{t.centre.statsTotal}:</strong> {line(bot.stats.total)}</p>
         <p><strong>{t.centre.statsRecent}:</strong> {line(bot.stats.recent)}</p>
         <p>{fill(t.centre.plannedCount, { count: bot.planned })}</p>
-        <button class="button" type="button" onclick={() => onopen(bot.id)}
-          >{t.centre.open}<span class="visually-hidden">: {bot.name}</span></button
-        >
+        <button class="button" type="button" onclick={() => onopen(bot.id)}>
+          {t.centre.open}<span class="visually-hidden">: {bot.name}</span>
+        </button>
       </li>
     {/each}
   </ul>

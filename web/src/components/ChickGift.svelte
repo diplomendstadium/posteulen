@@ -125,9 +125,9 @@
       onchange={() => void loadEarliest()}
     >
       <option value="">{t.letters.choose}</option>
-      {#each contacts as contact (contact.userId)}<option value={contact.userId}
-          >{contact.name}</option
-        >{/each}
+      {#each contacts as contact (contact.userId)}<option value={contact.userId}>
+          {contact.name}
+        </option>{/each}
     </select>
     <CoverInput bind:value={cover} id={`clutch-cover-${clutch.id}`} />
     <ArrivalChoice {earliest} bind:value={arriveAt} id={`clutch-arrival-${clutch.id}`} />
@@ -138,9 +138,13 @@
         })}
       </p>{/if}
     <ErrorText message={error} />
-    <button class="button" type="submit" disabled={busy || !chickId || !recipient || !status.online}
-      >{t.owls.giftSend}</button
+    <button
+      class="button"
+      type="submit"
+      disabled={busy || !chickId || !recipient || !status.online}
     >
+      {t.owls.giftSend}
+    </button>
   </form>
 </section>
 

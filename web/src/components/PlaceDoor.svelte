@@ -10,12 +10,14 @@
 </script>
 
 <p class="door">
-  <Link {href} class="enter"
-    ><span class="enter-icon" aria-hidden="true">{icons[0]}</span><span>{label}</span><span
+  <Link {href} class="enter">
+    <span class="enter-icon" aria-hidden="true">{icons[0]}</span><span>{label}</span><span
       class="enter-icon"
-      aria-hidden="true">{icons[1]}</span
-    ></Link
-  >
+      aria-hidden="true"
+    >
+      {icons[1]}
+    </span>
+  </Link>
 </p>
 
 <style>

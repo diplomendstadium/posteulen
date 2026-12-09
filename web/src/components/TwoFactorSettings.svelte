@@ -117,17 +117,19 @@
         {#each backupCodes as item (item)}<li><code>{item}</code></li>{/each}
       </ol>
       <div class="actions">
-        <button class="button secondary" type="button" onclick={() => void copy()}
-          >{t.twoFactor.codesCopy}</button
-        >
+        <button class="button secondary" type="button" onclick={() => void copy()}>
+          {t.twoFactor.codesCopy}
+        </button>
         <button
           class="button"
           type="button"
           onclick={() => {
             backupCodes = null;
             copied = false;
-          }}>{t.twoFactor.codesDone}</button
+          }}
         >
+          {t.twoFactor.codesDone}
+        </button>
       </div>
       {#if copied}<p role="status">✔ {t.twoFactor.codesCopied}</p>{/if}
     </div>
@@ -148,9 +150,9 @@
       <TwoFactorInput id="two-factor-confirm" bind:value={code} autofocus />
       <ErrorText message={error} />
       <div class="actions">
-        <button class="button" type="submit" disabled={busy !== null || code.trim() === ''}
-          >{t.twoFactor.confirm}</button
-        >
+        <button class="button" type="submit" disabled={busy !== null || code.trim() === ''}>
+          {t.twoFactor.confirm}
+        </button>
         <button
           class="button secondary"
           type="button"
@@ -158,8 +160,10 @@
             setup = null;
             code = '';
             error = null;
-          }}>{t.twoFactor.cancel}</button
+          }}
         >
+          {t.twoFactor.cancel}
+        </button>
       </div>
     </form>
   {:else if tf.active}
@@ -183,8 +187,9 @@
         class="button secondary"
         type="submit"
         disabled={busy !== null || !password || code.trim() === '' || !status.online}
-        >{t.twoFactor.disable}</button
       >
+        {t.twoFactor.disable}
+      </button>
     </form>
   {:else}
     <form
@@ -201,9 +206,9 @@
         bind:value={password}
       />
       <ErrorText message={error} />
-      <button class="button" type="submit" disabled={busy !== null || !password || !status.online}
-        >{t.twoFactor.start}</button
-      >
+      <button class="button" type="submit" disabled={busy !== null || !password || !status.online}>
+        {t.twoFactor.start}
+      </button>
     </form>
   {/if}
   {#if busy}<p class="notice" role="status">

@@ -55,9 +55,9 @@
       spellcheck="false"
     />
     <ErrorText message={error} />
-    <button class="button" type="submit" disabled={busy || !status.online}
-      >{t.settings.voucherRedeem}</button
-    >
+    <button class="button" type="submit" disabled={busy || !status.online}>
+      {t.settings.voucherRedeem}
+    </button>
   </form>
   {#if done}
     <p class="notice" role="status">

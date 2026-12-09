@@ -39,6 +39,8 @@ export interface BazaarOwl {
 export interface Bazaar {
   readonly open: boolean;
   readonly giftAgainAt: number | null;
+  /** v2.0.2: the end of the gift holidays running now, or null (SPEC 9.1.5). */
+  readonly holidayUntil: number | null;
   readonly maxOffers: number;
   readonly offers: readonly BazaarOffer[];
   readonly mine: readonly OwnOffer[];

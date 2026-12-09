@@ -208,17 +208,19 @@
     </p>
     {#if owl.healed}
       <p class="notice" role="status">
-        <span aria-hidden="true">💚</span><span
-          >{fill(t.rescue.healedHint, { name: owl.name })}</span
-        >
+        <span aria-hidden="true">💚</span><span>
+          {fill(t.rescue.healedHint, { name: owl.name })}
+        </span>
       </p>
       <div class="owl-actions">
         <button
           class="button"
           type="button"
           disabled={busy || !status.online}
-          onclick={() => void findOut(owl)}>{fill(t.rescue.findOut, { name: owl.name })}</button
+          onclick={() => void findOut(owl)}
         >
+          {fill(t.rescue.findOut, { name: owl.name })}
+        </button>
       </div>
     {:else}
       <div class="actions owl-actions">
@@ -231,8 +233,10 @@
               type="button"
               data-action={action}
               disabled={busy || !status.online}
-              onclick={() => void care(who, owl, action)}>{label(owl, action)}</button
+              onclick={() => void care(who, owl, action)}
             >
+              {label(owl, action)}
+            </button>
           {/if}
         {/each}
       </div>

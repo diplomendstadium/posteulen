@@ -64,12 +64,12 @@
 {#if clutch}
   <div class="banner" role="status" data-testid="clutch-banner">
     <span aria-hidden="true">🐣</span>
-    <span
-      >{fill(clutch.giftAll ? t.clutchNotice.bannerAll : t.clutchNotice.banner, {
+    <span>
+      {fill(clutch.giftAll ? t.clutchNotice.bannerAll : t.clutchNotice.banner, {
         until: dateTime(clutch.deadline),
       })}
-      {#if route.path !== OWLS}<Link href={OWLS}>{t.clutchNotice.bannerLink}</Link>{/if}</span
-    >
+      {#if route.path !== OWLS}<Link href={OWLS}>{t.clutchNotice.bannerLink}</Link>{/if}
+    </span>
   </div>
 {/if}
 
@@ -106,9 +106,9 @@
     <p>{clutch.recipients ? t.clutchNotice.lot : t.clutchNotice.noRecipients}</p>
     <div class="buttons">
       <button class="button" type="button" onclick={toOwls}>{t.clutchNotice.go}</button>
-      <button class="button secondary" type="button" onclick={() => dialog?.close()}
-        >{t.clutchNotice.later}</button
-      >
+      <button class="button secondary" type="button" onclick={() => dialog?.close()}>
+        {t.clutchNotice.later}
+      </button>
     </div>
   </dialog>
 {/if}

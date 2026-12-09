@@ -247,9 +247,9 @@
           height={2 * SIZE.home * scale}
           stroke-width={2 * scale}
         />
-        <text x={view.homeLabel.x} y={view.homeLabel.y} font-size={SIZE.font * scale}
-          >{t.map.legendHome}</text
-        >
+        <text x={view.homeLabel.x} y={view.homeLabel.y} font-size={SIZE.font * scale}>
+          {t.map.legendHome}
+        </text>
       </g>
       {#each view.flying as { flight, p } (flight.id)}
         {@const label = view.at(`owl-${flight.id}`)}
@@ -259,8 +259,10 @@
             class="owl-glyph"
             x={p.x}
             y={p.y + 0.36 * SIZE.glyph * scale}
-            font-size={SIZE.glyph * scale}>🦉</text
+            font-size={SIZE.glyph * scale}
           >
+            🦉
+          </text>
           <text x={label.x} y={label.y} font-size={SIZE.owlFont * scale}>{flight.owl.name}</text>
         </g>
       {/each}
@@ -272,8 +274,10 @@
             class="owl-glyph"
             x={p.x}
             y={p.y + 0.36 * SIZE.glyph * scale}
-            font-size={SIZE.glyph * scale}>🦉</text
+            font-size={SIZE.glyph * scale}
           >
+            🦉
+          </text>
           <text x={label.x} y={label.y} font-size={SIZE.owlFont * scale}>{entry.owl.name}</text>
         </g>
       {/each}
@@ -293,11 +297,13 @@
             class="owl-glyph"
             x={view.island.x}
             y={view.island.y + 0.36 * SIZE.glyph * scale}
-            font-size={SIZE.glyph * scale}>🏝</text
+            font-size={SIZE.glyph * scale}
           >
-          <text x={label.x} y={label.y} font-size={SIZE.owlFont * scale}
-            >{fill(t.map.island, { count: onIsland })}</text
-          >
+            🏝
+          </text>
+          <text x={label.x} y={label.y} font-size={SIZE.owlFont * scale}>
+            {fill(t.map.island, { count: onIsland })}
+          </text>
         </g>
       {/if}
     {/if}

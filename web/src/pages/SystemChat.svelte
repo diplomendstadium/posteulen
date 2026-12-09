@@ -128,8 +128,11 @@
       typeof params['species'] === 'string'
     )
       params['species'] = speciesName(params['species']);
-    // v1.4: the end of a holiday (local time at home).
-    if (message.type === 'vacation_started' && typeof params['until'] === 'number')
+    // v1.4: the end of a holiday (local time at home); v2.0.2: the end of the gift holidays.
+    if (
+      (message.type === 'vacation_started' || message.type.startsWith('gift_holiday_')) &&
+      typeof params['until'] === 'number'
+    )
       params['until'] = dateTime(params['until']);
     // v1.5.0: a reminder every day – the days left until the lot (the last one: "tomorrow").
     if (message.type === 'clutch_reminder' && Number(params['days']) > 1) {
@@ -208,8 +211,10 @@
       type="button"
       disabled={digging}
       data-testid="older-letters"
-      onclick={() => void digOlder()}>{digging ? t.letters.olderLoading : t.letters.older}</button
+      onclick={() => void digOlder()}
     >
+      {digging ? t.letters.olderLoading : t.letters.older}
+    </button>
   </p>
 {/if}
 
@@ -226,10 +231,12 @@
             {#each parts as part, partIndex (partIndex)}{#if part.link === 'donation'}<a
                   href={DONATION.URL}
                   target="_blank"
-                  rel="noopener noreferrer">{DONATION.URL.replace('https://', '')}</a
-                >{:else if part.link === 'feedback'}<Link href="/app/einstellungen#feedback"
-                  >{t.feedback.title}</Link
-                >{:else}{part.text}{/if}{/each}
+                  rel="noopener noreferrer"
+                >
+                  {DONATION.URL.replace('https://', '')}
+                </a>{:else if part.link === 'feedback'}<Link href="/app/einstellungen#feedback">
+                  {t.feedback.title}
+                </Link>{:else}{part.text}{/if}{/each}
           </p>
         {/each}
       {:else}

@@ -677,8 +677,10 @@
             class="label"
             x={view.x + view.w / 2}
             y={view.y + view.h / 2}
-            font-size={view.w / 30}>{words.loading}</text
+            font-size={view.w / 30}
           >
+            {words.loading}
+          </text>
         {/if}
         <g class="atlas-names">
           {#each atlasLabels as label (label.key)}
@@ -689,22 +691,25 @@
               y={label.y}
               font-size={label.fontSize}
               transform={label.a ? `rotate(${label.a} ${label.x} ${label.y})` : undefined}
-              >{#each label.lines as line, index (index)}<tspan
+            >
+              {#each label.lines as line, index (index)}<tspan
                   x={label.x}
                   dy={index === 0 ? `${(-(label.lines.length - 1) * 1.1) / 2}em` : '1.1em'}
-                  >{line}</tspan
-                >{/each}</text
-            >
+                >
+                  {line}
+                </tspan>{/each}
+            </text>
           {/each}
         </g>
         {#each countryLabels as country (country.id)}
-          <text class="label" x={country.x} y={country.y} font-size={countryFont}
-            >{#each country.lines as line, index (index)}<tspan
+          <text class="label" x={country.x} y={country.y} font-size={countryFont}>
+            {#each country.lines as line, index (index)}<tspan
                 x={country.x}
                 dy={index === 0 ? `${(-(country.lines.length - 1) * 1.05) / 2}em` : '1.05em'}
-                >{line}</tspan
-              >{/each}</text
-          >
+              >
+                {line}
+              </tspan>{/each}
+          </text>
         {/each}
         <g class="cities" data-testid="map-cities">
           {#each cities.dots as city (city.name)}
@@ -729,14 +734,18 @@
       type="button"
       class="button secondary"
       aria-label={words.zoomIn}
-      onclick={() => zoom(0.7)}>+</button
+      onclick={() => zoom(0.7)}
     >
+      +
+    </button>
     <button
       type="button"
       class="button secondary"
       aria-label={words.zoomOut}
-      onclick={() => zoom(1 / 0.7)}>−</button
+      onclick={() => zoom(1 / 0.7)}
     >
+      −
+    </button>
     <button
       type="button"
       class="button secondary"
@@ -744,8 +753,10 @@
       onclick={() => {
         endGesture();
         view = initial ?? largest;
-      }}>⤢</button
+      }}
     >
+      ⤢
+    </button>
   </div>
 </div>
 

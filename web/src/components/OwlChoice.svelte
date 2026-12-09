@@ -44,9 +44,9 @@
     {@const able = cargoCovers(choice.cargo, need)}
     <label class="choice" class:chosen={selected === choice.id} class:unable={!able}>
       <input type="radio" {name} value={choice.id} bind:group={selected} disabled={!able} />
-      <span class="picture"
-        ><OwlPicture speciesId={choice.species} second={choice.second === true} alt="" /></span
-      >
+      <span class="picture">
+        <OwlPicture speciesId={choice.species} second={choice.second === true} alt="" />
+      </span>
       <span class="text">
         <strong>
           {fill(t.letters.owlOption, {
@@ -58,26 +58,27 @@
           })}
         </strong>
         {#if choice.guest}
-          <span class="hint offer"
-            >{fill(choice.moreStops ? t.letters.guestHintOnward : t.letters.guestHint, {
+          <span class="hint offer">
+            {fill(choice.moreStops ? t.letters.guestHintOnward : t.letters.guestHint, {
               time: dateTime(choice.restUntil ?? Date.now()),
               name: nameOf(choice.arrivals[0]?.recipientId ?? ''),
-            })}</span
-          >
+            })}
+          </span>
         {/if}
         {#if !able}<span class="hint">{t.letters.cannotCarryLong}</span>{/if}
-        {#if choice.offer}<span class="hint offer"
-            >{fill(t.letters.loanOfferHint, { price: goldText(choice.price ?? 0) })}</span
-          >{/if}
-        {#if choice.kind === 'loan' && !choice.guest}<span class="hint">{t.letters.loanHint}</span
-          >{/if}
+        {#if choice.offer}<span class="hint offer">
+            {fill(t.letters.loanOfferHint, { price: goldText(choice.price ?? 0) })}
+          </span>{/if}
+        {#if choice.kind === 'loan' && !choice.guest}<span class="hint">
+            {t.letters.loanHint}
+          </span>{/if}
         {#each choice.arrivals as arrival (arrival.recipientId)}
-          <span
-            >{fill(t.letters.arrival, {
+          <span>
+            {fill(t.letters.arrival, {
               name: nameOf(arrival.recipientId),
               time: dateTime(arrival.at),
-            })}</span
-          >
+            })}
+          </span>
         {/each}
         <!-- v0.8.2: no "does not fly back" for loan owls – with a reply they do come back. -->
         {#if !choice.guest && choice.returnsAt !== null}

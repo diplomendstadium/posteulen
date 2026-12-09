@@ -8,5 +8,6 @@
   type="button"
   lang={panel.lang === 'de' ? 'en' : 'de'}
   onclick={() => setPanelLanguage(panel.lang === 'de' ? 'en' : 'de')}
-  >{t.admin.switchLanguage}</button
 >
+  {t.admin.switchLanguage}
+</button>

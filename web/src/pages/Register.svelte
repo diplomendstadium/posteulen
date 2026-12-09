@@ -164,9 +164,9 @@
       </div>
 
       <ErrorText message={error} />
-      <button class="button" type="submit" disabled={busy !== null || !status.online}
-        >{t.register.submit}</button
-      >
+      <button class="button" type="submit" disabled={busy !== null || !status.online}>
+        {t.register.submit}
+      </button>
       {#if busy}<p class="notice" role="status">
           <span aria-hidden="true">⏳</span><span>{busy}</span>
         </p>{/if}

@@ -124,8 +124,10 @@
           class="button secondary"
           type="button"
           disabled={busy}
-          onclick={() => void deleteKey()}>{t.admin.openaiDeleteKey}</button
+          onclick={() => void deleteKey()}
         >
+          {t.admin.openaiDeleteKey}
+        </button>
       {/if}
     </form>
     <form onsubmit={(event) => void saveSettings(event)}>
@@ -138,8 +140,10 @@
         class="button secondary"
         type="button"
         disabled={busy || info.keySince === null}
-        onclick={() => void loadModels()}>{t.admin.openaiLoadModels}</button
+        onclick={() => void loadModels()}
       >
+        {t.admin.openaiLoadModels}
+      </button>
       <label for="openai-limit">{t.admin.openaiLimitExplainer}</label>
       <input
         id="openai-limit"
@@ -165,9 +169,9 @@
         {fill(t.admin.openaiBotsUsed, { used: info.botsUsedToday, limit: info.botsDailyLimit })}
       </p>
       <button class="button" type="submit" disabled={busy}>{t.admin.openaiSave}</button>
-      <button class="button secondary" type="button" disabled={busy} onclick={() => void test()}
-        >{t.admin.openaiTest}</button
-      >
+      <button class="button secondary" type="button" disabled={busy} onclick={() => void test()}>
+        {t.admin.openaiTest}
+      </button>
     </form>
   {/if}
 </section>

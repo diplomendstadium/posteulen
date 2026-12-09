@@ -117,12 +117,12 @@
         <tfoot>
           <tr>
             <th scope="row">{t.admin.statsOwlsTotal}</th>
-            <td class="number"
-              >{stats.owls.reduce((sum, row) => sum + row.count, 0).toLocaleString(locale())}</td
-            >
-            <td class="number"
-              >{stats.owls.reduce((sum, row) => sum + row.chicks, 0).toLocaleString(locale())}</td
-            >
+            <td class="number">
+              {stats.owls.reduce((sum, row) => sum + row.count, 0).toLocaleString(locale())}
+            </td>
+            <td class="number">
+              {stats.owls.reduce((sum, row) => sum + row.chicks, 0).toLocaleString(locale())}
+            </td>
           </tr>
         </tfoot>
       </table>
@@ -155,9 +155,9 @@
   <form onsubmit={(event) => void broadcast(event)}>
     <label for="broadcast-text">{t.admin.broadcastText}</label>
     <textarea id="broadcast-text" rows="5" maxlength="3000" bind:value={text} required></textarea>
-    <button class="button" type="submit" disabled={busy || text.trim() === ''}
-      >{t.admin.broadcastSend}</button
-    >
+    <button class="button" type="submit" disabled={busy || text.trim() === ''}>
+      {t.admin.broadcastSend}
+    </button>
     {#if sentCount !== null}<p role="status">
         ✔ {fill(t.admin.broadcastSent, { count: sentCount })}
       </p>{/if}

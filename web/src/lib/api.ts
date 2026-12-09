@@ -8,6 +8,7 @@
  * context changed while it was under way. A 401 only ends the context it was made in.
  */
 import { status } from './status.svelte.ts';
+import { enterMaintenance } from './maintenance.svelte.ts';
 import { currentContext, isCurrent, StaleContextError, type AccountContext } from './context.ts';
 
 export class ApiError extends Error {
@@ -106,6 +107,9 @@ export async function api<T>(
   if (context && !isCurrent(context)) throw new StaleApiError();
   if (!response.ok) {
     if (response.status === 409 && data['code'] === 'client_outdated') status.updateReady = true;
+    // v2.0.2: the instance is being maintained – the notice replaces the app (SPEC 13 item 17).
+    if (response.status === 503 && data['code'] === 'maintenance')
+      enterMaintenance(typeof data['endsAt'] === 'number' ? data['endsAt'] : null);
     if (context && response.status === 409 && data['code'] === 'account_mismatch') {
       for (const listener of mismatchListeners) listener(context);
       throw new StaleApiError();

@@ -243,22 +243,23 @@
     <input id="event-due" type="datetime-local" bind:value={due} required />
     <p class="hint">{fill(t.admin.timeZoneNote, { zone: deviceTimeZone() })}</p>
 
-    <label class="choice"
-      ><input type="checkbox" bind:checked={withMove} /> {t.centre.withMove}</label
-    >
+    <label class="choice">
+      <input type="checkbox" bind:checked={withMove} />
+      {t.centre.withMove}
+    </label>
   {/if}
   {#if withMove && !started}
     <fieldset>
       <legend>{t.centre.moveTo}</legend>
       <div class="coords">
-        <label
-          >{t.centre.lat}
-          <input type="number" min="-90" max="90" step="0.01" bind:value={moveLat} /></label
-        >
-        <label
-          >{t.centre.lon}
-          <input type="number" min="-180" max="180" step="0.01" bind:value={moveLon} /></label
-        >
+        <label>
+          {t.centre.lat}
+          <input type="number" min="-90" max="90" step="0.01" bind:value={moveLat} />
+        </label>
+        <label>
+          {t.centre.lon}
+          <input type="number" min="-180" max="180" step="0.01" bind:value={moveLon} />
+        </label>
       </div>
       <BotMap
         marker={moveLat !== null && moveLon !== null
@@ -273,9 +274,10 @@
   {/if}
 
   {#if !started}
-    <label class="choice"
-      ><input type="checkbox" bind:checked={withLetter} /> {t.centre.withLetter}</label
-    >
+    <label class="choice">
+      <input type="checkbox" bind:checked={withLetter} />
+      {t.centre.withLetter}
+    </label>
   {/if}
   {#if withLetter}
     <fieldset>
@@ -311,8 +313,9 @@
               class="button secondary"
               type="button"
               onclick={() => (letter.media = letter.media.filter((other) => other !== id))}
-              >{t.centre.removePicture}</button
             >
+              {t.centre.removePicture}
+            </button>
           </li>
         {/each}
       </ul>
@@ -331,34 +334,39 @@
   {#if !started}
     <fieldset>
       <legend>{t.centre.gift}</legend>
-      <label class="choice"
-        ><input type="radio" value="none" bind:group={giftKind} /> {t.centre.giftNone}</label
-      >
-      <label class="choice"
-        ><input type="radio" value="gold" bind:group={giftKind} /> {t.centre.giftGold}</label
-      >
-      <label class="choice"
-        ><input type="radio" value="owl" bind:group={giftKind} /> {t.centre.giftOwl}</label
-      >
-      <label class="choice"
-        ><input type="radio" value="biscuits" bind:group={giftKind} />
-        {t.centre.giftBiscuits}</label
-      >
-      <label class="choice"
-        ><input type="radio" value="treats" bind:group={giftKind} /> {t.centre.giftTreats}</label
-      >
-      <label class="choice"
-        ><input type="radio" value="mealworms" bind:group={giftKind} />
-        {t.centre.giftMealworms}</label
-      >
+      <label class="choice">
+        <input type="radio" value="none" bind:group={giftKind} />
+        {t.centre.giftNone}
+      </label>
+      <label class="choice">
+        <input type="radio" value="gold" bind:group={giftKind} />
+        {t.centre.giftGold}
+      </label>
+      <label class="choice">
+        <input type="radio" value="owl" bind:group={giftKind} />
+        {t.centre.giftOwl}
+      </label>
+      <label class="choice">
+        <input type="radio" value="biscuits" bind:group={giftKind} />
+        {t.centre.giftBiscuits}
+      </label>
+      <label class="choice">
+        <input type="radio" value="treats" bind:group={giftKind} />
+        {t.centre.giftTreats}
+      </label>
+      <label class="choice">
+        <input type="radio" value="mealworms" bind:group={giftKind} />
+        {t.centre.giftMealworms}
+      </label>
       {#if giftKind === 'gold'}
         <label for="gift-gold">{t.centre.giftAmount}</label>
         <input id="gift-gold" type="number" min="0.1" max="100" step="0.1" bind:value={giftGold} />
       {:else if giftKind === 'owl'}
         <label for="gift-species">{t.centre.giftSpecies}</label>
         <select id="gift-species" bind:value={giftSpecies}>
-          {#each species as item (item.id)}<option value={item.id}>{speciesName(item.id)}</option
-            >{/each}
+          {#each species as item (item.id)}<option value={item.id}>
+              {speciesName(item.id)}
+            </option>{/each}
         </select>
       {:else if giftKind === 'biscuits' || giftKind === 'treats' || giftKind === 'mealworms'}
         <label for="gift-count">{t.centre.giftCount}</label>
@@ -386,24 +394,24 @@
     <fieldset>
       <legend>{t.centre.preview}</legend>
       <div class="coords">
-        <label
-          >{t.centre.previewLanguage}
+        <label>
+          {t.centre.previewLanguage}
           <select bind:value={previewLanguage}>
             <option value="de">Deutsch</option>
             <option value="en">English</option>
-          </select></label
-        >
-        <label
-          >{t.centre.previewVariant}
+          </select>
+        </label>
+        <label>
+          {t.centre.previewVariant}
           <select bind:value={previewVariant}>
             <option value="first">{t.centre.variantFirst}</option>
             <option value="follow">{t.centre.variantFollow}</option>
-          </select></label
-        >
+          </select>
+        </label>
       </div>
-      <button class="button secondary" type="button" onclick={() => (showPreview = !showPreview)}
-        >{t.centre.preview}</button
-      >
+      <button class="button secondary" type="button" onclick={() => (showPreview = !showPreview)}>
+        {t.centre.preview}
+      </button>
       {#if showPreview}
         <LetterPreview
           name={bot.name}
@@ -422,8 +430,10 @@
         class="button secondary"
         type="button"
         disabled={busy || aiLetter.trim() === ''}
-        onclick={() => void testAi()}>{t.centre.aiRun}</button
+        onclick={() => void testAi()}
       >
+        {t.centre.aiRun}
+      </button>
       {#if aiResult !== null}
         <p><strong>{t.centre.aiResult}</strong></p>
         <p class="ai" data-testid="ai-result">{aiResult}</p>
@@ -462,11 +472,12 @@
       class="button"
       type="submit"
       disabled={busy || (started && (password === '' || (withCode && code.trim() === '')))}
-      >{t.centre.saveEvent}</button
     >
-    <button class="button secondary" type="button" onclick={() => ondone()}
-      >{t.centre.cancel}</button
-    >
+      {t.centre.saveEvent}
+    </button>
+    <button class="button secondary" type="button" onclick={() => ondone()}>
+      {t.centre.cancel}
+    </button>
   </p>
 </form>
 

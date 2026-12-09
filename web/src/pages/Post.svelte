@@ -178,14 +178,15 @@
                   !status.online ||
                   !canAfford(gold, item.price)}
                 onclick={() => void loan(item)}
-                >{item.loaned
+              >
+                {item.loaned
                   ? t.post.loaned
                   : fill(t.post.loan, {
                       name: item.name,
                       species: speciesName(item.species),
                       sex: item.sex === 'f' ? t.owls.female : t.owls.male,
-                    })}</button
-              >
+                    })}
+              </button>
             </div>
           </li>
         {/each}

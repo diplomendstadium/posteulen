@@ -24,6 +24,18 @@ let idleTimer: ReturnType<typeof setTimeout> | undefined;
 /** v0.8: the bots control centre (same code) expires after 12 hours instead. */
 let idleMs = ACCOUNT.ADMIN_SESSION_IDLE_MINUTES * TIME.MINUTE;
 
+/**
+ * v2.0.2: the instance is being maintained (SPEC 13 item 17) – only the control centre hears this
+ * (the admin API stays open); `detail` is the planned end or null.
+ */
+export const MAINTENANCE_EVENT = 'posteulen-maintenance';
+
+function maintenanceAnswer(status: number, data: Record<string, unknown>): void {
+  if (status !== 503 || data['code'] !== 'maintenance') return;
+  const endsAt = typeof data['endsAt'] === 'number' ? data['endsAt'] : null;
+  window.dispatchEvent(new CustomEvent(MAINTENANCE_EVENT, { detail: endsAt }));
+}
+
 export function setIdleTime(ms: number): void {
   idleMs = ms;
 }
@@ -70,10 +82,13 @@ export async function api<T>(
   if (response.status === 401 && path !== '/api/session' && !path.startsWith('/api/login')) {
     sessionEnded();
   }
+  maintenanceAnswer(response.status, data);
   if (!response.ok) throw new ApiError(response.status, data);
   const sessionCall =
     path === '/api/session' || path === '/api/logout' || path.startsWith('/api/login');
-  if (!sessionCall && !path.startsWith('/api/altcha')) touchSession();
+  // v2.0.2: the status of a maintenance is no activity of a session.
+  if (!sessionCall && !path.startsWith('/api/altcha') && path !== '/api/maintenance')
+    touchSession();
   return data as T;
 }
 
@@ -93,6 +108,7 @@ export async function apiRaw<T>(path: string, contentType: string, body: Blob): 
   }
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (response.status === 401) sessionEnded();
+  maintenanceAnswer(response.status, data);
   if (!response.ok) throw new ApiError(response.status, data);
   touchSession();
   return data as T;

@@ -67,8 +67,9 @@
       type="button"
       disabled={busy}
       onclick={() => void run(() => download('/api/export', {}, 'posteulen-bots.zip'))}
-      >{t.centre.exportAll}</button
     >
+      {t.centre.exportAll}
+    </button>
   </p>
   <label for="import-file">{t.centre.importFile}</label>
   <input
@@ -91,12 +92,14 @@
       class="button secondary"
       type="button"
       disabled={busy || !file}
-      onclick={() => void preview()}>{t.centre.importPreview}</button
+      onclick={() => void preview()}
     >
+      {t.centre.importPreview}
+    </button>
     {#if plan && !done}
-      <button class="button" type="button" disabled={busy} onclick={() => void apply()}
-        >{t.centre.importApply}</button
-      >
+      <button class="button" type="button" disabled={busy} onclick={() => void apply()}>
+        {t.centre.importApply}
+      </button>
     {/if}
   </p>
   {#if plan}

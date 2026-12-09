@@ -13,5 +13,7 @@
   {href}
   class={className}
   aria-current={route.path === href ? 'page' : undefined}
-  onclick={linkHandler}>{@render children()}</a
+  onclick={linkHandler}
 >
+  {@render children()}
+</a>

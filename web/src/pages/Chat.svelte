@@ -280,8 +280,10 @@
       type="button"
       disabled={digging}
       data-testid="older-letters"
-      onclick={() => void digOlder()}>{digging ? t.letters.olderLoading : t.letters.older}</button
+      onclick={() => void digOlder()}
     >
+      {digging ? t.letters.olderLoading : t.letters.older}
+    </button>
   </p>
 {/if}
 
@@ -345,15 +347,15 @@
         </p>
         {#if letter.role === 'sender'}
           <p class="status">
-            <span aria-hidden="true"
-              >{letter.status === 'returned'
+            <span aria-hidden="true">
+              {letter.status === 'returned'
                 ? '↩'
                 : letter.status === 'in_flight'
                   ? '🦉'
                   : letter.unreadable
                     ? '🪶'
-                    : '✔'}</span
-            >
+                    : '✔'}
+            </span>
             {statusText(letter)}
           </p>
         {/if}
@@ -387,9 +389,9 @@
   {/if}
   {#if writableFrom !== null}
     <p class="notice">
-      <span aria-hidden="true">⏳</span><span
-        >{fill(t.bots.writableFrom, { time: dateTime(writableFrom) })}</span
-      >
+      <span aria-hidden="true">⏳</span><span>
+        {fill(t.bots.writableFrom, { time: dateTime(writableFrom) })}
+      </span>
     </p>
   {:else}
     {#if bot.type === 'central' && !bot.playerOwls}
@@ -418,13 +420,13 @@
 {/if}
 
 <p class="danger">
-  <button class="button secondary" type="button" onclick={() => void burnLetters()}
-    >{t.letters.burnAll}</button
-  >
+  <button class="button secondary" type="button" onclick={() => void burnLetters()}>
+    {t.letters.burnAll}
+  </button>
   {#if bot}
-    <button class="button secondary" type="button" onclick={() => void removeThisBot()}
-      >{fill(t.bots.remove, { name })}</button
-    >
+    <button class="button secondary" type="button" onclick={() => void removeThisBot()}>
+      {fill(t.bots.remove, { name })}
+    </button>
   {/if}
 </p>
 

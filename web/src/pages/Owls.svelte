@@ -150,8 +150,9 @@
         <label for="owl-name">{t.owls.nameLabel}</label>
         <input id="owl-name" bind:value={newName} maxlength="40" autocomplete="off" required />
         <p class="hint">{t.owls.nameHint}</p>
-        <button class="button" type="submit" disabled={busy || !status.online}>{t.owls.save}</button
-        >
+        <button class="button" type="submit" disabled={busy || !status.online}>
+          {t.owls.save}
+        </button>
       </form>
     </div>
   </section>

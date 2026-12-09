@@ -17,8 +17,10 @@
     aria-label={t.nav.help}
     title={t.nav.help}
     data-testid="help-link"
-    onclick={linkHandler}><span aria-hidden="true">?</span></a
+    onclick={linkHandler}
   >
+    <span aria-hidden="true">?</span>
+  </a>
 {/if}
 
 <style>

@@ -86,14 +86,14 @@
     <legend>{t.centre.home}</legend>
     <p class="hint">{t.centre.homeHint}</p>
     <div class="coords">
-      <label
-        >{t.centre.lat}
-        <input type="number" min="-90" max="90" step="0.01" bind:value={lat} /></label
-      >
-      <label
-        >{t.centre.lon}
-        <input type="number" min="-180" max="180" step="0.01" bind:value={lon} /></label
-      >
+      <label>
+        {t.centre.lat}
+        <input type="number" min="-90" max="90" step="0.01" bind:value={lat} />
+      </label>
+      <label>
+        {t.centre.lon}
+        <input type="number" min="-180" max="180" step="0.01" bind:value={lon} />
+      </label>
     </div>
     {#if lat !== null && lon !== null}
       <p>{fill(t.centre.pickedPlace, { lat: String(lat), lon: String(lon) })}</p>
@@ -109,33 +109,34 @@
 
   <fieldset>
     <legend>{t.centre.owlMode}</legend>
-    <label class="choice"
-      ><input type="radio" name="owl-mode" value="own" bind:group={owlMode} />
-      {t.centre.owlOwn}</label
-    >
-    <label class="choice"
-      ><input type="radio" name="owl-mode" value="loan" bind:group={owlMode} />
-      {t.centre.owlLoan}</label
-    >
+    <label class="choice">
+      <input type="radio" name="owl-mode" value="own" bind:group={owlMode} />
+      {t.centre.owlOwn}
+    </label>
+    <label class="choice">
+      <input type="radio" name="owl-mode" value="loan" bind:group={owlMode} />
+      {t.centre.owlLoan}
+    </label>
     {#if owlMode === 'own'}
       <label for="owl-species">{t.centre.owlSpecies}</label>
       <select id="owl-species" bind:value={owlSpecies}>
         <option value=""></option>
-        {#each species as item (item.id)}<option value={item.id}>{speciesName(item.id)}</option
-          >{/each}
+        {#each species as item (item.id)}<option value={item.id}>
+            {speciesName(item.id)}
+          </option>{/each}
       </select>
       <label for="owl-name">{t.centre.owlName}</label>
       <input id="owl-name" type="text" maxlength="20" bind:value={owlName} />
       <fieldset class="sex">
         <legend>{t.centre.owlSex}</legend>
-        <label class="choice"
-          ><input type="radio" name="owl-sex" value="f" bind:group={owlSex} />
-          {t.centre.owlSexF}</label
-        >
-        <label class="choice"
-          ><input type="radio" name="owl-sex" value="m" bind:group={owlSex} />
-          {t.centre.owlSexM}</label
-        >
+        <label class="choice">
+          <input type="radio" name="owl-sex" value="f" bind:group={owlSex} />
+          {t.centre.owlSexF}
+        </label>
+        <label class="choice">
+          <input type="radio" name="owl-sex" value="m" bind:group={owlSex} />
+          {t.centre.owlSexM}
+        </label>
       </fieldset>
     {/if}
     <label for="motivation">{t.centre.motivation}</label>
@@ -158,9 +159,10 @@
       bind:value={restHours}
     />
     <p class="hint">{t.centre.restHint}</p>
-    <label class="choice"
-      ><input type="checkbox" bind:checked={playerOwls} /> {t.centre.playerOwls}</label
-    >
+    <label class="choice">
+      <input type="checkbox" bind:checked={playerOwls} />
+      {t.centre.playerOwls}
+    </label>
   </fieldset>
 
   {#if error}<p class="error" role="alert">⚠ {error}</p>{/if}

@@ -7,6 +7,7 @@
 import { OPERATIONS } from '@posteulen/shared/constants.ts';
 import { isDay } from '@posteulen/shared/game/sun.ts';
 import { api } from './api.ts';
+import { checkMaintenance } from './maintenance.svelte.ts';
 import { account, onSignOut, setProfile } from './auth.svelte.ts';
 import { currentContext, isCurrent, type AccountContext } from './context.ts';
 import { syncVault } from './vault.svelte.ts';
@@ -127,7 +128,9 @@ type Topic =
   | 'finance'
   | 'map'
   | 'homecomings'
-  | 'banners';
+  | 'banners'
+  /** v2.0.2: a maintenance was announced, changed or begins (SPEC 13 item 17). */
+  | 'maintenance';
 
 /** v0.7.2: homecomings already queued in this tab (no double pictures). */
 // Plain Set on purpose: bookkeeping, not rendered state.
@@ -371,6 +374,7 @@ async function refresh(topics: readonly Topic[]): Promise<void> {
       }),
     );
   }
+  if (topics.includes('maintenance')) tasks.push(checkMaintenance());
   if (topics.includes('owls')) live.owlsVersion++;
   if (topics.includes('finance')) live.financeVersion++;
   if (topics.includes('map')) live.mapVersion++;

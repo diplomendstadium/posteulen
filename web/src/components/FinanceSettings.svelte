@@ -46,14 +46,14 @@
   {#if privileged()}
     <!-- v1.3.1: the special status set by the admin (SPEC 9.1.7). -->
     <p class="notice" data-testid="privileged">
-      <span aria-hidden="true">✨</span><span
-        >{account.profile?.privileged?.until
+      <span aria-hidden="true">✨</span><span>
+        {account.profile?.privileged?.until
           ? fill(t.finance.privilegedUntil, {
               until: dateTime(account.profile.privileged.until),
               amount: goldText(gold),
             })
-          : fill(t.finance.privileged, { amount: goldText(gold) })}</span
-      >
+          : fill(t.finance.privileged, { amount: goldText(gold) })}
+      </span>
     </p>
   {/if}
   <p class="hint">
@@ -84,19 +84,17 @@
           {#each transactions as entry (entry.id)}
             <tr>
               <td>{dateTime(entry.at)}</td>
-              <td
-                >{fill(typeTexts[`type_${entry.type}`] ?? entry.type, {
+              <td>
+                {fill(typeTexts[`type_${entry.type}`] ?? entry.type, {
                   name: entry.counterpart ?? '',
-                })}</td
-              >
+                })}
+              </td>
               <td class="amount" class:minus={entry.amount < 0}>
                 {entry.amount > 0 ? '+' : '−'}{formatGold(Math.abs(entry.amount))}
               </td>
-              <td
-                >{entry.counterpart === undefined
-                  ? ''
-                  : (entry.counterpart ?? t.letters.unknown)}</td
-              >
+              <td>
+                {entry.counterpart === undefined ? '' : (entry.counterpart ?? t.letters.unknown)}
+              </td>
             </tr>
           {/each}
         </tbody>

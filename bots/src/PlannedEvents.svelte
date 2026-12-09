@@ -48,9 +48,9 @@
 
 {#if editing === null}
   <p>
-    <button class="button" type="button" onclick={() => (editing = 'new')}
-      >{t.centre.eventNew}</button
-    >
+    <button class="button" type="button" onclick={() => (editing = 'new')}>
+      {t.centre.eventNew}
+    </button>
   </p>
 {:else}
   {#key editing}
@@ -78,16 +78,16 @@
         <EventReach reach={event.reach} />
         {#if event.letter}<p class="excerpt">{event.letter.texts.de.follow.slice(0, 160)}</p>{/if}
         <p class="actions">
-          <label class="choice"
-            ><input type="checkbox" value={event.id} bind:group={selected} />
-            {t.centre.select}</label
-          >
-          <button class="button secondary" type="button" onclick={() => (editing = event)}
-            >{t.centre.edit}</button
-          >
-          <button class="button danger" type="button" onclick={() => void remove(event)}
-            >{t.centre.deleteEvent}</button
-          >
+          <label class="choice">
+            <input type="checkbox" value={event.id} bind:group={selected} />
+            {t.centre.select}
+          </label>
+          <button class="button secondary" type="button" onclick={() => (editing = event)}>
+            {t.centre.edit}
+          </button>
+          <button class="button danger" type="button" onclick={() => void remove(event)}>
+            {t.centre.deleteEvent}
+          </button>
         </p>
       </li>
     {/each}
@@ -101,8 +101,10 @@
           `/api/bots/${bot.id}/export`,
           { eventIds: selected },
           'posteulen-events.zip',
-        ).catch((caught: unknown) => (error = message(caught)))}>{t.centre.exportSelected}</button
+        ).catch((caught: unknown) => (error = message(caught)))}
     >
+      {t.centre.exportSelected}
+    </button>
   {/if}
 {/if}
 

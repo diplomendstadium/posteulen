@@ -13,6 +13,7 @@
   import AdminInfo from './AdminInfo.svelte';
   import Feedback from './Feedback.svelte';
   import Banners from './Banners.svelte';
+  import Maintenance from './Maintenance.svelte';
   import Tor from './Tor.svelte';
   import ServerLoad from './ServerLoad.svelte';
   import Storage from './Storage.svelte';
@@ -116,6 +117,9 @@
 
 <Operations />
 
+<!-- v2.0.2: the maintenance mode (SPEC 13 item 17). -->
+<Maintenance />
+
 <Banners />
 
 <OpenAi />
@@ -138,9 +142,9 @@
 <section class="card" aria-labelledby="inv-title">
   <h2 id="inv-title">{t.admin.invitesTitle}</h2>
   <p>{t.admin.invitesIntro}</p>
-  <button class="button" type="button" onclick={() => void createInvite()}
-    >{t.admin.inviteCreate}</button
-  >
+  <button class="button" type="button" onclick={() => void createInvite()}>
+    {t.admin.inviteCreate}
+  </button>
   {#if fresh}
     <p class="code" role="status">
       {fill(t.admin.inviteNew, { code: fresh.code, until: time(fresh.expiresAt) })}
@@ -152,12 +156,12 @@
     <ul class="list">
       {#each invites as invite (invite.id)}
         <li>
-          <span
-            >{fill(t.admin.inviteHint, { hint: invite.hint, until: time(invite.expiresAt) })}</span
-          >
-          <button class="button secondary" type="button" onclick={() => void revoke(invite.id)}
-            >{t.admin.inviteRevoke}</button
-          >
+          <span>
+            {fill(t.admin.inviteHint, { hint: invite.hint, until: time(invite.expiresAt) })}
+          </span>
+          <button class="button secondary" type="button" onclick={() => void revoke(invite.id)}>
+            {t.admin.inviteRevoke}
+          </button>
         </li>
       {/each}
     </ul>
@@ -192,11 +196,13 @@
             {#if !entry.read}<button
                 class="button secondary"
                 type="button"
-                onclick={() => void markRead(entry.id)}>{t.admin.errorRead}</button
-              >{/if}
-            <button class="button secondary" type="button" onclick={() => void remove(entry.id)}
-              >{t.admin.errorDelete}</button
-            >
+                onclick={() => void markRead(entry.id)}
+              >
+                {t.admin.errorRead}
+              </button>{/if}
+            <button class="button secondary" type="button" onclick={() => void remove(entry.id)}>
+              {t.admin.errorDelete}
+            </button>
           </div>
         </li>
       {/each}
