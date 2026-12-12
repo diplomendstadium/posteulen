@@ -2,7 +2,7 @@
  * Privacy policy and imprint in English (v0.4): translation of the standard texts in
  * legal.ts, with the same section ids. Whoever runs an instance adapts both on their own.
  */
-import { ADMIN_INFO, ACCOUNT, FEEDBACK, LETTER, OPERATIONS } from '../constants.ts';
+import { ADMIN_INFO, ACCOUNT, FEEDBACK, LETTER, LIVE, OPERATIONS } from '../constants.ts';
 import { en } from './en.ts';
 import type { HelpSection } from './help.ts';
 
@@ -62,11 +62,27 @@ export const PRIVACY_SECTIONS_EN: readonly HelpSection[] = [
     ],
   },
   {
+    id: 'liveansicht',
+    title: 'Live view: satellite pictures from the BKG',
+    blocks: [
+      'The live view shows one of your own owls or loan owls in flight over satellite pictures. It is voluntary and the only place where PostEulen loads content from another server. Before your browser requests anything there, PostEulen asks for your permission; if you decline, nothing is loaded.',
+      [
+        'Provider: Federal Agency for Cartography and Geodesy (Bundesamt für Kartographie und Geodäsie, BKG), Frankfurt am Main, Germany – the map service “Sentinel-2 Europamosaik” at sgx.geodatenzentrum.de. The pictures contain modified Copernicus Sentinel data of the European Union.',
+        'Your browser requests the pictures directly from the BKG; the PostEulen server is not involved and does not see the pictures.',
+        'For technical reasons the BKG receives your IP address, the time, information about your browser (for example the user agent), the origin of the request (the address of this PostEulen instance, without any page) and the parts of the map requested. As these parts follow your owl’s flight, they may reveal parts of its route and fictional homes.',
+        'No letter contents, user names, account or game data are transmitted. Your browser sends no cookies and discards cookies the service wants to set.',
+        `Only your browser stores your consent, in its local storage, for this account and for ${LIVE.CONSENT_DAYS} days; after that PostEulen asks again. The server learns nothing about it. You can withdraw it at any time in the settings under “Live view”; it is also removed when you delete your account.`,
+        'There is no live view through the Tor network.',
+      ],
+      'The legal basis is your consent (Art. 6(1)(a) GDPR). How the BKG processes the data is described in its privacy policy (www.bkg.bund.de).',
+    ],
+  },
+  {
     id: 'cookie',
     title: 'One single cookie',
     blocks: [
-      'PostEulen sets exactly one cookie: the session cookie, without which signing in does not work. It is technically necessary, readable only by PostEulen and contains a random string; the server only stores a check value of it. There are no tracking cookies, no adverts, no analytics tools and no content from other servers.',
-      'The language you choose before signing in, whether you have hidden the note about notifications and which notices of the operator (banners) you have closed are remembered only in your browser’s local storage, not on the server.',
+      'PostEulen sets exactly one cookie: the session cookie, without which signing in does not work. It is technically necessary, readable only by PostEulen and contains a random string; the server only stores a check value of it. There are no tracking cookies, no adverts, no analytics tools and no content from other servers – with the one, voluntary exception of the live view (see above).',
+      'The language you choose before signing in, whether you have hidden the note about notifications, which notices of the operator (banners) you have closed and until when you have allowed the live view are remembered only in your browser’s local storage, not on the server.',
     ],
   },
   {

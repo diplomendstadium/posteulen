@@ -12,6 +12,7 @@ import {
   ACCOUNT,
   CHAT,
   BOTS,
+  LIVE,
   DONATION,
   FLIGHT,
   GOLD,
@@ -115,6 +116,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
         'Über Tor sieht der Server keine einzelnen Besucher. Zum Schutz vor Überlastung löst dein Gerät deshalb bei jeder Anmeldung über Tor ein kleines Rechenrätsel (ganz von selbst), und beim Erstellen neuer Konten zählen alle Tor-Nutzer zusammen wie ein einziger Besucher. Kommt die Meldung, dass die Eulen nicht hinterherkommen, warte kurz und versuch es noch einmal.',
         'Der Betreiber kann den Zugang über das Tor-Netz vorübergehend abschalten. Dann verschwindet der Link auf der Startseite, und du nutzt einfach die normale Adresse.',
         'Die Anleitung „Wie kommt PostEulen aufs Handy?“ auf der Startseite nennt auch über das Tor-Netz die normale Adresse – aufs Handy legst du PostEulen am besten von dort.',
+        'Die Liveansicht mit Satellitenbildern gibt es über das Tor-Netz nicht, denn sie bringt einen fremden Server ins Spiel. Unter der normalen Adresse kannst du sie nutzen.',
       ],
     ],
   },
@@ -189,9 +191,9 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
       'Oben im Briefwechsel siehst du einen Schreibtisch voller Briefe vor hohen Fenstern. Draußen wechseln die Jahreszeiten mit dem Kalender an deinem Wohnort: Winter bis Ende Februar, Frühling ab März, Sommer ab Juni, Herbst ab September, ab November kahle Bäume und vom ersten Advent bis zum zweiten Weihnachtsfeiertag Schnee und Mistelzweig – bei Tag im Tageslicht, bei Nacht mit Kerzenschein. Darunter siehst du für jedes Gegenüber einen Chat, sortiert nach der letzten Aktivität und mit Zähler für ungelesene Briefe. Oben angeheftet sind die Systemnachrichten.',
       [
         `Kurzes Pergament: bis ${LETTER.SMALL_MAX_CHARS} Zeichen, kostenlos.`,
-        `Langes Pergament: bis ${LETTER.LARGE_MAX_CHARS.toLocaleString('de-DE')} Zeichen, ebenfalls kostenlos – sofern deine Eule es tragen kann.`,
+        `Langes Pergament: bis ${LETTER.LARGE_MAX_CHARS.toLocaleString('de-DE')} Zeichen, ebenfalls kostenlos – sofern deine Eule es tragen kann. Du musst es nicht auswählen: Wird dein Brief länger als ${LETTER.SMALL_MAX_CHARS} Zeichen, steht er von selbst auf langem Pergament, und der Zähler unter dem Text sagt es dir.`,
       ],
-      `So geht’s: Pergament wählen, Text schreiben, bei Bedarf weitere Empfänger hinzufügen (insgesamt höchstens ${LETTER.MAX_RECIPIENTS}), Eule wählen und absenden. Die Eulenwahl steht schon da, bevor du das erste Wort schreibst, und bleibt beim Tippen stehen. Bei mehreren Empfängern sortiert PostEulen sie so, dass die Eule den kürzesten Weg fliegt – von dir zu allen und wieder nach Hause. Mit den Pfeilen kannst du die Reihenfolge trotzdem ändern. Bei der Eulenwahl zeigt PostEulen dir für jede Eule, wann sie bei jedem Empfänger ankommt und wann sie wieder zu Hause ist.`,
+      `So geht’s: Text schreiben, bei Bedarf weitere Empfänger hinzufügen (insgesamt höchstens ${LETTER.MAX_RECIPIENTS}), Eule wählen und absenden. Die Eulenwahl steht schon da, bevor du das erste Wort schreibst, und bleibt beim Tippen stehen. Bei mehreren Empfängern sortiert PostEulen sie so, dass die Eule den kürzesten Weg fliegt – von dir zu allen und wieder nach Hause. Mit den Pfeilen kannst du die Reihenfolge trotzdem ändern. Bei der Eulenwahl zeigt PostEulen dir für jede Eule, wann sie bei jedem Empfänger ankommt und wann sie wieder zu Hause ist.`,
       'Du kannst auch bei der Eule anfangen: In der Eulenübersicht hat jede einsatzbereite eigene Eule und jede Leiheule den Knopf „Brief schreiben“. Du wählst bis zu fünf Kontakte – oder einen Bot –, und der Briefwechsel öffnet sich mit genau dieser Eule.',
       `Hast du gerade keine Eule, die den Brief tragen kann – keine eigene, keine schon geliehene und keine Gast-Eule –, bietet dir die Eulenwahl die Leiheulen des Tages an. Keine davon ist vorausgewählt; geliehen und bezahlt (${gold(GOLD.LOAN_PRICE)}, Eulen, die auch Gold tragen, ${gold(GOLD.LOAN_PRICE_GOLD)}) wird erst, wenn du wirklich abschickst – dein Brief bleibt dabei, wie er ist. Sonst leihst du im Postamt.`,
       'Bei mehreren Empfängern fliegt die Eule von einem zum nächsten. Jeder sieht nur seinen eigenen Brief und kann nur dir antworten. Das geht mit eigenen Eulen und mit Leiheulen; eine Leiheule verschwindet nach dem letzten Empfänger. Bots sind nie bei mehreren Empfängern dabei.',
@@ -210,7 +212,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
       'Unter jedem Brief steht, welche Eule ihn gebracht hat – bei deinen eigenen Briefen auch („Unterwegs mit …“, solange er noch fliegt). War es nicht deine eigene Eule, steht in Klammern dabei, dass es eine Leiheule war oder wessen Eule es war.',
       'Kam mit einem Brief etwas mit – Gold, eine Eule oder ein Küken als Geschenk, von einem Bot auch Eulenkekse, Leckerlis oder Mehlwürmer für deinen Beutel –, steht das gut sichtbar auf einem Schild oben auf dem Brief („Mit dabei: …“). Deine eigenen Begleitbriefe tragen dieses Schild ebenso.',
       'Kurze Briefe liegen leicht schräg wie auf einem Schreibtisch; sehr lange Briefe stehen gerade, damit nichts aus dem Bild rutscht.',
-      `Lange Briefwechsel öffnen sich schneller: Ab ${CHAT.WINDOW_FROM} Briefen siehst du zuerst nur die letzten ${CHAT.RECENT} (und alle, die du noch nicht gelesen hast). Ganz oben steht dann der Knopf „Ältere Briefe im Keller suchen“ – ein Tipp, und der ganze Briefwechsel ist da. Das gilt genauso für die Systemnachrichten und die Briefe der Bots.`,
+      `Lange Briefwechsel öffnen sich schneller: Ab ${CHAT.WINDOW_FROM} Briefen siehst du zuerst nur die letzten ${CHAT.RECENT} (und alle, die du noch nicht gelesen hast). Bis sie da sind, suchen die Eulen deine Briefe zusammen und sortieren sie. Ganz oben steht dann der Knopf „Ältere Briefe im Keller suchen“ – jeder Tipp holt die nächsten ${CHAT.CELLAR_STEP} älteren Briefe herauf, bis alle da sind. Das gilt genauso für die Systemnachrichten und die Briefe der Bots.`,
       'Die Briefe stehen in der Reihenfolge, in der du von ihnen erfahren hast: deine eigenen dort, wo du sie abgeschickt hast, empfangene dort, wo sie bei dir angekommen sind. Ein Brief, der lange unterwegs war, steht also unten bei den neuen.',
       'Im Chat erscheinen Briefe als Pergamentbögen mit ausgefranstem Rand: Briefe an dich auf hellem Pergament, in verbundener Schreibschrift und blauschwarzer Tinte, deine eigenen auf dunklerem Pergament, in geschwungener Federschrift und Sepia. Das Schreibfeld sieht schon so aus, wie dein Brief später bei dir aussieht. Briefe, die vom ersten Advent bis zum Ende des zweiten Weihnachtsfeiertags geschrieben werden (nach der Uhrzeit am Wohnort des Absenders), liegen für immer auf Weihnachtspergament – eines von vier Briefpapier-Paaren, für jeden Briefwechsel fest ausgelost und für euch beide gleich, je eines für deine Briefe und eines für die deines Gegenübers. Links und Namen stehen immer in Druckschrift, damit du sie sicher lesen kannst. Unter jedem Brief steht auf einem kleinen Schild, wann er bei dir angekommen ist („Empfangen am 15.11.2026 um 14:03“) bzw. wann du ihn abgeschickt hast („Abgeschickt am …“), auf welchem Pergament er steht und welche Eule ihn gebracht hat; bei deinen eigenen Briefen auch, ob er schon zugestellt ist. Auf dem Pergament selbst steht nur der Brief. Wann dein Gegenüber einen Brief geschrieben hat, siehst du nicht. Ist dir Handschrift zu mühsam, stell in den Einstellungen auf Druckschrift um.',
       'Öffnest du einen Chat, beginnt er beim ältesten Brief, den du noch nicht gelesen hast. Ist alles gelesen, springt er zum neuesten Brief. Ältere Briefe findest du darüber.',
@@ -328,10 +330,26 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
       'Die Karte zeigt die ganze Welt. Westeuropa, wo alle wohnen, ist genau gezeichnet, mit Städten; außerhalb davon siehst du Ländergrenzen und Hauptstädte. Eingezeichnet sind dein Wohnort, die Wohnorte deiner Kontakte und Bots und deine Eulen, die gerade für dich unterwegs sind. Eulen anderer Leute siehst du nie – auch nicht, wenn sie zu dir fliegen. Den Erklärbären findest du auf der Karte, sobald du ihm zum ersten Mal geschrieben hast; andere Bots, sobald ihr erster Brief bei dir ist – sie können überall auf der Welt wohnen.',
       'Die Karte sieht aus wie aus einem handgezeichneten alten Atlas: warmes Pergament, feine Küsten mit Wellenlinien, gestrichelte Grenzen, Flüsse und Seen, schraffierte Gebirge, kleine Hügel für die Mittelgebirge, olivgrüne Baumgruppen für Wälder – Bäume, Berge und Hügel stehen dabei immer an Land, nie auf Meeren, Seen oder Stauseen. Je näher du heranzoomst, desto mehr Namen erscheinen – ganz weit draußen die Ozeane, dann Meere, Gebirge und große Landschaften, schließlich Flüsse, Seen, Wälder und kleinere Landschaften. Rund um Westeuropa ist die Karte viel genauer als im Rest der Welt, bis hin zu Lüneburger Heide, Harz, Eifel oder Schwäbischer Alb. Ein Name erscheint nur, wo er Platz hat; Städte, deine Orte und deine Eulen gehen vor.',
       'Deine Eulen siehst du dort, wo sie gerade sind. Den Weg, der noch vor ihnen liegt, zeigt die Karte nicht – Eulen lassen sich nicht gern in die Karten schauen. Unter der Karte stehen alle deine Eulen unterwegs mit ihrem nächsten Halt; rastet eine gerade, steht dort, bei wem und bis wann.',
+      'Fliegt eine deiner Eulen gerade bei Tageslicht über Europa, steht unter ihrem Eintrag der Knopf „Liveansicht“ – siehe „Liveansicht: mitfliegen“.',
       'Beim Öffnen zoomt die Karte so weit hinein, dass gerade noch dein Wohnort, deine Kontakte und deine Eulen zu sehen sind (die Bots zählen dafür nicht). Zur Orientierung zeigt sie Städte: weit herausgezoomt die mit über einer Million Einwohnern, näher herangezoomt alle mit über 200.000. Ist kein Platz für einen Städtenamen oder läge er auf deinen Orten oder Eulen, bleibt er ausgeblendet, bis du näher heranzoomst. England, Schottland, Wales und Nordirland sind als eigene Länder eingezeichnet.',
       `Die dunkle Fläche ist die Nacht. Positionen und Nachtgrenze rechnet dein Gerät alle ${MAP.CLIENT_REFRESH_MINUTES} Minuten neu aus, ohne den Server zu fragen.`,
       'Die Karte ist immer quadratisch und so groß, dass sie ganz ins Fenster passt. Du kannst mit zwei Fingern oder dem Mausrad zoomen, verschieben und mit der Tastatur steuern (Pfeiltasten, Plus und Minus). Ganz herausgezoomt passt die ganze Welt ins Quadrat; weit draußen zeichnet die Karte Küsten und Flüsse etwas gröber, damit sie auch auf älteren Handys flüssig bleibt. Der Knopf unter Plus und Minus („Ansicht zurücksetzen“) springt zurück zur Ansicht beim Öffnen der Karte.',
       'Wohnen kannst du nur in Westeuropa: Beim Erstellen deines Kontos und beim Umzug zeigt die Karte deshalb nur den Westeuropa-Ausschnitt.',
+    ],
+  },
+  {
+    id: 'liveansicht',
+    title: 'Liveansicht: mitfliegen',
+    blocks: [
+      'Fliegt eine deiner Eulen oder Leiheulen gerade – mit einem Brief, mit Gold, als Geschenk, auf dem Heimweg oder in den Urlaub nach Inchlonaig und zurück –, und ist es dort, wo sie gerade ist, hell, steht unter ihr der Knopf „Liveansicht“: in „Meine Eulen“, im Postamt und in der Liste unter der Karte. Damit schaust du deiner Eule von oben über die Schulter. Sie fliegt in der Mitte des Bildschirms immer nach oben, und unter ihr zieht die Landschaft vorbei – so schnell, wie sie wirklich fliegt, also eher gemächlich. Eine kleine Nadel oben links zeigt nach Norden.',
+      'Die Bilder sind echte Satellitenbilder aus einem Mosaik ganz Europas, das das Bundesamt für Kartographie und Geodäsie (BKG) aus Aufnahmen der Sentinel-2-Satelliten des EU-Programms Copernicus zusammensetzt – ein Bildpunkt sind etwa zehn Meter. Es gibt sie für das europäische Festland, die Ostsee und die Küsten, nicht aber über offenem Meer. Fliegt deine Eule hinaus aufs Meer, wird es dunkel, landet sie, schläft oder rastet sie, endet die Liveansicht mit einem Hinweis. Eine Nachtansicht gibt es nicht – deine Eule sieht im Dunkeln hervorragend, du leider nicht.',
+      [
+        `Datenschutz: PostEulen lädt sonst nie etwas von fremden Servern. Die Liveansicht ist die einzige Ausnahme, und nur, wenn du sie erlaubst. Beim ersten Mal fragt PostEulen dich, bevor irgendetwas geladen wird. Erlaubst du es, holt dein Browser die Bilder direkt beim BKG – der PostEulen-Server sieht sie nie.`,
+        `Dabei erfährt das BKG deine IP-Adresse, dass die Anfrage von PostEulen kommt, und welche Bildausschnitte du ansiehst. Weil die Ausschnitte dem Flug deiner Eule folgen, lassen sich daraus unter Umständen Teile ihrer Route und eure fiktiven Wohnorte ablesen. Briefinhalte, Benutzernamen und Kontodaten erfährt es nicht, und Cookies schickt dein Browser dabei nicht mit.`,
+        `Deine Zustimmung merkt sich nur dieser Browser, nur für dieses Konto und genau ${LIVE.CONSENT_DAYS} Tage – danach fragt PostEulen wieder. In den Einstellungen unter „Liveansicht“ kannst du sie jederzeit widerrufen. Lehnst du ab, ändert sich sonst nichts.`,
+        'Über das Tor-Netz gibt es die Liveansicht nicht – dort soll kein fremder Server mitlesen.',
+      ],
+      `Die Liveansicht geht sparsam mit Daten und Akku um: Sie lädt einen großen Ausschnitt, der für einige Minuten reicht, und holt den nächsten rechtzeitig, bevor die Eule am Rand ankommt – frühestens ${LIVE.MIN_FETCH_GAP_MS / 1000} Sekunden nach dem letzten. Klappt das einmal nicht, versucht sie es mit wachsenden Pausen wieder, und deine Eule fliegt so lange über dem alten Bild weiter. Schließt du die Ansicht oder legst du das Handy weg, hält alles an.`,
     ],
   },
   {
@@ -394,7 +412,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
           .map((species) => species.name)
           .join(', ')}.`,
       ],
-      'Beim Briefschreiben kannst du eine Eule, die das gewählte Pergament nicht tragen kann, nicht auswählen – sie steht mit „Trägt kein langes Pergament“ in der Eulenwahl. Ein Begleitbrief ist immer ein kurzes Pergament. Eine Eule, die du verschenkst, trägt sich selbst – dafür gibt es keine Grenze.',
+      'Beim Briefschreiben kannst du eine Eule, die das Pergament deines Briefs nicht tragen kann, nicht auswählen – sie steht mit „Trägt kein langes Pergament“ in der Eulenwahl. Ein Begleitbrief ist immer ein kurzes Pergament. Eine Eule, die du verschenkst, trägt sich selbst – dafür gibt es keine Grenze.',
     ],
   },
   {
@@ -486,13 +504,14 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
     title: 'Einstellungen und Konto',
     blocks: [
       [
-        'Abmelden (ganz oben, oder mit dem Ein-/Aus-Knopf ganz rechts in der Leiste oben – mit Rückfrage): entfernt alle Schlüssel von diesem Gerät, und PostEulen vergisst alles über dein Konto, was es sich in diesem Fenster gemerkt hat.',
+        'Abmelden (ganz oben, oder mit dem Ein-/Aus-Knopf ganz rechts in der Leiste oben – beide fragen kurz nach, ob du dich wirklich abmelden möchtest): entfernt alle Schlüssel von diesem Gerät, und PostEulen vergisst alles über dein Konto, was es sich in diesem Fenster gemerkt hat.',
         `Gold und Buchungen: dein Goldstand, wann und wie viel tägliches Gold du bekommst, und die letzten ${GOLD.TRANSACTIONS_KEPT} Buchungen.`,
         `Nutzername ändern: einmal pro Kalenderjahr. Dein aktueller Name steht gleich dabei. Deine Kontakte erfahren es per Systemnachricht; der alte Name ist ${ACCOUNT.NAME_LOCK_DAYS} Tage gesperrt.`,
         `Wohnort ändern: bis zu ${ACCOUNT.HOME_CHANGES_PER_MONTH}-mal pro Kalendermonat, egal wie kurz hintereinander. Eulen unterwegs passen ihren Kurs an.`,
         'Passwort ändern: altes Passwort einmal, neues zweimal (mit Zwei-Faktor-Anmeldung dazu ein Code). Alle Briefe bleiben lesbar.',
         'Zwei-Faktor-Anmeldung (unter „Passwort ändern“): ein zweites Schloss mit einer App wie KeePassXC, Aegis oder FreeOTP. Einschalten mit Passwort, QR-Code und dem ersten Code; danach siehst du einmalig zehn Notfallcodes – schreib sie auf oder speichere sie sicher außerhalb deines Handys. Ausschalten mit Passwort und einem Code der App oder einem Notfallcode. Neue Notfallcodes bekommst du, indem du sie aus- und wieder einschaltest.',
         'Sprache: Deutsch oder Englisch, für dieses Konto auf jedem Gerät.',
+        'Liveansicht (unter „Sprache“): bis wann du der Liveansicht in diesem Browser zugestimmt hast, und der Knopf „Zustimmung widerrufen“.',
         'Briefe: eigene Briefe und Systemnachrichten nach 30, 90, 180 Tagen oder einem Jahr löschen lassen (neue Konten: 180 Tage; gelöscht wird beim nächsten wöchentlichen Aufräumen am Montag); Briefe in Druckschrift statt Handschrift anzeigen; mit dem Regler „Links in Briefen anklickbar“ bestimmst du, ob Links in Briefen angetippt werden können (Standard: an). Mit dem Regler „ASCII-Modus“ bekommst du beim Schreiben an einen Menschen eine zusätzliche Möglichkeit: Dieser eine Brief erscheint dann für euch beide dauerhaft in schlichter Schreibmaschinenschrift – ideal für Bilder aus Buchstaben und Zeichen (ASCII-Art). Du wählst das bei jedem Brief neu; sonst bleibt es bei der Handschrift, und am Briefpapier ändert sich nichts. Der Regler „Kostenpflichtige Fütterungen ausblenden“ (Standard: aus) lässt Eulenkeks, Lieblingsleckerli und Mehlwurm verschwinden, solange sie dich Gold kosten würden – bei eigenen Eulen, Gast-Eulen und in der Rettungsstation; mit Vorrat im Beutel bleiben sie da, Kaufen und Leihen von Eulen sind nicht betroffen. Der Regler „Geplante Zustellung“ (Standard: aus) lässt dich bei Briefen, Gold und Geschenken an Menschen wählen, wann die Eule ungefähr ankommen soll (siehe Briefe).',
         'Benachrichtigungen (gleich unter „Abmelden“): Status ansehen und testen.',
         'Urlaubsmodus (unter den Benachrichtigungen): bis zu dreimal im Jahr eine Pause von bis zu sechs Wochen, in der deine Eulen bestens versorgt sind – siehe „Urlaubsmodus“.',
@@ -593,6 +612,11 @@ export const HELP_FAQ: readonly HelpQuestion[] = [
     question: 'Kann ich PostEulen auf mehreren Geräten nutzen?',
     answer:
       'Nur nacheinander: Wer sich auf einem neuen Gerät anmeldet, wird auf dem alten abgemeldet. Alle Briefe und Schlüssel sind danach auch auf dem neuen Gerät da.',
+  },
+  {
+    question: 'Warum sehe ich bei meiner Eule keinen Knopf „Liveansicht“?',
+    answer:
+      'Den Knopf gibt es nur, solange deine eigene Eule oder Leiheule wirklich fliegt (nicht beim Schlafen, Rasten oder zu Hause), dort, wo sie gerade ist, Tag ist und es Satellitenbilder gibt – also über Europas Festland und Küsten, nicht über offenem Meer. Über das Tor-Netz gibt es die Liveansicht nicht.',
   },
   {
     question: 'Warum sind meine Smileys verschwunden?',

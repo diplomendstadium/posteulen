@@ -7,6 +7,7 @@ import {
   ACCOUNT,
   CHAT,
   BOTS,
+  LIVE,
   DONATION,
   FLIGHT,
   GOLD,
@@ -94,6 +95,7 @@ const SECTIONS: readonly HelpSection[] = [
         'Over Tor the server cannot tell visitors apart. To protect it against overload, your device therefore works out a small sum every time you sign in over Tor (all by itself), and when new accounts are created all Tor users together count as one single visitor. If you are told that the owls cannot keep up, wait a moment and try again.',
         'The operator can switch off access through the Tor network for a while. The link on the start page then disappears, and you simply use the normal address.',
         'The guide “How does PostEulen get onto your phone?” on the start page names the normal address even through the Tor network – that is the best place to add PostEulen to your phone from.',
+        'The live view with satellite pictures is not available through the Tor network, as it brings another server into play. You can use it at the normal address.',
       ],
     ],
   },
@@ -168,9 +170,9 @@ const SECTIONS: readonly HelpSection[] = [
       'At the top of Letters you see a desk full of letters in front of tall windows. Outside, the seasons change with the calendar at your home: winter until the end of February, spring from March, summer from June, autumn from September, bare trees from November and, from the first Sunday of Advent to Boxing Day, snow and mistletoe – in daylight by day, by candlelight at night. Below it you see a chat for every person, sorted by latest activity and with a counter for unread letters. The system messages are pinned at the top.',
       [
         `Short parchment: up to ${LETTER.SMALL_MAX_CHARS} characters, free.`,
-        `Long parchment: up to ${LETTER.LARGE_MAX_CHARS.toLocaleString('en-GB')} characters, free as well – as long as your owl can carry it.`,
+        `Long parchment: up to ${LETTER.LARGE_MAX_CHARS.toLocaleString('en-GB')} characters, free as well – as long as your owl can carry it. You do not have to choose it: once your letter is longer than ${LETTER.SMALL_MAX_CHARS} characters, it goes on long parchment by itself, and the counter below the text tells you so.`,
       ],
-      `How it works: choose the parchment, write the text, add more recipients if you like (at most ${LETTER.MAX_RECIPIENTS} in total), choose an owl and send. The owl choice is there before you write the first word and stays while you type. With several recipients, PostEulen sorts them so that the owl flies the shortest way – from you to all of them and back home. You can still change the order with the arrows. When you choose an owl, PostEulen shows you for every owl when it arrives at each recipient and when it is back home.`,
+      `How it works: write the text, add more recipients if you like (at most ${LETTER.MAX_RECIPIENTS} in total), choose an owl and send. The owl choice is there before you write the first word and stays while you type. With several recipients, PostEulen sorts them so that the owl flies the shortest way – from you to all of them and back home. You can still change the order with the arrows. When you choose an owl, PostEulen shows you for every owl when it arrives at each recipient and when it is back home.`,
       'You can also start with the owl: in the owl overview every ready owl of your own and every loan owl has the button “Write a letter”. You choose up to five contacts – or one bot – and the conversation opens with exactly this owl.',
       `If you have no owl right now that can carry the letter – none of your own, none already borrowed and no visiting owl –, the owl choice offers you the loan owls of the day. None of them is preselected; they are only borrowed and paid for (${gold(GOLD.LOAN_PRICE)}, owls that also carry gold ${gold(GOLD.LOAN_PRICE_GOLD)}) when you really send – your letter stays as it is. Otherwise you borrow at the post office.`,
       'With several recipients, the owl flies from one to the next. Everyone only sees their own letter and can only reply to you. This works with your own owls and with loan owls; a loan owl vanishes after the last recipient. Bots are never among several recipients.',
@@ -189,7 +191,7 @@ const SECTIONS: readonly HelpSection[] = [
       'Below every letter it says which owl brought it – for your own letters too (“On its way with …” while it is still flying). If it was not your own owl, the brackets say that it was a loan owl or whose owl it was.',
       'If something came with a letter – gold, an owl or a chick as a gift, or from a bot also owl biscuits, treats or mealworms for your pouch – it is shown clearly on a label at the top of the letter (“Comes with: …”). Your own cover letters carry this label too.',
       'Short letters lie slightly askew as on a desk; very long letters stand straight so nothing slides out of view.',
-      `Long correspondences open faster: from ${CHAT.WINDOW_FROM} letters on you first see only the latest ${CHAT.RECENT} (and all you have not read yet). At the very top there is then the button “Search the cellar for older letters” – one tap and the whole correspondence is there. The same goes for the system messages and the letters of the bots.`,
+      `Long correspondences open faster: from ${CHAT.WINDOW_FROM} letters on you first see only the latest ${CHAT.RECENT} (and all you have not read yet). Until they are there, the owls gather your letters and put them in order. At the very top there is then the button “Search the cellar for older letters” – each tap brings up the next ${CHAT.CELLAR_STEP} older letters, until all are there. The same goes for the system messages and the letters of the bots.`,
       'Letters are in the order in which you learned of them: your own where you sent them, received ones where they reached you. So a letter that was on its way for a long time stands down among the new ones.',
       'In the chat, letters appear as sheets of parchment with frayed edges: letters to you on light parchment, in joined-up school handwriting and blue-black ink, your own on darker parchment, in flowing quill handwriting and sepia. The writing field already looks the way your letter will look to you. Letters written from the first Sunday of Advent to the end of Boxing Day (by the time at the sender’s home) lie on Christmas parchment for good – one of four pairs of paper, drawn once for each correspondence and the same for both of you, one for your letters and one for the other person’s. Links and names are always in print so you can read them safely. Below each letter a small sign says when it arrived with you (“Received on 15/11/2026 at 14:03”) or when you sent it off (“Sent on …”), which parchment it is on and which owl brought it; for your own letters also whether it has been delivered. Only the letter itself stands on the parchment. You do not see when the other person wrote a letter. If handwriting is too much effort, switch to print in the settings.',
       'When you open a chat, it starts at the oldest letter you have not read yet. If everything is read, it jumps to the latest letter. Older letters are above it.',
@@ -307,10 +309,26 @@ const SECTIONS: readonly HelpSection[] = [
       'The map shows the whole world. Western Europe, where everyone lives, is drawn in detail, with cities; outside it you see borders and capitals. Shown are your home, the homes of your contacts and bots, and your owls that are currently on their way for you. You never see other people’s owls – not even when they are flying to you. You find the Explainer Bear on the map as soon as you have written to him for the first time; other bots as soon as their first letter has reached you – they can live anywhere in the world.',
       'The map looks like a page from a hand-drawn old atlas: warm parchment, fine coastlines with ripples, dashed borders, rivers and lakes, hatched mountains, little hills for the uplands, olive groups of trees for forests – trees, mountains and hills always stand on land, never on seas, lakes or reservoirs. The closer you zoom in, the more names appear – far out the oceans, then seas, mountains and large landscapes, finally rivers, lakes, forests and smaller landscapes. Around Western Europe the map is much more detailed than in the rest of the world, right down to the Harz, the Eifel, the Black Forest or the Swabian Jura. A name only appears where it has room; cities, your places and your owls come first.',
       'You see your owls where they are right now. The map does not show the way still ahead – owls do not like people looking at their maps. Below the map, all your owls on their way are listed with their next stop; if one is resting, it says with whom and until when.',
+      'When one of your owls is flying over Europe in daylight, the button “Live view” stands below its entry – see “Live view: fly along”.',
       'When you open it, the map zooms in just far enough that your home, your contacts and your owls are visible (the bots do not count for this). For orientation it shows cities: zoomed far out those with more than a million inhabitants, zoomed in closer all with more than 200,000. If there is no room for a city name, or it would cover your places or owls, it stays hidden until you zoom in closer. England, Scotland, Wales and Northern Ireland are drawn as countries of their own.',
       `The dark area is the night. Your device recalculates positions and the night boundary every ${MAP.CLIENT_REFRESH_MINUTES} minutes without asking the server.`,
       'The map is always square and as large as fits into the window. You can zoom with two fingers or the mouse wheel, move it and control it with the keyboard (arrow keys, plus and minus). Zoomed all the way out, the whole world fits into the square; far out, the map draws coasts and rivers a little more coarsely, so that it stays smooth on older phones, too. The button below plus and minus (“Reset view”) goes back to the view the map opened with.',
       'You can only live in Western Europe: when you create your account and when you move, the map therefore shows only the Western Europe section.',
+    ],
+  },
+  {
+    id: 'liveansicht',
+    title: 'Live view: fly along',
+    blocks: [
+      'When one of your owls or loan owls is flying – with a letter, with gold, as a gift, on its way home or on holiday to Inchlonaig and back – and it is light where it is right now, the button “Live view” appears below it: in “My owls”, in the post office and in the list below the map. With it you look over your owl’s shoulder from above. It flies upwards in the middle of the screen, and the landscape passes below it – exactly as fast as it really flies, so rather leisurely. A small needle at the top left points north.',
+      'The pictures are real satellite images from a mosaic of all of Europe that the German Federal Agency for Cartography and Geodesy (BKG) puts together from images of the Sentinel-2 satellites of the EU programme Copernicus – one pixel is about ten metres. They cover the European mainland, the Baltic Sea and the coasts, but not the open sea. If your owl flies out over the sea, if it gets dark, or if it lands, sleeps or rests, the live view ends with a note. There is no night view – your owl sees perfectly in the dark, you sadly do not.',
+      [
+        `Privacy: PostEulen otherwise never loads anything from other servers. The live view is the only exception, and only if you allow it. The first time, PostEulen asks you before anything is loaded. If you allow it, your browser fetches the pictures directly from the BKG – the PostEulen server never sees them.`,
+        `In doing so, the BKG learns your IP address, that the request comes from PostEulen and which parts of the map you are looking at. As these parts follow your owl’s flight, they may reveal parts of its route and the fictional homes of you and your pen friends. It learns no letter contents, user names or account data, and your browser sends no cookies.`,
+        `Only this browser remembers your consent, only for this account and for exactly ${LIVE.CONSENT_DAYS} days – after that PostEulen asks again. You can withdraw it at any time in the settings under “Live view”. If you decline, nothing else changes.`,
+        'There is no live view through the Tor network – no other server should be watching there.',
+      ],
+      `The live view is sparing with data and battery: it loads a large picture that lasts for a few minutes and fetches the next one in good time before the owl reaches the edge – at the earliest ${LIVE.MIN_FETCH_GAP_MS / 1000} seconds after the last. If that fails once, it tries again with growing pauses, and your owl flies on over the old picture meanwhile. If you close the view or put your phone away, everything stops.`,
     ],
   },
   {
@@ -373,7 +391,7 @@ const SECTIONS: readonly HelpSection[] = [
           .map((species) => species.nameEn)
           .join(', ')}.`,
       ],
-      'When writing a letter you cannot choose an owl that cannot carry the chosen parchment – it stands in the owl choice with “Carries no long parchment”. A cover letter is always a short parchment. An owl you give away carries itself – there is no limit for that.',
+      'When writing a letter you cannot choose an owl that cannot carry the parchment of your letter – it stands in the owl choice with “Carries no long parchment”. A cover letter is always a short parchment. An owl you give away carries itself – there is no limit for that.',
     ],
   },
   {
@@ -467,7 +485,7 @@ const SECTIONS: readonly HelpSection[] = [
     title: 'Settings and account',
     blocks: [
       [
-        'Sign out (at the very top, or with the on/off button at the very right of the bar at the top – it asks first): removes all keys from this device, and PostEulen forgets everything about your account that it remembered in this window.',
+        'Sign out (at the very top, or with the on/off button at the very right of the bar at the top – both ask briefly whether you really want to sign out): removes all keys from this device, and PostEulen forgets everything about your account that it remembered in this window.',
         `Gold and bookings: your gold, when and how much daily gold you get, and the last ${GOLD.TRANSACTIONS_KEPT} bookings.`,
         `Change user name: once per calendar year. Your current name is shown right there. Your contacts are told by system message; the old name is locked for ${ACCOUNT.NAME_LOCK_DAYS} days.`,
         `Change home: up to ${ACCOUNT.HOME_CHANGES_PER_MONTH} times per calendar month, however close together. Owls on their way change course.`,
@@ -475,6 +493,7 @@ const SECTIONS: readonly HelpSection[] = [
         'Two-factor sign-in (below “Change password”): a second lock with an app such as KeePassXC, Aegis or FreeOTP. Switch it on with your password, the QR code and the first code; afterwards you see ten backup codes once – write them down or keep them safe outside your phone. Switch it off with your password and a code of the app or a backup code. You get new backup codes by switching it off and on again.',
         'Letters: have your own letters and system messages deleted after 30, 90, 180 days or one year (new accounts: 180 days; deleted at the next weekly tidy-up on Monday); show letters in print instead of handwriting; the switch “Links in letters clickable” decides whether links in letters can be tapped (default: on). With the switch “ASCII mode” you get an extra option when writing to a person: that one letter then appears in a plain typewriter font for both of you, for good – ideal for pictures made of letters and signs (ASCII art). You choose it anew for every letter; otherwise it stays in handwriting, and the letter paper does not change. The switch “Hide paid feeding” (default: off) makes the owl biscuit, the favourite snack and the mealworm disappear while they would cost you gold – with your own owls, visiting owls and in the rescue centre; with a supply in your pouch they stay, and buying and borrowing owls are not affected. The switch “Planned delivery” (default: off) lets you choose roughly when the owl should arrive for letters, gold and gifts to people (see Letters).',
         'Language: German or English, for this account on every device.',
+        'Live view (below “Language”): until when you have allowed the live view in this browser, and the button “Withdraw consent”.',
         'Notifications (right below “Sign out”): see the status and test them.',
         'Holiday mode (below the notifications): up to three times a year a break of up to six weeks in which your owls are well looked after – see “Holiday mode”.',
         'Statistics (below holiday mode): how many letters you have sent and received, how many days your account has existed, on how many days you were active (also in per cent), how many kilometres your owls and loan owls have flown between people, and how often you have given owls water, stroking, biscuits, snacks and medicine. Some values have only been counted since version 1.3; older ones are included as far as they were still stored.',
@@ -573,6 +592,11 @@ const FAQ: readonly HelpQuestion[] = [
     question: 'Can I use PostEulen on several devices?',
     answer:
       'Only one after another: signing in on a new device signs you out on the old one. All letters and keys are then on the new device too.',
+  },
+  {
+    question: 'Why is there no “Live view” button for my owl?',
+    answer:
+      'The button only appears while your own owl or loan owl is really flying (not while sleeping, resting or at home), it is daytime where it is right now and there are satellite pictures – that is, over the European mainland and coasts, not over the open sea. There is no live view through the Tor network.',
   },
   {
     question: 'Why have my smileys disappeared?',

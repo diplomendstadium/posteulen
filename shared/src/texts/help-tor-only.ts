@@ -8,10 +8,12 @@
 import type { Help, HelpBlock, HelpSection } from './help.ts';
 
 /** Sections and FAQ entries left out, by id resp. question. */
-const DROPPED_SECTIONS = ['benachrichtigungen'];
+const DROPPED_SECTIONS = ['benachrichtigungen', 'liveansicht'];
 const DROPPED_QUESTIONS = [
   'Ich bekomme keine Benachrichtigungen.',
   'I do not get any notifications.',
+  'Warum sehe ich bei meiner Eule keinen Knopf „Liveansicht“?',
+  'Why is there no “Live view” button for my owl?',
 ];
 
 /** Text replacements – `''` removes a sentence, a paragraph or a list item. */
@@ -120,6 +122,47 @@ export const TOR_ONLY_REPLACEMENTS: readonly (readonly [string, string])[] = [
   ],
   [
     'The guide “How does PostEulen get onto your phone?” on the start page names the normal address even through the Tor network – that is the best place to add PostEulen to your phone from.',
+    '',
+  ],
+  [
+    'Die Liveansicht mit Satellitenbildern gibt es über das Tor-Netz nicht, denn sie bringt einen fremden Server ins Spiel. Unter der normalen Adresse kannst du sie nutzen.',
+    'Die Liveansicht mit Satellitenbildern gibt es hier nicht, denn sie bräche die Anonymität des Tor-Netzes.',
+  ],
+  [
+    'The live view with satellite pictures is not available through the Tor network, as it brings another server into play. You can use it at the normal address.',
+    'The live view with satellite pictures is not available here, as it would break the anonymity of the Tor network.',
+  ],
+  // The live view needs the normal web (SPEC 8.14, 16.5).
+  [
+    ' Bei Tageslicht fliegst du auf Wunsch sogar mit: In der Liveansicht schaust du ihr von oben über echten Satellitenbildern Europas über die Schulter.',
+    '',
+  ],
+  [
+    ' In daylight you can even fly along if you like: the live view lets you look over its shoulder from above, over real satellite pictures of Europe.',
+    '',
+  ],
+  [
+    ' (einzige, freiwillige Ausnahme: die Satellitenbilder der Liveansicht, und erst, wenn du zustimmst)',
+    '',
+  ],
+  [
+    ' (the only, voluntary exception: the satellite pictures of the live view, and only once you agree)',
+    '',
+  ],
+  [
+    'Fliegt eine deiner Eulen gerade bei Tageslicht über Europa, steht unter ihrem Eintrag der Knopf „Liveansicht“ – siehe „Liveansicht: mitfliegen“.',
+    '',
+  ],
+  [
+    'When one of your owls is flying over Europe in daylight, the button “Live view” stands below its entry – see “Live view: fly along”.',
+    '',
+  ],
+  [
+    'Liveansicht (unter „Sprache“): bis wann du der Liveansicht in diesem Browser zugestimmt hast, und der Knopf „Zustimmung widerrufen“.',
+    '',
+  ],
+  [
+    'Live view (below “Language”): until when you have allowed the live view in this browser, and the button “Withdraw consent”.',
     '',
   ],
   // The owl bazaar.

@@ -48,6 +48,18 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.0.0',
+    title: 'Mit den Eulen über den Wolken: Version 3.0.0',
+    paragraphs: [
+      'Die Eulen haben sich etwas Großes ausgedacht – und nebenbei ein wenig aufgeräumt:',
+      '• Neu ist die Liveansicht: Fliegt eine deiner Eulen bei Tageslicht über Europa, findest du unter ihr in „Meine Eulen“, im Postamt und unter der Karte den Knopf „Liveansicht“. Dann schaust du ihr von oben über die Schulter, während unter ihr echte Satellitenbilder vorbeiziehen – genau so schnell, wie sie wirklich fliegt. Die Bilder kommen direkt vom Bundesamt für Kartographie und Geodäsie; deshalb fragen die Eulen dich vorher um Erlaubnis, und du kannst sie in den Einstellungen jederzeit zurücknehmen. Nachts sieht deine Eule übrigens hervorragend – du leider nicht.',
+      '• Das Pergament suchen die Eulen jetzt selbst aus: Wird dein Brief länger als 800 Zeichen, liegt er von selbst auf dem langen Pergament.',
+      '• Lange Briefwechsel öffnen sich schneller: Zuerst siehst du die letzten 10 Briefe, und jeder Tipp auf den Keller-Knopf holt die nächsten 30 herauf.',
+      '• Beim Abmelden fragen die Eulen nur noch kurz, ob du wirklich gehen möchtest.',
+      'Guten Flug und frohes Schreiben!',
+    ],
+  },
+  {
     version: '2.0.2',
     title: 'Kerzen im Eulenturm: Version 2.0.2',
     paragraphs: [
@@ -609,6 +621,18 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.0.0',
+    title: 'Above the clouds with the owls: version 3.0.0',
+    paragraphs: [
+      'The owls have come up with something big – and tidied up a little along the way:',
+      '• New is the live view: when one of your owls is flying over Europe in daylight, you will find the button “Live view” below it in “My owls”, in the post office and below the map. You then look over its shoulder from above while real satellite pictures pass beneath it – exactly as fast as it really flies. The pictures come straight from the German Federal Agency for Cartography and Geodesy; that is why the owls ask for your permission first, and you can take it back in the settings at any time. By the way, your owl sees perfectly at night – you, sadly, do not.',
+      '• The owls now pick the parchment themselves: once your letter is longer than 800 characters, it goes on long parchment by itself.',
+      '• Long correspondences open faster: you first see the latest 10 letters, and each tap on the cellar button brings up the next 30.',
+      '• When you sign out, the owls now just ask briefly whether you really want to go.',
+      'Fair winds and happy writing!',
+    ],
+  },
   {
     version: '2.0.2',
     title: 'Candles in the owl tower: version 2.0.2',

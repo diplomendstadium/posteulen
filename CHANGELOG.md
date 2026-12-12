@@ -3,6 +3,33 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v3.0.0 – Mit den Eulen über den Wolken
+
+Wünsche des Auftraggebers (SPEC Anhang F, D-585 bis D-597).
+
+**Neu:**
+
+- **Liveansicht:** Eigene Eulen und Leiheulen im Flug (auch auf dem Heimweg und auf Urlaubsreisen) lassen sich bei Tageslicht von oben begleiten – Knopf „Liveansicht“ in „Meine Eulen“, im Postamt und in der Liste unter der Karte. Vollbild fürs Handy, Eule in der Mitte, Flugrichtung oben, Nordnadel, zeitbasierte Bewegung in echter Geschwindigkeit. Bilder: Sentinel-2-Europamosaik des BKG (WMS, EPSG:3035, JPEG), direkt im Browser abgerufen, große überlappende Ausschnitte mit Doppelpufferung, frühestens alle 5 Sekunden, bei Fehlern wachsende Pausen bis 5 Minuten, Abbruch nach 45 Sekunden; Halt im Hintergrund. Vorher eine Datenschutzabfrage mit gleichwertigen Knöpfen; die Zustimmung gilt 28 Tage je Konto im Browser und lässt sich in den Einstellungen widerrufen. Eine mitgelieferte Abdeckungsmaske (`tools/live/coverage.ts`) entscheidet ohne Anfrage, ob es Bilder gibt. Ende bei Dunkelheit, Landung, Schlaf, Rast oder über offenem Meer; Quellenvermerk mit Jahr und Link zum BKG. Nie über Tor.
+- **Standardauftrag in `PROMPT.md`:** Aufräumen eingepflegter Lieferdaten, SPEC/PROMPT als Endstand, README, Erklärbär, Startseite und Hilfe in beiden Sprachen, Rückfragen mit Optionen und Empfehlung, Signierbefehle – gilt jetzt bei jeder Version ohne eigene Erwähnung.
+
+**Geändert:**
+
+- **Pergament nach der Länge:** Über 800 Zeichen wird ein Brief von selbst zum langen Pergament; die Auswahl entfällt, der Zähler nennt das Pergament.
+- **Lange Briefwechsel:** ab 11 Briefen zuerst die letzten 10 (und alle ungelesenen), jeder Tipp auf den Keller-Knopf 30 ältere (`?more=<n>`); bis zum ersten Laden der Hinweis „Die Eulen suchen deine Briefe zusammen und sortieren sie …“. Gilt auch für Systemnachrichten und Bots.
+- **Abmelden:** nur noch die Rückfrage „Möchtest du dich wirklich abmelden?“, ohne Hinweis auf gelöschte Schlüssel.
+- **API:** `GET /api/owls` liefert je Eule `live` (Flugsegmente bzw. Urlaubsreise), `GET /api/edition` zusätzlich `viaTor`.
+- **Abhängigkeiten aktualisiert** (Stichtag 2026-11-28): `sharp` 0.35.6, `vite` 8.4.0, `eslint` 10.16.0, `@types/node` 26.6.11; Lockfile neu erzeugt; `npm audit` ohne Funde; Node.js 26.15.0.
+- Update-Nachricht, Hilfe (Wissen des Erklärbärs), Startseite, Datenschutzerklärung, README, SPEC und PROMPT auf Deutsch und Englisch aktualisiert.
+
+**Tests:** `shared/test/live.test.ts` (Projektion, Abdeckung, Tageslicht, Bewegung, Ausschnitte, Wartezeiten, Zustimmung), `backend/test/v300.test.ts` (`live` in `/api/owls` für Flüge, Leiheulen und Urlaub, CSP nur auf der Web-Domain, `viaTor`), `web/test/v300.test.ts` (Ablauf der Liveansicht mit falscher Uhr: ein Abruf zur Zeit, Doppelpufferung, gleichmäßige Bewegung, Abstand, Wartezeiten, Ende ohne Reste, Pause), `e2e/v300.spec.ts` (Zustimmung vor jeder Anfrage, Ablehnen, Erlauben, Widerruf, 28 Tage, Nacht/Meer/zu Hause, Fehler und Wiederholung, Landung, Karte); angepasst `v142`, `app`, `texts-headers`, `help`, `v132` und mehrere E2E-Tests (Pergament, Abmelden, Briefladen).
+
+### Hinweise für Betreiber
+
+- **Content-Security-Policy:** Nur die Web-Domain der App erlaubt jetzt zusätzlich `connect-src https://sgx.geodatenzentrum.de` (Satellitenbilder der Liveansicht, im Browser der Spieler und nur nach deren Zustimmung). Adminpanel, Kontrollzentrum und alle Onion-Seiten bleiben unverändert streng. Das Update schreibt die Caddyfile neu und lädt Caddy neu.
+- **Keine neuen Verbindungsziele des Servers**, keine Migration, keine neuen Jobs oder Units.
+- **Abhängigkeiten:** neue npm-Versionen (siehe `DEPENDENCIES.md`), keine neuen Pakete.
+- Update wie immer mit `sudo posteulen-update`.
+
 ## v2.0.2 – Kerzen im Eulenturm
 
 Wünsche des Auftraggebers (SPEC Anhang F, D-577 bis D-584).

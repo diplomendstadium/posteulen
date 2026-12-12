@@ -2,7 +2,7 @@
  * Privacy policy and imprint (SPEC 8.11): standard texts of the project. Whoever runs an
  * instance is responsible for adapting them on their own (SPEC 8.11, PROMPT).
  */
-import { ADMIN_INFO, ACCOUNT, FEEDBACK, LETTER, OPERATIONS } from '../constants.ts';
+import { ADMIN_INFO, ACCOUNT, FEEDBACK, LETTER, LIVE, OPERATIONS } from '../constants.ts';
 import { de } from './de.ts';
 import type { HelpSection } from './help.ts';
 import {
@@ -68,11 +68,27 @@ export const PRIVACY_SECTIONS: readonly HelpSection[] = [
     ],
   },
   {
+    id: 'liveansicht',
+    title: 'Liveansicht: Satellitenbilder vom BKG',
+    blocks: [
+      'Die Liveansicht zeigt eine fliegende eigene Eule oder Leiheule über Satellitenbildern. Sie ist freiwillig und die einzige Stelle, an der PostEulen Inhalte von einem fremden Server lädt. Bevor dein Browser dort irgendetwas anfragt, fragt PostEulen dich um Erlaubnis; lehnst du ab, wird nichts geladen.',
+      [
+        'Anbieter: Bundesamt für Kartographie und Geodäsie (BKG), Frankfurt am Main, Deutschland – der Kartendienst „Sentinel-2 Europamosaik“ unter sgx.geodatenzentrum.de. Die Bilder enthalten veränderte Copernicus-Sentinel-Daten der Europäischen Union.',
+        'Dein Browser fragt die Bilder direkt beim BKG ab; der PostEulen-Server ist daran nicht beteiligt und sieht die Bilder nicht.',
+        'Das BKG erhält dabei technisch notwendig deine IP-Adresse, die Uhrzeit, Angaben deines Browsers (zum Beispiel den User-Agent), die Herkunft der Anfrage (die Adresse dieser PostEulen-Instanz, ohne Unterseite) und die angefragten Bildausschnitte. Weil die Ausschnitte dem Flug deiner Eule folgen, lassen sich daraus unter Umständen Teile ihrer Route und fiktive Wohnorte ablesen.',
+        'Nicht übermittelt werden Briefinhalte, Benutzernamen, Konto- oder Spieldaten. Dein Browser schickt dabei keine Cookies mit und verwirft Cookies, die der Dienst setzen möchte.',
+        `Deine Zustimmung speichert nur dein Browser in seinem lokalen Speicher, für dieses Konto und ${LIVE.CONSENT_DAYS} Tage lang; danach fragt PostEulen erneut. Der Server erfährt davon nichts. Du kannst sie jederzeit in den Einstellungen unter „Liveansicht“ widerrufen; beim Löschen deines Kontos wird sie ebenfalls entfernt.`,
+        'Über das Tor-Netz gibt es die Liveansicht nicht.',
+      ],
+      'Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Wie das BKG die Daten verarbeitet, steht in dessen Datenschutzerklärung (www.bkg.bund.de).',
+    ],
+  },
+  {
     id: 'cookie',
     title: 'Ein einziges Cookie',
     blocks: [
-      'PostEulen setzt genau ein Cookie: das Sitzungs-Cookie, ohne das die Anmeldung nicht funktioniert. Es ist technisch notwendig, nur für PostEulen lesbar und enthält eine zufällige Zeichenfolge; der Server speichert davon nur einen Prüfwert. Es gibt keine Tracking-Cookies, keine Werbung, keine Analyse-Werkzeuge und keine Inhalte von fremden Servern.',
-      'Die Sprache, die du vor der Anmeldung wählst, ob du den Hinweis zu Benachrichtigungen ausgeblendet hast und welche Hinweise des Betreibers (Banner) du weggeklickt hast, merkt sich nur dein Browser in seinem lokalen Speicher, nicht der Server.',
+      'PostEulen setzt genau ein Cookie: das Sitzungs-Cookie, ohne das die Anmeldung nicht funktioniert. Es ist technisch notwendig, nur für PostEulen lesbar und enthält eine zufällige Zeichenfolge; der Server speichert davon nur einen Prüfwert. Es gibt keine Tracking-Cookies, keine Werbung, keine Analyse-Werkzeuge und keine Inhalte von fremden Servern – mit der einen, freiwilligen Ausnahme der Liveansicht (siehe oben).',
+      'Die Sprache, die du vor der Anmeldung wählst, ob du den Hinweis zu Benachrichtigungen ausgeblendet hast, welche Hinweise des Betreibers (Banner) du weggeklickt hast und bis wann du der Liveansicht zugestimmt hast, merkt sich nur dein Browser in seinem lokalen Speicher, nicht der Server.',
     ],
   },
   {
@@ -133,15 +149,25 @@ export interface LegalTexts {
 
 /**
  * v1.4.2: on a Tor-only instance (SPEC 16.6) there are no notifications – nothing goes to push
- * services, so the privacy policy leaves out what it says about them.
+ * services, so the privacy policy leaves out what it says about them. v3.0: nor is there a live
+ * view, so its section and mentions go as well.
  */
 const PUSH_ITEMS = [
   'Benachrichtigungen: die Adresse deines Push-Abos und noch nicht bestätigte Benachrichtigungen (ohne Inhalte).',
   'Notifications: the address of your push subscription and notifications not yet confirmed (without content).',
 ];
 const PUSH_PHRASES: readonly (readonly [string, string])[] = [
-  [', ob du den Hinweis zu Benachrichtigungen ausgeblendet hast und', ' und'],
-  [', whether you have hidden the note about notifications and', ' and'],
+  [
+    ', ob du den Hinweis zu Benachrichtigungen ausgeblendet hast, welche Hinweise des Betreibers (Banner) du weggeklickt hast und bis wann du der Liveansicht zugestimmt hast',
+    ' und welche Hinweise des Betreibers (Banner) du weggeklickt hast',
+  ],
+  [
+    ', whether you have hidden the note about notifications, which notices of the operator (banners) you have closed and until when you have allowed the live view',
+    ' and which notices of the operator (banners) you have closed',
+  ],
+  // No live view on a Tor-only instance (SPEC 8.14, 16.6).
+  [' – mit der einen, freiwilligen Ausnahme der Liveansicht (siehe oben)', ''],
+  [' – with the one, voluntary exception of the live view (see above)', ''],
   ['Sitzungen, Push-Abo, ', 'Sitzungen, '],
   ['sessions, push subscription, ', 'sessions, '],
 ];
@@ -150,7 +176,7 @@ function withoutPush(sections: readonly HelpSection[]): readonly HelpSection[] {
   const text = (value: string): string =>
     PUSH_PHRASES.reduce((result, [from, to]) => result.split(from).join(to), value);
   return sections
-    .filter((section) => section.id !== 'push')
+    .filter((section) => section.id !== 'push' && section.id !== 'liveansicht')
     .map((section) => ({
       ...section,
       blocks: section.blocks.map((block) =>

@@ -1,7 +1,7 @@
 # PostEulen.de – Abhängigkeiten
 
-> Stand: Version 2.0.2 (2026-12-09): **alle Abhängigkeiten aktualisiert** (Pflicht bei jeder Version, SPEC 0.2 Regel 0): die direkten nach der 14-Tage-Regel (Stichtag 2026-11-25), die indirekten durch ein neu erzeugtes Lockfile (`npm install --before=2026-11-25T23:59:59Z`); Ausnahme für eine Sicherheitskorrektur: `minimatch` 11.0.10 (siehe „Bekannte Funde“). Noch nicht 14 Tage alt und ohne Sicherheitsbezug, daher beim nächsten Mal: `sharp` 0.35.6, `valibot` 1.6.0, `globals` 17.15.0, `svelte-check` 4.7.9, die `@fontsource`-Schriften 5.3.1. Keine neuen Pakete: Metadaten in Bildern liest ein eigener kleiner Parser (`shared/src/media/metadata.ts`), die Osterformel ist eigener Code. Zuletzt neu (1.4.3) `uqr` (QR-Code der Zwei-Faktor-Anmeldung); TOTP läuft mit dem eingebauten `node:crypto`. Alle Versionen sind im Lockfile exakt gepinnt (`package-lock.json`). Regel für die Versionswahl: die neueste Version, die mindestens 14 Tage alt ist; Ausnahmen nur für Sicherheitskorrekturen. `typescript` bleibt bei 6.x (D-11). `sharp` ist auch Laufzeitabhängigkeit des Backends (Bilder); auf dem Server kommt das Debian-Paket `tor` für den Onion-Dienst dazu. Alle Lizenzen sind OSI-anerkannt bzw. für Schriften die SIL OFL 1.1.
-> `npm audit` vom 2026-12-09: **0 Funde** (Laufzeit- und Entwicklungs-Abhängigkeiten). Regel: Laufzeit 0 Funde Pflicht, Entwicklung blockiert ab „hoch“.
+> Stand: Version 3.0.0 (2026-12-12): **alle Abhängigkeiten aktualisiert** (Pflicht bei jeder Version, SPEC 0.2 Regel 0): die direkten nach der 14-Tage-Regel (Stichtag 2026-11-28) – neu sind `sharp` 0.35.6, `vite` 8.4.0, `eslint` 10.16.0 und `@types/node` 26.6.11 –, die indirekten durch ein neu erzeugtes Lockfile (`npm install --before=2026-11-28T23:59:59Z`); Override `minimatch` 11.0.10 (Sicherheitskorrektur) bleibt. Noch nicht 14 Tage alt und ohne Sicherheitsbezug, daher beim nächsten Mal: `fastify` 5.12.9, `svelte` 5.60.x, `typescript-eslint` 8.75.0, `valibot` 1.6.0, `globals` 17.15.0, `svelte-check` 4.7.9/4.8.0, die `@fontsource`-Schriften 5.3.1. Node.js 26.15.0 ist weiterhin die neueste 26.x. Keine neuen Pakete: Die Liveansicht (SPEC 8.14) rechnet mit eigenem Code (LAEA-Projektion EPSG:3035 in `shared/src/live/laea.ts`, Abdeckungsmaske in `shared/src/live/coverage.ts`) und nutzt im Browser nur eingebaute Schnittstellen (`fetch`, `createImageBitmap`, Canvas). Ihre Satellitenbilder (Sentinel-2-Europamosaik des BKG, „Europäische Union, enthält veränderte Copernicus Sentinel-Daten“) sind keine Abhängigkeit: Der Browser lädt sie erst nach Zustimmung zur Laufzeit; nur die daraus abgeleitete Abdeckungsmaske (`shared/src/live/coverage-data.ts`, erzeugt mit `tools/live/coverage.ts`) liegt im Repository. Zuletzt neu (1.4.3) `uqr` (QR-Code der Zwei-Faktor-Anmeldung); TOTP läuft mit dem eingebauten `node:crypto`. Alle Versionen sind im Lockfile exakt gepinnt (`package-lock.json`). Regel für die Versionswahl: die neueste Version, die mindestens 14 Tage alt ist; Ausnahmen nur für Sicherheitskorrekturen. `typescript` bleibt bei 6.x (D-11). `sharp` ist auch Laufzeitabhängigkeit des Backends (Bilder); auf dem Server kommt das Debian-Paket `tor` für den Onion-Dienst dazu. Alle Lizenzen sind OSI-anerkannt bzw. für Schriften die SIL OFL 1.1.
+> `npm audit` vom 2026-12-12: **0 Funde** (Laufzeit- und Entwicklungs-Abhängigkeiten). Regel: Laufzeit 0 Funde Pflicht, Entwicklung blockiert ab „hoch“.
 > Vollständige Liste aller indirekten Pakete mit Lizenz: `npm run deps:report` (Lizenzen MIT, Apache-2.0, ISC, BSD-2/3-Clause, MPL-2.0, LGPL-3.0-or-later (libvips in sharp, Build und seit v0.8 Bilder der Bots), BlueOak-1.0.0, 0BSD, OFL-1.1).
 
 ## Laufzeit – Backend
@@ -42,11 +42,11 @@ Indirekte Laufzeit-Abhängigkeiten: rund 100 Pakete (vor allem Fastify und Pino)
 
 | Paket | Version | Lizenz | Zweck |
 |---|---|---|---|
-| `vite` | 8.3.8 | MIT | Build von `web/` und `admin/` (Rolldown, vorkompilierte Binärdateien) |
+| `vite` | 8.4.0 | MIT | Build von `web/` und `admin/` (Rolldown, vorkompilierte Binärdateien) |
 | `@sveltejs/vite-plugin-svelte` | 7.3.2 | MIT | Svelte in Vite |
 | `typescript` | 6.0.3 | Apache-2.0 | Typprüfung (`tsc --noEmit`). Nicht 7.x, weil typescript-eslint (auch 8.74.0) nur `typescript <6.1.0` unterstützt (D-11) |
 | `svelte-check` | 4.7.8 | MIT | Typprüfung der Svelte-Komponenten |
-| `eslint` | 10.15.0 | MIT | Lint |
+| `eslint` | 10.16.0 | MIT | Lint |
 | `typescript-eslint` | 8.74.0 | MIT | Lint-Regeln für TypeScript |
 | `eslint-plugin-svelte` | 3.24.1 | MIT | Lint für Svelte, u. a. `no-at-html-tags` als Fehler |
 | `prettier` | 3.10.1 | MIT | Formatierung |
@@ -56,11 +56,11 @@ Indirekte Laufzeit-Abhängigkeiten: rund 100 Pakete (vor allem Fastify und Pino)
 | `fast-check` | 4.11.0 | MIT | Property-based Tests |
 | `@playwright/test` | 1.65.1 | Apache-2.0 | Ende-zu-Ende-Tests, Screenshots (Browser werden nur auf dem Entwicklungsrechner geladen, nie auf dem Server) |
 | `@axe-core/playwright` (mit `axe-core` 4.14.1) | 4.14.1 | MPL-2.0 | Automatische Prüfung der Barrierefreiheit (WCAG 2.2 AA) in den E2E-Tests (D-93) |
-| `@types/node` | 26.6.10 | MIT | Typen für Node.js |
+| `@types/node` | 26.6.11 | MIT | Typen für Node.js |
 | `@types/web-push` | 3.6.4 | MIT | Typen für web-push |
 | `@eslint/js` | 10.0.1 | MIT | Grundregeln für ESLint |
 | `globals` | 17.14.0 | MIT | Liste globaler Bezeichner für ESLint |
-| `sharp` | 0.35.5 | Apache-2.0 (libvips: LGPL-3.0) | Eulenbilder → WebP beim Build; seit v0.8 auch zur Laufzeit im Backend: Bilder der Bots normalisieren; seit v2.0.2 zentral für jedes hochgeladene oder importierte Bild (`backend/src/media/images.ts`: aufrecht drehen, höchstens 1.600 px, neu als WebP kodieren, danach ohne EXIF/GPS/XMP/IPTC/ICC/Kommentar geprüft, SPEC 10.11); vorkompilierte Binärdatei für amd64 und arm64, nichts wird auf dem Server kompiliert (D-16) |
+| `sharp` | 0.35.6 | Apache-2.0 (libvips: LGPL-3.0) | Eulenbilder → WebP beim Build; seit v0.8 auch zur Laufzeit im Backend: Bilder der Bots normalisieren; seit v2.0.2 zentral für jedes hochgeladene oder importierte Bild (`backend/src/media/images.ts`: aufrecht drehen, höchstens 1.600 px, neu als WebP kodieren, danach ohne EXIF/GPS/XMP/IPTC/ICC/Kommentar geprüft, SPEC 10.11); vorkompilierte Binärdatei für amd64 und arm64, nichts wird auf dem Server kompiliert (D-16) |
 
 ## Werkzeug Kartendaten (`tools/map/`, nur Entwicklungsrechner)
 
@@ -76,6 +76,12 @@ Das Werkzeug kommt ohne npm-Abhängigkeiten aus (eigene Rasterung, Douglas–Peu
 | Daten | Version | Lizenz | Zweck |
 |---|---|---|---|
 | tz-Datenbank (IANA), `zone1970.tab`, `zone.tab`, `tzdata.zi` aus dem Debian-Paket `tzdata` | 2026f | gemeinfrei | Hauptort jeder Zeitzone (auch unter alten Namen) für Tag und Nacht auf der Startseite ohne Anmeldung (`shared/src/map/zone-places-data.ts`, SPEC 9.11) |
+
+## Werkzeug Abdeckungsmaske der Liveansicht (`tools/live/`, nur Entwicklungsrechner, ab v3.0.0)
+
+| Daten | Version | Lizenz | Zweck |
+|---|---|---|---|
+| Sentinel-2-Europamosaik des BKG (WMS `sgx.geodatenzentrum.de/wms_sen2europe`, Ebene `rgb`, neuestes Mosaik), als transparentes PNG in 8 Stücken abgefragt | Stand 2026-12 | frei, ohne Schlüssel, mit Quellenvermerk („Europäische Union, enthält veränderte Copernicus Sentinel-Daten“, BKG) | Nur, wo es Bilder gibt (0,02°-Raster, um 6 km nach innen verkleinert, Lauflängen je Zeile), wird gespeichert (`shared/src/live/coverage-data.ts`, SPEC 8.14); keine Bilddaten im Repository. Zwischenstände in `tools/live/.cache/` (nicht im Repository) |
 
 ## Werkzeug Passwortliste (`tools/passwords/`, nur Entwicklungsrechner, ab v1.3.1)
 
@@ -108,7 +114,7 @@ Beide Listen lädt der Browser nur auf der Seite „Konto erstellen“ und nur i
 | `shellcheck` 0.10.0 | Debian (nur Entwicklung und Test, D-36) | GPL-3.0 | Skriptprüfung |
 | `qemu-system-x86`, `xorriso` | Debian (nur Entwicklungsrechner) | GPL-2.0 | VM-Test (D-22) |
 
-## Bekannte Funde (`npm audit`, Stand 2026-12-09: keine offenen)
+## Bekannte Funde (`npm audit`, Stand 2026-12-12: keine offenen)
 
 | Paket | Schwere | Advisory | Weg | Bewertung |
 |---|---|---|---|---|
