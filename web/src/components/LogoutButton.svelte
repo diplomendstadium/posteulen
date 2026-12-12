@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * v1.3.2: the power button at the right end of the wooden top bar (SPEC 8.3) – signs out after
-   * asking once (like "Abmelden" in the settings: all keys on this device are deleted). A drawn
+   * asking once (like "Abmelden" in the settings; v3.0: only "Do you really want to sign out?"). A drawn
    * symbol, because many system fonts lack the power sign ⏻.
    */
   import { t } from '../lib/i18n.svelte.ts';

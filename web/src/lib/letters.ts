@@ -187,8 +187,8 @@ export interface Conversation {
 export async function loadConversation(
   peerId: string,
   context: AccountContext | null = currentContext(),
-  /** v1.3.2: the whole conversation, not only its latest letters (SPEC 8.4). */
-  all = false,
+  /** v3.0: taps on "Ältere Briefe im Keller suchen" – each one 30 letters further back (8.4). */
+  more = 0,
 ): Promise<Conversation> {
   const own = account.keys;
   if (!context || !own || own.userId !== context.accountId) {
@@ -205,7 +205,9 @@ export async function loadConversation(
     letters: ApiLetter[];
     christmasPaper?: number;
     older?: number;
-  }>('GET', `/api/chats/${peerId}/letters${all ? '?all=1' : ''}`, undefined, { context });
+  }>('GET', `/api/chats/${peerId}/letters${more > 0 ? `?more=${more}` : ''}`, undefined, {
+    context,
+  });
   // Received letters of a person need the bound keys: wait for the complete synchronisation
   // of the vault in this context (with a timeout – then the letters wait visibly).
   const needsKeys = letters.some(

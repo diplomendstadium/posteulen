@@ -14,6 +14,9 @@
   import { mapInfo, type MapFlight, type MapInfo } from '../lib/owls.ts';
   import { dateTime, time } from '../lib/format.ts';
   import { live } from '../lib/live.svelte.ts';
+  import LiveView from '../components/LiveView.svelte';
+  import { liveClock, liveOffered, watchLive } from '../lib/live/availability.svelte.ts';
+  import type { LiveTrack } from '@posteulen/shared/live/live.ts';
 
   let info = $state<MapInfo | null>(null);
   let now = $state(Date.now());
@@ -52,6 +55,17 @@
     holiday.filter((entry) => entry.at.phase === 'out' || entry.at.phase === 'back'),
   );
   const onIsland = $derived(holiday.filter((entry) => entry.at.phase === 'island').length);
+
+  /**
+   * v3.0: the live view (SPEC 8.14) from the list below the map – from the flight plans the map
+   * already has; the map itself stays as it is.
+   */
+  let watching = $state<{ owl: string; track: LiveTrack } | null>(null);
+  const anyOnTheWay = $derived(owls.length > 0 || holiday.length > 0);
+  $effect(() => {
+    if (anyOnTheWay) return watchLive();
+  });
+  const offered = (track: LiveTrack): boolean => liveClock.now > 0 && liveOffered(track);
 
   function holidayText(entry: (typeof holiday)[number]): string {
     const back = dateTime(entry.trip.homeAt);
@@ -321,6 +335,22 @@
   <li><span class="key night-key" aria-hidden="true"></span>{t.map.legendNight}</li>
 </ul>
 
+{#snippet liveButton(owl: string, track: LiveTrack)}
+  <button
+    class="button secondary live-button"
+    type="button"
+    data-testid="live-button"
+    aria-label={fill(t.live.buttonLabel, { owl })}
+    onclick={() => (watching = { owl, track })}
+  >
+    {t.live.button}
+  </button>
+{/snippet}
+
+{#if watching}
+  <LiveView owl={watching.owl} track={watching.track} onclose={() => (watching = null)} />
+{/if}
+
 <section class="card" aria-labelledby="flights-title">
   <h2 id="flights-title">{t.map.flightsTitle}</h2>
   {#if owls.length === 0 && holiday.length === 0}
@@ -328,21 +358,29 @@
   {:else}
     <ul class="flights">
       {#each owls as { flight, at } (flight.id)}
+        {@const track = { segments: flight.segments }}
         <li>
           {fill(t.map.flightLine, {
             owl: flight.owl.name,
             purpose: purposeText(flight),
             where: whereText(flight, at?.phase, at?.waiting === true),
           })}
+          {#if offered(track)}
+            {@render liveButton(flight.owl.name, track)}
+          {/if}
         </li>
       {/each}
       {#each holiday as entry (entry.id)}
+        {@const track = { trip: entry.trip }}
         <li>
           {fill(t.map.flightLine, {
             owl: entry.owl.name,
             purpose: t.map.purposeVacation,
             where: holidayText(entry),
           })}
+          {#if offered(track)}
+            {@render liveButton(entry.owl.name, track)}
+          {/if}
         </li>
       {/each}
     </ul>
@@ -353,6 +391,11 @@
 </section>
 
 <style>
+  .live-button {
+    display: block;
+    margin: 0.35rem 0 0.5rem;
+  }
+
   .contact.bot polygon {
     fill: var(--parchment-deep);
     stroke: var(--wood-dark);

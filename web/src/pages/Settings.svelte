@@ -16,6 +16,8 @@
   import FinanceSettings from '../components/FinanceSettings.svelte';
   import StatsSettings from '../components/StatsSettings.svelte';
   import VacationSettings from '../components/VacationSettings.svelte';
+  import LiveSettings from '../components/LiveSettings.svelte';
+  import { liveSupported } from '../lib/live/availability.svelte.ts';
   import TwoFactorInput from '../components/TwoFactorInput.svelte';
   import TwoFactorSettings from '../components/TwoFactorSettings.svelte';
   import Link from '../components/Link.svelte';
@@ -79,7 +81,9 @@
     }
   }
 
+  /** v3.0: asks once, like the power button (SPEC 8.10) – nothing more to explain. */
   async function signOut(): Promise<void> {
+    if (!confirm(t.app.logoutConfirm)) return;
     await logout();
     navigate('/', true);
   }
@@ -88,7 +92,6 @@
 <!-- v0.10: signing out at the very top. -->
 <section class="card" aria-labelledby="logout-title">
   <h2 id="logout-title">{t.settings.logoutTitle}</h2>
-  <p>{t.settings.logoutHint}</p>
   <button class="button secondary" type="button" onclick={() => void signOut()}>
     {t.settings.logout}
   </button>
@@ -109,6 +112,9 @@
 <LetterSettings />
 
 <LanguageSettings />
+
+<!-- v3.0: the consent to the live view in this browser (SPEC 8.14); never through Tor. -->
+{#if !edition.torOnly && liveSupported()}<LiveSettings />{/if}
 
 <VoucherRedeem />
 

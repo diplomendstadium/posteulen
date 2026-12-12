@@ -66,8 +66,7 @@ export const de = {
     skipToContent: 'Zum Inhalt springen',
     /** v1.3.2: the power button at the right end of the top bar. */
     logout: 'Abmelden',
-    logoutConfirm:
-      'Möchtest du dich wirklich abmelden? Dabei werden alle Schlüssel auf diesem Gerät gelöscht.',
+    logoutConfirm: 'Möchtest du dich wirklich abmelden?',
     /** v1.3.2: the balance in the top bar shows only the amount; for screen readers. */
     goldLabel: 'Gold',
   },
@@ -207,7 +206,6 @@ export const de = {
     wrongOld: 'Das bisherige Passwort stimmt nicht.',
     logoutTitle: 'Abmelden',
     logout: 'Abmelden',
-    logoutHint: 'Beim Abmelden werden alle Schlüssel auf diesem Gerät gelöscht.',
     nameTitle: 'Nutzernamen ändern',
     currentName: 'Dein aktueller Nutzername:',
     voucherTitle: 'Gutschein einlösen',
@@ -353,9 +351,10 @@ export const de = {
     /** v0.6.1: a link whose address contains unusual characters (shown in technical form). */
     linkWarning: 'Ungewöhnliche Zeichen in der Adresse – genau prüfen, wohin der Link führt.',
     compose: 'Neuen Brief schreiben',
-    parchment: 'Pergament',
-    smallOption: 'Kurz – bis 800 Zeichen',
-    largeOption: 'Lang – bis 15.000 Zeichen',
+    parchmentShort: 'Kurzes Pergament',
+    parchmentLong: 'Langes Pergament',
+    parchmentAuto:
+      'Dein Brief ist länger als 800 Zeichen und steht deshalb auf langem Pergament – das trägt nicht jede Eule.',
     text: 'Text',
     counter: '{count} von {max} Zeichen',
     noSmileys: 'Pergament kennt keine Smileys.',
@@ -394,6 +393,8 @@ export const de = {
     /** v1.3.2: long conversations first show only the latest letters (SPEC 8.4). */
     older: 'Ältere Briefe im Keller suchen',
     olderLoading: 'Die Eulen stöbern im Keller …',
+    /** v3.0: until a chat has its letters (SPEC 8.4). */
+    sorting: 'Die Eulen suchen deine Briefe zusammen und sortieren sie …',
     loanOffers:
       'Gerade ist keine deiner Eulen einsatzbereit, die diesen Brief tragen kann. Du kannst eine Leiheule des Tages nehmen: Sie wird erst beim Abschicken geliehen (0,1 Gold, Eulen, die auch Gold tragen, 0,2 Gold).',
     loanOfferHint: 'Leiheule des Tages: {price}, erst beim Abschicken.',
@@ -1201,6 +1202,59 @@ export const de = {
     banner: 'Du musst noch ein Küken verschenken – bis {until}, sonst entscheidet das Los.',
     bannerAll: 'Du musst noch Küken verschenken – bis {until}, sonst entscheidet das Los.',
     bannerLink: 'Jetzt verschenken',
+  },
+  /** v3.0: the live view of an owl on its way (SPEC 8.14). */
+  live: {
+    button: 'Liveansicht',
+    buttonLabel: 'Liveansicht von {owl}',
+    title: 'Liveansicht: {owl}',
+    consentTitle: 'Bevor du mitfliegst …',
+    consentPrivacy:
+      'Zum Schutz deiner Privatsphäre lädt PostEulen sonst nie Karten, Bilder oder anderes von fremden Servern – alles kommt aus dem eigenen Eulenturm. Die Liveansicht ist die einzige Ausnahme, und sie gilt nur, wenn du sie ausdrücklich erlaubst.',
+    consentProvider:
+      'Die Satellitenbilder stellt das Bundesamt für Kartographie und Geodäsie (BKG) bereit: ein Europamosaik aus Aufnahmen der Sentinel-2-Satelliten des EU-Programms Copernicus. Dein Browser holt sie direkt beim BKG ab – der PostEulen-Server sieht, speichert und leitet keines dieser Bilder weiter.',
+    consentData:
+      'Dabei erfährt das BKG deine IP-Adresse, dass die Anfrage aus PostEulen kommt, und welche Bildausschnitte du ansiehst. Weil die Ausschnitte dem Flug deiner Eule folgen, lassen sich daraus unter Umständen Teile der Flugroute und damit die fiktiven Wohnorte von dir und deinen Brieffreunden ablesen.',
+    consentNot:
+      'Nicht übermittelt werden Briefinhalte, Benutzernamen und Kontodaten. Cookies und die Adresse der Seite, von der die Anfrage kommt, schickt dein Browser dabei nicht mit.',
+    consentKeep:
+      'Deine Zustimmung merkt sich nur dieser Browser, nur für dieses Konto und genau 28 Tage. In den Einstellungen kannst du sie jederzeit widerrufen. Lehnst du ab, bleibt alles andere wie gewohnt.',
+    allow: 'Liveansicht erlauben',
+    decline: 'Lieber nicht',
+    close: 'Liveansicht schließen',
+    back: 'Zurück',
+    flying: '{owl} fliegt mit {speed} km/h nach {direction}.',
+    directions: [
+      'Norden',
+      'Nordosten',
+      'Osten',
+      'Südosten',
+      'Süden',
+      'Südwesten',
+      'Westen',
+      'Nordwesten',
+    ],
+    north: 'Norden',
+    owlAlt: '{owl} von oben',
+    loading: 'Deine Eule steigt auf – die ersten Bilder sind gleich da …',
+    loadingSlow:
+      'Die Satellitenbilder lassen auf sich warten. Gleich versuchen wir es noch einmal – deine Eule fliegt derweil schon los.',
+    slow: 'Die Satellitenbilder lassen auf sich warten. Deine Eule fliegt trotzdem weiter – sobald die Verbindung wieder mag, geht es mit frischen Bildern weiter.',
+    dark: 'Es ist dunkel geworden. Deine Eule sieht noch hervorragend – du leider nicht. Schau bei Tageslicht wieder vorbei!',
+    landed:
+      'Deine Eule ist gelandet – sie liefert ab, rastet oder macht ein Nickerchen. Sobald sie wieder bei Tageslicht fliegt, kannst du wieder mitfliegen.',
+    noImagery:
+      'Hier enden die Satellitenbilder: Deine Eule fliegt gerade hinaus übers offene Meer oder aus dem Gebiet, das das Europamosaik zeigt. Die Liveansicht endet hier.',
+    credit: 'Europäische Union, enthält veränderte Copernicus Sentinel-Daten {year}',
+    creditBy: 'Bilder:',
+    settingsTitle: 'Liveansicht',
+    settingsGranted:
+      'Du hast der Liveansicht in diesem Browser bis {date} zugestimmt. Bis dahin lädt dein Browser beim Öffnen einer Liveansicht Satellitenbilder vom Bundesamt für Kartographie und Geodäsie (BKG).',
+    settingsNone:
+      'Die Liveansicht ist in diesem Browser nicht erlaubt. PostEulen fragt dich, bevor sie zum ersten Mal Bilder von einem fremden Server lädt.',
+    revoke: 'Zustimmung widerrufen',
+    revoked:
+      'Zustimmung widerrufen. Dieser Browser lädt keine Satellitenbilder mehr, bis du wieder zustimmst.',
   },
   /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
   maintenance: {

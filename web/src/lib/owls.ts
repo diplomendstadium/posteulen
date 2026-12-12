@@ -3,6 +3,7 @@ import type { OwlBadge } from '@posteulen/shared/game/badges.ts';
 import type { VacationTrip } from '@posteulen/shared/game/vacation.ts';
 import type { Segment } from '@posteulen/shared/game/flight.ts';
 import type { Cargo } from '@posteulen/shared/species.ts';
+import type { LiveTrack } from '@posteulen/shared/live/live.ts';
 import { api } from './api.ts';
 import { sealFor, type PreparedLetters } from './letters.ts';
 
@@ -61,6 +62,8 @@ export interface Owl {
     readonly returnsAt: number;
     readonly daylight: boolean;
   } | null;
+  /** v3.0: rest of the flight plan or the holiday trip, for the live view (SPEC 8.14). */
+  readonly live?: LiveTrack | null;
   readonly actions: {
     readonly care: boolean;
     readonly gift: boolean;

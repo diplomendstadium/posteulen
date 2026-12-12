@@ -29,10 +29,12 @@
   let loading = $state(true);
   let list = $state<HTMLOListElement>();
   /**
-   * v1.3.2: a long conversation shows its latest letters first; "Ältere Briefe im Keller
-   * suchen" loads the whole conversation, which then stays loaded (SPEC 8.4).
+   * v1.3.2: a long conversation shows its latest letters first; v3.0: every tap on "Ältere
+   * Briefe im Keller suchen" reaches 30 letters further back, until the chat is reopened (8.4).
    */
-  let showAll = false;
+  let more = 0;
+  /** v3.0: until the first answer, a notice says that the owls are still sorting (8.4). */
+  let sorting = $state(true);
   let older = $state(0);
   let digging = $state(false);
   /** The first load jumps to the latest letter, a sent letter scrolls to it (v0.4). */
@@ -70,12 +72,13 @@
     const context = currentContext();
     if (!context) return;
     try {
-      const conversation = await loadConversation(peerId, context, showAll);
+      const conversation = await loadConversation(peerId, context, more);
       if (ticket !== latestLoad || !isCurrent(context)) return;
       letters = conversation.letters;
       older = conversation.older;
       christmasPaper = conversation.christmasPaper;
       loading = false;
+      sorting = false;
       if (jump !== null && letters.length > 0) {
         const smooth = jump === 'smooth';
         jump = null;
@@ -113,6 +116,7 @@
     } catch {
       // Offline, outdated or navigated away: the next update (SSE or return to the app) loads
       // again.
+      if (ticket === latestLoad) sorting = false;
     }
   }
 
@@ -131,7 +135,7 @@
   async function digOlder(): Promise<void> {
     if (digging) return;
     const first = letters[0]?.id;
-    showAll = true;
+    more += 1;
     digging = true;
     try {
       await load();
@@ -272,6 +276,12 @@
   </p>{/if}
 
 <p class="hint retention plate">{retention}</p>
+
+{#if sorting && letters.length === 0}
+  <p class="notice sorting" role="status" data-testid="letters-sorting">
+    <span aria-hidden="true">🦉</span><span>{t.letters.sorting}</span>
+  </p>
+{/if}
 
 {#if older > 0}
   <p class="older">

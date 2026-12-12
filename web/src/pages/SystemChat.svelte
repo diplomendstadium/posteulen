@@ -21,7 +21,9 @@
   /** Opening the system chat shows the latest message (v0.4). */
   let jumped = false;
   /** v1.3.2: like a long conversation – the latest messages first (SPEC 8.4). */
-  let showAll = false;
+  let more = 0;
+  /** v3.0: until the first answer, the owls are still sorting (SPEC 8.4). */
+  let sorting = $state(true);
   let older = $state(0);
   let digging = $state(false);
 
@@ -29,10 +31,11 @@
     try {
       const result = await api<{ messages: Message[]; older?: number }>(
         'GET',
-        `/api/system-messages${showAll ? '?all=1' : ''}`,
+        `/api/system-messages${more > 0 ? `?more=${more}` : ''}`,
       );
       messages = result.messages;
       older = result.older ?? 0;
+      sorting = false;
       if (!jumped && messages.length > 0) {
         jumped = true;
         await tick();
@@ -50,6 +53,7 @@
       }
     } catch {
       // Loaded again with the next update.
+      sorting = false;
     }
   }
 
@@ -61,7 +65,7 @@
   async function digOlder(): Promise<void> {
     if (digging) return;
     const first = messages[0]?.id;
-    showAll = true;
+    more += 1;
     digging = true;
     try {
       await load();
@@ -203,6 +207,12 @@
       );
   }
 </script>
+
+{#if sorting && messages.length === 0}
+  <p class="notice sorting" role="status" data-testid="letters-sorting">
+    <span aria-hidden="true">🦉</span><span>{t.letters.sorting}</span>
+  </p>
+{/if}
 
 {#if older > 0}
   <p class="older">

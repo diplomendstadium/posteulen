@@ -9,7 +9,7 @@
   import { t, fill, locale } from '../lib/i18n.svelte.ts';
   import { countCodePoints } from '@posteulen/shared/names.ts';
   import { LETTER } from '@posteulen/shared/constants.ts';
-  import { maxChars, sanitizeLetterText, type Parchment } from '@posteulen/shared/text-rules.ts';
+  import { maxChars, parchmentFor, sanitizeLetterText } from '@posteulen/shared/text-rules.ts';
   import ErrorText from './ErrorText.svelte';
   import OwlChoice from './OwlChoice.svelte';
   import ArrivalChoice from './ArrivalChoice.svelte';
@@ -56,7 +56,6 @@
   /** Refresh of the shown times while the editor stays open (they are estimates anyway). */
   const REFRESH_MS = 5 * 60_000;
 
-  let parchment = $state<Parchment>('small');
   /**
    * v1.1: the writing field looks like the letter will look to its writer – font and parchment,
    * Christmas parchment while it is the Christmas season at the writer's home (decided anew when
@@ -109,6 +108,8 @@
   }
   const rest = $derived(restFor(chosen));
   const count = $derived(countCodePoints(text));
+  /** v3.0: the parchment follows the length – above 800 characters the long one (SPEC 8.4). */
+  const parchment = $derived(parchmentFor(count));
   const max = $derived(maxChars(parchment));
   /** v0.10: what the chosen parchment needs from the owl (SPEC 9.2.1). */
   const need = $derived<Cargo>(parchment === 'large' ? 'long' : 'short');
@@ -319,18 +320,6 @@
 
 <section class="card compose" aria-labelledby="compose-title">
   <h2 id="compose-title">{t.letters.compose}</h2>
-  <fieldset>
-    <legend>{t.letters.parchment}</legend>
-    <label class="option">
-      <input type="radio" name="parchment" value="small" bind:group={parchment} />
-      {t.letters.smallOption}
-    </label>
-    <label class="option">
-      <input type="radio" name="parchment" value="large" bind:group={parchment} />
-      {t.letters.largeOption}
-    </label>
-  </fieldset>
-
   <label for="letter-text">{t.letters.text}</label>
   <div class="field">
     <textarea
@@ -350,9 +339,15 @@
       {t.letters.monoOption}
     </label>
   {/if}
-  <p id="letter-count" class:over={count > max} class="counter">
-    {fill(t.letters.counter, { count, max: max.toLocaleString(locale()) })}
+  <p id="letter-count" class:over={count > max} class="counter" data-parchment={parchment}>
+    <span class="kind">
+      {parchment === 'large' ? t.letters.parchmentLong : t.letters.parchmentShort}
+    </span>
+    · {fill(t.letters.counter, { count, max: max.toLocaleString(locale()) })}
   </p>
+  {#if parchment === 'large'}<p class="hint" role="status" data-testid="parchment-auto">
+      {t.letters.parchmentAuto}
+    </p>{/if}
   {#if smileyHint}<p class="notice" role="status">
       <span aria-hidden="true">✒</span><span>{t.letters.noSmileys}</span>
     </p>{/if}
@@ -548,6 +543,10 @@
   .counter {
     margin: 0.25rem 0 1rem;
     color: var(--ink-soft);
+  }
+
+  .counter .kind {
+    font-weight: 700;
   }
 
   .counter.over {

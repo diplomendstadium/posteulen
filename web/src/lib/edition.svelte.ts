@@ -7,7 +7,11 @@
  */
 const KEY = 'posteulen.edition';
 
-export const edition = $state({ torOnly: false });
+/**
+ * v3.0: `web` – the server confirmed in this visit that the page came over the web address of a
+ * web instance (not through Tor); only then is the live view offered (SPEC 8.14).
+ */
+export const edition = $state({ torOnly: false, web: false });
 
 function show(torOnly: boolean): void {
   edition.torOnly = torOnly;
@@ -24,11 +28,14 @@ export function startEdition(): void {
   }
   void fetch('/api/edition', { credentials: 'same-origin' })
     .then((response) =>
-      response.ok ? (response.json() as Promise<{ torOnly?: unknown }>) : Promise.reject(),
+      response.ok
+        ? (response.json() as Promise<{ torOnly?: unknown; viaTor?: unknown }>)
+        : Promise.reject(),
     )
     .then((result) => {
       const torOnly = result.torOnly === true;
       show(torOnly);
+      edition.web = !torOnly && result.viaTor === false;
       try {
         localStorage.setItem(KEY, torOnly ? 'tor-only' : 'web');
       } catch {

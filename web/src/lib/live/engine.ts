@@ -1,0 +1,284 @@
+/**
+ * v3.0: the engine of the live view (SPEC 8.14) – plain TypeScript with everything from outside
+ * passed in (clock, frames, timers, fetching, drawing), so that web/test can run it with a fake
+ * clock.
+ *
+ * - Motion is time-based: every frame asks the flight plan where the owl is *now*, so the
+ *   picture stays in step with the game at any frame rate (at most 30 frames per second).
+ * - Pictures: one piece of the mosaic at a time, ahead of the owl. The next one is fetched only
+ *   when less than two minutes of flight are left in the current one, at least 5 seconds after
+ *   the current one was shown, never two at once, after failures with growing waits. A new piece
+ *   replaces the old one only once it is completely loaded and decoded (double buffering); both
+ *   lie in the same grid, so the switch shows no jump.
+ * - Every second: does the owl still fly, in daylight, over covered ground? If not, the view
+ *   ends at once and no picture is fetched any more.
+ * - `stop()` (view closed, app in the background, page hidden) ends frames, timers and any
+ *   running fetch; `start()` computes the real position anew and goes on.
+ */
+import { LIVE } from '@posteulen/shared/constants.ts';
+import type { Point } from '@posteulen/shared/game/geo.ts';
+import { toGrid, type GridPoint } from '@posteulen/shared/live/laea.ts';
+import {
+  liveStatus,
+  motionAt,
+  needsNext,
+  nextFetchAt,
+  northInGrid,
+  planTile,
+  roomAhead,
+  smoothAngle,
+  tileUrl,
+  trackAt,
+  type LiveStatus,
+  type LiveTrack,
+  type Tile,
+} from '@posteulen/shared/live/live.ts';
+
+/** A decoded picture (ImageBitmap in the browser). */
+export interface Picture {
+  readonly width: number;
+  readonly height: number;
+  close(): void;
+}
+
+export interface Frame {
+  readonly picture: Picture | null;
+  readonly tile: Tile | null;
+  readonly position: GridPoint;
+  /** Direction of flight (radians clockwise from grid north), smoothed. */
+  readonly heading: number;
+  /** Where true north is, in the grid. */
+  readonly north: number;
+}
+
+/** `slow`: pictures do not arrive (failures) – a friendly notice, the owl flies on. */
+export type EngineState =
+  | { readonly kind: 'loading'; readonly slow: boolean }
+  | { readonly kind: 'running'; readonly slow: boolean }
+  | { readonly kind: 'ended'; readonly reason: Exclude<LiveStatus, 'ok'> };
+
+export interface EngineDeps {
+  now(): number;
+  requestFrame(callback: () => void): number;
+  cancelFrame(id: number): void;
+  setTimer(callback: () => void, ms: number): number;
+  clearTimer(id: number): void;
+  fetchPicture(url: string, signal: AbortSignal): Promise<Picture>;
+  draw(frame: Frame): void;
+  onState(state: EngineState): void;
+  /** Speed and direction for the heading line (km/h, radians from true north). */
+  onMotion?(speedKmh: number, bearing: number): void;
+  covered(point: Point): boolean;
+  /** Radius of the visible circle in metres (stage size). */
+  radius(): number;
+}
+
+/** Does the piece hold the whole visible circle around this point? */
+function covers(tile: Tile, point: GridPoint, radius: number): boolean {
+  return (
+    point.e - radius >= tile.minE &&
+    point.e + radius <= tile.minE + tile.size &&
+    point.n - radius >= tile.minN &&
+    point.n + radius <= tile.minN + tile.size
+  );
+}
+
+export class LiveEngine {
+  private running = false;
+  private ended = false;
+  private frameId: number | null = null;
+  private checkId: number | null = null;
+  private lastFrameAt = -Infinity;
+  private picture: Picture | null = null;
+  private tile: Tile | null = null;
+  private controller: AbortController | null = null;
+  private timeoutId: number | null = null;
+  private lastShownAt: number | null = null;
+  private failures = 0;
+  private lastFailureAt: number | null = null;
+  private heading: number | null = null;
+  private targetHeading = 0;
+  private speed = 0;
+  private state: EngineState = { kind: 'loading', slow: false };
+  /** How many pictures were asked for (tests, and the data used). */
+  requests = 0;
+
+  private readonly track: LiveTrack;
+  private readonly deps: EngineDeps;
+
+  constructor(track: LiveTrack, deps: EngineDeps) {
+    this.track = track;
+    this.deps = deps;
+  }
+
+  /** Begins or continues (also after the page was hidden): position computed anew. */
+  start(): void {
+    if (this.ended || this.running) return;
+    this.running = true;
+    this.lastFrameAt = -Infinity;
+    this.heading = null;
+    // Back after a pause: if the owl has left the old picture meanwhile, it is of no use.
+    const where = this.position(this.deps.now());
+    if (this.tile && where && !covers(this.tile, where.grid, this.deps.radius())) {
+      this.picture?.close();
+      this.picture = null;
+      this.tile = null;
+      this.lastShownAt = null;
+      this.setState({ kind: 'loading', slow: false });
+    }
+    if (!this.check()) return;
+    this.frame();
+  }
+
+  /** Pauses: no frames, no timers, no fetching (the current picture stays for later). */
+  stop(): void {
+    this.running = false;
+    if (this.frameId !== null) this.deps.cancelFrame(this.frameId);
+    if (this.checkId !== null) this.deps.clearTimer(this.checkId);
+    this.frameId = null;
+    this.checkId = null;
+    if (this.timeoutId !== null) this.deps.clearTimer(this.timeoutId);
+    this.timeoutId = null;
+    this.controller?.abort();
+    this.controller = null;
+  }
+
+  /** Closed: everything stops and the pictures are released. */
+  destroy(): void {
+    this.stop();
+    this.ended = true;
+    this.picture?.close();
+    this.picture = null;
+    this.tile = null;
+  }
+
+  get current(): EngineState {
+    return this.state;
+  }
+
+  private setState(state: EngineState): void {
+    const before = this.state;
+    this.state = state;
+    const same =
+      before.kind === state.kind &&
+      (state.kind === 'ended' || ('slow' in before && before.slow === state.slow));
+    if (!same) this.deps.onState(state);
+  }
+
+  private end(reason: Exclude<LiveStatus, 'ok'>): void {
+    this.stop();
+    this.ended = true;
+    this.setState({ kind: 'ended', reason });
+  }
+
+  /** The check every second; false when the view ended. */
+  private check(): boolean {
+    if (!this.running) return false;
+    const now = this.deps.now();
+    const status = liveStatus(this.track, now, (point) => this.deps.covered(point));
+    if (status !== 'ok') {
+      this.end(status);
+      return false;
+    }
+    const motion = motionAt(this.track, now);
+    if (motion) {
+      this.targetHeading = motion.heading;
+      this.speed = motion.speed;
+      if (this.heading === null) this.heading = motion.heading;
+      const where = trackAt(this.track, now)?.position;
+      if (where && this.deps.onMotion) {
+        this.deps.onMotion(motion.speed * 3.6, motion.heading - northInGrid(where));
+      }
+    }
+    this.maybeFetch(now);
+    this.checkId = this.deps.setTimer(() => {
+      this.checkId = null;
+      this.check();
+    }, LIVE.CHECK_INTERVAL_MS);
+    return true;
+  }
+
+  private position(now: number): { point: Point; grid: GridPoint } | null {
+    const state = trackAt(this.track, now);
+    return state ? { point: state.position, grid: toGrid(state.position) } : null;
+  }
+
+  private maybeFetch(now: number): void {
+    if (!this.running || this.controller) return;
+    const where = this.position(now);
+    if (!where) return;
+    const heading = this.heading ?? this.targetHeading;
+    const radius = this.deps.radius();
+    const needed =
+      !this.tile ||
+      needsNext(roomAhead(this.tile, where.grid, this.targetHeading, radius), this.speed);
+    if (!needed || now < nextFetchAt(this.lastShownAt, this.failures, this.lastFailureAt)) return;
+    void this.fetch(planTile(where.grid, heading, radius));
+  }
+
+  private async fetch(tile: Tile): Promise<void> {
+    const controller = new AbortController();
+    this.controller = controller;
+    this.requests += 1;
+    const timeout = this.deps.setTimer(() => controller.abort(), LIVE.FETCH_TIMEOUT_MS);
+    this.timeoutId = timeout;
+    try {
+      const picture = await this.deps.fetchPicture(tileUrl(tile), controller.signal);
+      if (this.controller !== controller || !this.running) {
+        picture.close();
+        return;
+      }
+      // Double buffering: the new picture takes over only now, completely decoded.
+      this.picture?.close();
+      this.picture = picture;
+      this.tile = tile;
+      this.failures = 0;
+      this.lastFailureAt = null;
+      this.lastShownAt = this.deps.now();
+      this.setState({ kind: 'running', slow: false });
+    } catch {
+      if (this.controller !== controller || !this.running) return;
+      this.failures += 1;
+      this.lastFailureAt = this.deps.now();
+      // The old picture stays in use as long as it lasts. A friendly notice at once while there
+      // is no picture yet, otherwise from the second failure in a row.
+      if (this.picture === null) this.setState({ kind: 'loading', slow: true });
+      else if (this.failures >= 2) this.setState({ kind: 'running', slow: true });
+    } finally {
+      if (this.timeoutId === timeout) {
+        this.deps.clearTimer(timeout);
+        this.timeoutId = null;
+      }
+      if (this.controller === controller) this.controller = null;
+    }
+  }
+
+  private frame(): void {
+    if (!this.running) return;
+    this.frameId = this.deps.requestFrame(() => {
+      this.frameId = null;
+      this.render();
+      this.frame();
+    });
+  }
+
+  private render(): void {
+    const now = this.deps.now();
+    if (now - this.lastFrameAt < 1000 / LIVE.MAX_FPS - 1) return;
+    const elapsed = Number.isFinite(this.lastFrameAt) ? now - this.lastFrameAt : 0;
+    this.lastFrameAt = now;
+    const where = this.position(now);
+    if (!where) return;
+    this.heading =
+      this.heading === null
+        ? this.targetHeading
+        : smoothAngle(this.heading, this.targetHeading, elapsed);
+    this.deps.draw({
+      picture: this.picture,
+      tile: this.tile,
+      position: where.grid,
+      heading: this.heading,
+      north: northInGrid(where.point),
+    });
+  }
+}

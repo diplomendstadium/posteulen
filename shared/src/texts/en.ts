@@ -63,7 +63,7 @@ export const en: Texts = {
     versionLink: ' on GitHub (opens in a new tab)',
     skipToContent: 'Skip to content',
     logout: 'Sign out',
-    logoutConfirm: 'Do you really want to sign out? This deletes all keys on this device.',
+    logoutConfirm: 'Do you really want to sign out?',
     goldLabel: 'gold',
   },
   language: {
@@ -197,7 +197,6 @@ export const en: Texts = {
     wrongOld: 'The current password is not correct.',
     logoutTitle: 'Sign out',
     logout: 'Sign out',
-    logoutHint: 'Signing out deletes all keys on this device.',
     nameTitle: 'Change user name',
     currentName: 'Your current user name:',
     voucherTitle: 'Redeem a voucher',
@@ -337,9 +336,10 @@ export const en: Texts = {
     invalid: 'The letter got so wet on its way that it can no longer be read.',
     linkWarning: 'Unusual characters in the address – check carefully where the link leads.',
     compose: 'Write a new letter',
-    parchment: 'Parchment',
-    smallOption: 'Short – up to 800 characters',
-    largeOption: 'Long – up to 15,000 characters',
+    parchmentShort: 'Short parchment',
+    parchmentLong: 'Long parchment',
+    parchmentAuto:
+      'Your letter is longer than 800 characters, so it goes on long parchment – not every owl can carry that.',
     text: 'Text',
     counter: '{count} of {max} characters',
     noSmileys: 'Parchment knows no smileys.',
@@ -374,6 +374,8 @@ export const en: Texts = {
     retentionYear: 'one year',
     retentionDays: '{days} days',
     older: 'Search the cellar for older letters',
+    /** v3.0: until a chat has its letters (SPEC 8.4). */
+    sorting: 'The owls are gathering your letters and putting them in order …',
     olderLoading: 'The owls are rummaging in the cellar …',
     loanOffers:
       'None of your owls that can carry this letter is ready right now. You can take a loan owl of the day: it is only borrowed when you send the letter (0.1 gold, owls that also carry gold 0.2 gold).',
@@ -1145,6 +1147,59 @@ export const en: Texts = {
     banner: 'You still have to give a chick away – by {until}, or the lot decides.',
     bannerAll: 'You still have to give chicks away – by {until}, or the lot decides.',
     bannerLink: 'Give it away now',
+  },
+  /** v3.0: the live view of an owl on its way (SPEC 8.14). */
+  live: {
+    button: 'Live view',
+    buttonLabel: 'Live view of {owl}',
+    title: 'Live view: {owl}',
+    consentTitle: 'Before you fly along …',
+    consentPrivacy:
+      'To protect your privacy, PostEulen otherwise never loads maps, pictures or anything else from other servers – everything comes from its own owl tower. The live view is the only exception, and it applies only if you expressly allow it.',
+    consentProvider:
+      'The satellite pictures come from the German Federal Agency for Cartography and Geodesy (BKG): a mosaic of Europe made from images of the Sentinel-2 satellites of the EU programme Copernicus. Your browser fetches them directly from the BKG – the PostEulen server never sees, stores or passes on any of these pictures.',
+    consentData:
+      'In doing so, the BKG learns your IP address, that the request comes from PostEulen and which parts of the map you are looking at. As these parts follow your owl’s flight, they may reveal parts of its route and thus the fictional homes of you and your pen friends.',
+    consentNot:
+      'No letter contents, user names or account data are sent. Your browser sends neither cookies nor the address of the page the request comes from.',
+    consentKeep:
+      'Only this browser remembers your consent, only for this account and for exactly 28 days. You can withdraw it at any time in the settings. If you decline, everything else stays as it is.',
+    allow: 'Allow live view',
+    decline: 'No, thanks',
+    close: 'Close live view',
+    back: 'Back',
+    flying: '{owl} is flying {direction} at {speed} km/h.',
+    directions: [
+      'north',
+      'north-east',
+      'east',
+      'south-east',
+      'south',
+      'south-west',
+      'west',
+      'north-west',
+    ],
+    north: 'North',
+    owlAlt: '{owl} from above',
+    loading: 'Your owl is taking off – the first pictures are on their way …',
+    loadingSlow:
+      'The satellite pictures are taking their time. We will try again shortly – your owl is already on its way.',
+    slow: 'The satellite pictures are taking their time. Your owl flies on regardless – as soon as the connection is willing again, fresh pictures follow.',
+    dark: 'It has got dark. Your owl can still see perfectly well – you, sadly, cannot. Come back in daylight!',
+    landed:
+      'Your owl has landed – it is delivering, resting or taking a nap. As soon as it flies in daylight again, you can fly along again.',
+    noImagery:
+      'This is where the satellite pictures end: your owl is flying out over the open sea or beyond the area the mosaic of Europe shows. The live view ends here.',
+    credit: 'European Union, contains modified Copernicus Sentinel data {year}',
+    creditBy: 'Imagery:',
+    settingsTitle: 'Live view',
+    settingsGranted:
+      'You have allowed the live view in this browser until {date}. Until then, opening a live view makes your browser load satellite pictures from the German Federal Agency for Cartography and Geodesy (BKG).',
+    settingsNone:
+      'The live view is not allowed in this browser. PostEulen asks you before it loads pictures from another server for the first time.',
+    revoke: 'Withdraw consent',
+    revoked:
+      'Consent withdrawn. This browser no longer loads satellite pictures until you agree again.',
   },
   /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
   maintenance: {

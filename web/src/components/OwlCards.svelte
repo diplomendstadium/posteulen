@@ -50,6 +50,9 @@
   import { live, refreshTopics } from '../lib/live.svelte.ts';
   import { showOwlImage } from '../lib/overlay.svelte.ts';
   import { status } from '../lib/status.svelte.ts';
+  import LiveView from './LiveView.svelte';
+  import { liveClock, liveOffered, watchLive } from '../lib/live/availability.svelte.ts';
+  import type { LiveTrack } from '@posteulen/shared/live/live.ts';
 
   let {
     owls,
@@ -82,6 +85,13 @@
   /** v0.10: "Gold verschicken" with this owl. */
   let sendingGold = $state<Owl | null>(null);
   let released = $state<string | null>(null);
+  /** v3.0: the live view of this owl (SPEC 8.14). */
+  let watching = $state<{ owl: string; track: LiveTrack } | null>(null);
+  // v3.0: while an owl is on its way, the button is decided anew every 30 seconds (locally).
+  const anyOnTheWay = $derived(owls.some((owl) => owl.live));
+  $effect(() => {
+    if (anyOnTheWay) return watchLive();
+  });
   let newName = $state('');
 
   /**
@@ -118,6 +128,8 @@
    * come into question is left out, so the cards stay small. Off only while offline.
    */
   const shows = (owl: Owl) => ({
+    // v3.0: only own and loan owls on their way, in daylight, over the mosaic (SPEC 8.14).
+    live: (owl.kind === 'own' || owl.kind === 'loan') && liveClock.now > 0 && liveOffered(owl.live),
     write: owl.ready,
     gold: canSendGold(owl) && giftAllowed,
     // v1.5.0: a chick knows only petting and its mealworm once a day (SPEC 9.3, 9.9).
@@ -536,6 +548,18 @@
           {@const show = shows(owl)}
           <!-- v1.4: only what can be pressed right now (SPEC 8.5); off only while offline. -->
           <div class="actions owl-actions">
+            {#if show.live && owl.live}
+              {@const track = owl.live}
+              <button
+                class="button"
+                type="button"
+                data-testid="live-button"
+                aria-label={fill(t.live.buttonLabel, { owl: label(owl) })}
+                onclick={() => (watching = { owl: label(owl), track })}
+              >
+                {t.live.button}
+              </button>
+            {/if}
             {#if show.write}
               <!-- v0.8.5: write a letter with exactly this owl. -->
               <button
@@ -697,6 +721,10 @@
     </li>
   {/each}
 </ul>
+
+{#if watching}
+  <LiveView owl={watching.owl} track={watching.track} onclose={() => (watching = null)} />
+{/if}
 
 {#if writing}
   <WriteDialog owl={writing} onclose={() => (writing = null)} />
