@@ -106,8 +106,8 @@ describe('Hilfe, Datenschutz, Impressum (SPEC 8.11)', () => {
   it('nennt beim Schreiben die aktuellen Höchstlängen (v0.3)', () => {
     // v1.3: thousands grouped with a dot (SPEC 8.12).
     const grouped = (n: number): string => n.toLocaleString('de-DE');
-    expect(de.letters.smallOption).toContain(grouped(LETTER.SMALL_MAX_CHARS));
-    expect(de.letters.largeOption).toContain(grouped(LETTER.LARGE_MAX_CHARS));
+    // v3.0: the parchment follows the length; the hint names the limit of short parchment.
+    expect(de.letters.parchmentAuto).toContain(grouped(LETTER.SMALL_MAX_CHARS));
   });
 
   it('erklärt Laien den Weg aufs Handy; Sonderfälle nur in der Hilfe (v0.3)', () => {

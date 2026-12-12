@@ -42,14 +42,22 @@ describe('badges (SPEC 9.2.1)', () => {
 });
 
 describe('long conversations (SPEC 8.4)', () => {
-  it('fewer than 30: everything, otherwise the latest 25 and everything not seen yet', () => {
-    expect(CHAT).toEqual({ WINDOW_FROM: 30, RECENT: 25 });
-    expect(windowStart(29, null)).toBe(0);
-    expect(windowStart(30, null)).toBe(5);
-    expect(windowStart(100, null)).toBe(75);
-    expect(windowStart(100, 80)).toBe(75);
+  it('up to 10: everything, otherwise the latest 10 and everything not seen yet (v3.0)', () => {
+    expect(CHAT).toEqual({ WINDOW_FROM: 11, RECENT: 10, CELLAR_STEP: 30 });
+    expect(windowStart(10, null)).toBe(0);
+    expect(windowStart(11, null)).toBe(1);
+    expect(windowStart(100, null)).toBe(90);
+    expect(windowStart(100, 95)).toBe(90);
     expect(windowStart(100, 10)).toBe(10);
-    expect(windowStart(100, null, true)).toBe(0);
+  });
+
+  it('every tap on the cellar button reaches 30 further back (v3.0)', () => {
+    expect(windowStart(100, null, 1)).toBe(60);
+    expect(windowStart(100, null, 2)).toBe(30);
+    expect(windowStart(100, null, 3)).toBe(0);
+    expect(windowStart(100, 10, 1)).toBe(0);
+    expect(windowStart(100, null, Number.MAX_SAFE_INTEGER)).toBe(0);
+    expect(windowStart(100, null, -4)).toBe(90);
   });
 });
 

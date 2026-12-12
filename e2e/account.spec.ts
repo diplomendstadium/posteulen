@@ -30,6 +30,7 @@ test.describe('Konto (Stufe 1, SPEC 5, 17.1, 17.4)', () => {
     await page.getByRole('button', { name: 'Passwort ändern' }).click();
     await expect(page.getByText('Dein Passwort wurde geändert.')).toBeVisible({ timeout: 30_000 });
 
+    page.once('dialog', (dialog) => void dialog.accept());
     await page.getByRole('button', { name: 'Abmelden' }).last().click();
     await expect(page).toHaveURL(/\/$/);
     expect(

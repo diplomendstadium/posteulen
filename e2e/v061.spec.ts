@@ -61,6 +61,7 @@ test.describe('Sicherheitsprüfung v0.6.1', () => {
     // An app link (no page load): the settings live behind the push hint and the menu.
     await page.locator('a[href="/app/einstellungen"]').first().click();
     await expect(page).toHaveURL(/\/app\/einstellungen$/);
+    page.once('dialog', (dialog) => void dialog.accept());
     await page.getByRole('button', { name: 'Abmelden' }).last().click();
     await expect(page).toHaveURL(/\/$/);
     await page.getByLabel('Nutzername').fill(ben.name);

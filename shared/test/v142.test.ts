@@ -130,9 +130,14 @@ describe('a Tor-only instance has no notifications (SPEC 16.6)', () => {
       expect(helpOf(language, true).sections.map((section) => section.id)).not.toContain(
         'benachrichtigungen',
       );
+      // v3.0: no live view either (SPEC 8.14) – the help only says that there is none.
+      expect(text).not.toMatch(/„Liveansicht“|“Live view”|mitfliegen|fly along/);
+      expect(text).toMatch(
+        /Liveansicht mit Satellitenbildern gibt es hier nicht|live view with satellite pictures is not available here/,
+      );
       // Everything else stays.
-      expect(helpOf(language, true).sections).toHaveLength(helpOf(language).sections.length - 1);
-      expect(helpOf(language, true).faq).toHaveLength(helpOf(language).faq.length - 1);
+      expect(helpOf(language, true).sections).toHaveLength(helpOf(language).sections.length - 2);
+      expect(helpOf(language, true).faq).toHaveLength(helpOf(language).faq.length - 2);
     },
   );
 
@@ -140,7 +145,8 @@ describe('a Tor-only instance has no notifications (SPEC 16.6)', () => {
     for (const language of ['de', 'en'] as const) {
       const privacy = JSON.stringify(legalOf(language, true).privacy);
       expect(privacy).not.toMatch(/push/i);
-      expect(legalOf(language, true).privacy).toHaveLength(legalOf(language).privacy.length - 1);
+      expect(privacy).not.toMatch(/Liveansicht|live view|geodatenzentrum/i);
+      expect(legalOf(language, true).privacy).toHaveLength(legalOf(language).privacy.length - 2);
       expect(JSON.stringify(legalOf(language).privacy)).toMatch(/push/i);
     }
   });

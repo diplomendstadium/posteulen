@@ -7,7 +7,7 @@ import { addOwls, setGold } from './db-helpers.ts';
 
 /**
  * Version 1.3.0: account switch without reload (SPEC 5.5) – the iPad case. A valid letter of
- * about 680 characters on long parchment from Carla to Ben stays readable for Ben, although
+ * about 900 characters on long parchment (v3.0: chosen by the length) from Carla to Ben stays readable for Ben, although
  * account Anna was signed in before in the same tab and late answers of Anna's session arrive
  * after Ben signed in. No "wet" letter, no key warning.
  */
@@ -17,8 +17,8 @@ const LETTER = (
   'wüsste sie schon, dass ich dir schreiben will. Der Herbst ist hier ganz golden, die Äpfel ' +
   'liegen im Gras und die Igel sind ständig unterwegs. '
 )
-  .repeat(4)
-  .slice(0, 680);
+  .repeat(5)
+  .slice(0, 900);
 
 function query<T>(sql: string, ...params: (string | number)[]): T[] {
   const dir = process.env['POSTEULEN_E2E_DIR'];
@@ -59,7 +59,6 @@ async function setUp(browser: Browser, page: Page) {
   addOwls(carla.name, 'waldkauz', 1);
   // Carla writes the long letter to Ben.
   await carlaPage!.goto(`/app/briefe/${idOf(ben.name)}`);
-  await carlaPage!.getByLabel('Lang – bis 15.000 Zeichen').check();
   await carlaPage!.getByLabel('Text').fill(LETTER);
   const group = carlaPage!.getByRole('group', { name: 'Welche Eule soll fliegen?' });
   await group.getByRole('radio', { name: /Helfer 1/ }).check();

@@ -51,10 +51,12 @@ test.describe('Version 1.3.2', () => {
     await expect(page.locator('#login-name')).toBeVisible();
   });
 
-  test('Lange Verläufe: erst die letzten 25, ältere aus dem Keller', async ({ page }) => {
+  test('Lange Verläufe: erst die letzten 10, ältere je 30 aus dem Keller (v3.0)', async ({
+    page,
+  }) => {
     const me = await registerViaUi(page);
     const start = Date.now() - 100 * 60_000;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 45; i++) {
       run(
         `INSERT INTO system_messages (id, user_id, type, params, created_at, seen)
          SELECT ?, id, 'broadcast', ?, ?, 1 FROM users WHERE name_display = ?`,
@@ -66,12 +68,15 @@ test.describe('Version 1.3.2', () => {
     }
     await page.goto('/app/briefe/system');
     const items = page.locator('.messages > li');
-    await expect(items).toHaveCount(25);
+    await expect(items).toHaveCount(10);
     const older = page.getByTestId('older-letters');
     await expect(older).toHaveText('Ältere Briefe im Keller suchen');
     await older.click();
+    await expect(items).toHaveCount(40);
+    await expect(older).toBeVisible();
+    await older.click();
     await expect(older).toHaveCount(0);
-    expect(await items.count()).toBeGreaterThanOrEqual(40);
+    await expect(items).toHaveCount(45);
     await expect(items.filter({ hasText: 'Rundbrief 1' }).first()).toBeAttached();
   });
 

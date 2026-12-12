@@ -6,7 +6,7 @@ import { loadConfig } from '../src/config.ts';
 import { openDatabase } from '../src/db/database.ts';
 import { createSecretsFileIfMissing } from '../src/secrets.ts';
 import { generateCaddyfile } from '../src/ops/caddyfile.ts';
-import { CSP_APP } from '@posteulen/shared/security/headers.ts';
+import { CSP_APP, CSP_APP_LIVE } from '@posteulen/shared/security/headers.ts';
 import { tempDir } from './helpers.ts';
 
 async function setup(env: 'production' | 'test' = 'test') {
@@ -87,6 +87,15 @@ describe('Caddyfile (SPEC 2.2, 16.2)', () => {
     expect(caddyfile).toContain('reverse_proxy 127.0.0.1:3003');
     expect(caddyfile).toContain('import /etc/posteulen/local/bots-*.caddy');
     expect(caddyfile).toContain(CSP_APP);
+    // v3.0: the live view only on the players' web address (SPEC 8.14), not on admin or bots.
+    const sites = caddyfile.split(/\n(?=\S)/);
+    const web = sites.find((block) => block.startsWith('posteulen.de {')) ?? '';
+    expect(web).toContain(CSP_APP_LIVE);
+    for (const block of sites.filter((b) => /^(admin|bots)\./.test(b))) {
+      expect(block).toContain(CSP_APP);
+      expect(block).not.toContain('geodatenzentrum');
+    }
+    expect(caddyfile.match(/geodatenzentrum/g)).toHaveLength(1);
     expect(caddyfile).toContain('Strict-Transport-Security');
     expect(caddyfile).toContain('request>remote_ip delete');
     expect(caddyfile).toContain('request>client_ip delete');

@@ -143,21 +143,32 @@ describe('long conversations (SPEC 8.4)', () => {
     return id;
   };
 
-  it('fewer than 30 letters: everything; from 30: the latest 25 until all are asked for', async () => {
+  it('up to 10 letters: everything; above: the latest 10, each cellar tap 30 more (v3.0)', async () => {
     await couple(anna, ben);
-    const ids = Array.from({ length: 29 }, (_, i) =>
+    const ids = Array.from({ length: 10 }, (_, i) =>
       letter(i + 1, i % 2 ? anna : ben, i % 2 ? ben : anna),
     );
     let chat = await anna.agent.json<Letters>('GET', `/api/chats/${ben.id}/letters`);
     expect(chat.body).toMatchObject({ older: 0 });
-    expect(chat.body.letters).toHaveLength(29);
-    ids.push(letter(30, ben, anna));
+    expect(chat.body.letters).toHaveLength(10);
+    for (let i = 11; i <= 50; i += 1) ids.push(letter(i, ben, anna));
     chat = await anna.agent.json<Letters>('GET', `/api/chats/${ben.id}/letters`);
-    expect(chat.body.older).toBe(5);
-    expect(chat.body.letters.map((l) => l.id)).toEqual(ids.slice(5));
-    chat = await anna.agent.json<Letters>('GET', `/api/chats/${ben.id}/letters?all=1`);
+    expect(chat.body.older).toBe(40);
+    expect(chat.body.letters.map((l) => l.id)).toEqual(ids.slice(40));
+    chat = await anna.agent.json<Letters>('GET', `/api/chats/${ben.id}/letters?more=1`);
+    expect(chat.body.older).toBe(10);
+    expect(chat.body.letters.map((l) => l.id)).toEqual(ids.slice(10));
+    chat = await anna.agent.json<Letters>('GET', `/api/chats/${ben.id}/letters?more=2`);
     expect(chat.body.older).toBe(0);
     expect(chat.body.letters.map((l) => l.id)).toEqual(ids);
+    // Tabs of older versions still ask for everything; nonsense counts as no tap.
+    chat = await anna.agent.json<Letters>('GET', `/api/chats/${ben.id}/letters?all=1`);
+    expect(chat.body.older).toBe(0);
+    for (const bad of ['-1', 'x', '1e3', '9999999']) {
+      chat = await anna.agent.json<Letters>('GET', `/api/chats/${ben.id}/letters?more=${bad}`);
+      expect(chat.status).toBe(200);
+      expect(chat.body.older).toBe(40);
+    }
   });
 
   it('unread letters are always sent, so the chat can start at the oldest one', async () => {
@@ -168,25 +179,28 @@ describe('long conversations (SPEC 8.4)', () => {
     expect(chat.body.letters[0]?.id).toBe(ids[9]);
     // Ben's own view of the same letters: nothing unread for him.
     const his = await ben.agent.json<Letters>('GET', `/api/chats/${anna.id}/letters`);
-    expect(his.body.older).toBe(15);
+    expect(his.body.older).toBe(30);
   });
 
   it('the system chat works the same way', async () => {
     const existing = systemTypes(anna).length;
     app.db.run('UPDATE system_messages SET seen = 1, arrival_shown = 1 WHERE user_id = ?', anna.id);
     app.db.transaction(() => {
-      for (let i = existing; i < 30; i += 1) {
+      for (let i = existing; i < 45; i += 1) {
         addSystemMessage(app.ctx, anna.id, 'broadcast', { text: `n${i}` }, app.clock.now + i);
       }
     });
     app.db.run('UPDATE system_messages SET seen = 1 WHERE user_id = ?', anna.id);
     type System = { older: number; messages: { id: string }[] };
     const shown = await anna.agent.json<System>('GET', '/api/system-messages');
-    expect(shown.body.older).toBe(5);
-    expect(shown.body.messages).toHaveLength(25);
-    const all = await anna.agent.json<System>('GET', '/api/system-messages?all=1');
+    expect(shown.body.older).toBe(35);
+    expect(shown.body.messages).toHaveLength(10);
+    const more = await anna.agent.json<System>('GET', '/api/system-messages?more=1');
+    expect(more.body.older).toBe(5);
+    expect(more.body.messages).toHaveLength(40);
+    const all = await anna.agent.json<System>('GET', '/api/system-messages?more=2');
     expect(all.body.older).toBe(0);
-    expect(all.body.messages).toHaveLength(30);
+    expect(all.body.messages).toHaveLength(45);
     // An unseen message further back is included.
     const oldest = all.body.messages[2]?.id ?? '';
     app.db.run('UPDATE system_messages SET seen = 0 WHERE id = ?', oldest);

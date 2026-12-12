@@ -21,10 +21,19 @@ const ALLOWED_HOSTS = new Set([
   '127.0.0.1:18093',
 ]);
 
+/** v3.0: the picture service of the live view (SPEC 8.14) – the one permitted exception. */
+export const LIVE_HOST = 'sgx.geodatenzentrum.de';
+
 interface Guard {
   /** Requests to any other host (SPEC 2.2, 17.4). */
   readonly foreignRequests: string[];
   readonly consoleErrors: string[];
+  /**
+   * v3.0: requests to the picture service. They count as foreign unless a test of the live view
+   * allows them (and answers them itself with page.route – nothing leaves the test machine).
+   */
+  readonly liveRequests: string[];
+  allowLive: boolean;
 }
 
 /**
@@ -34,10 +43,19 @@ interface Guard {
 export const test = base.extend<{ guard: Guard }>({
   guard: [
     async ({ page, browserName }, use) => {
-      const guard: Guard = { foreignRequests: [], consoleErrors: [] };
+      const guard: Guard = {
+        foreignRequests: [],
+        consoleErrors: [],
+        liveRequests: [],
+        allowLive: false,
+      };
       page.on('request', (request) => {
         const url = new URL(request.url());
         if (url.protocol === 'data:' || url.protocol === 'blob:') return;
+        if (url.host === LIVE_HOST) {
+          guard.liveRequests.push(request.url());
+          if (guard.allowLive) return;
+        }
         if (!ALLOWED_HOSTS.has(url.host)) guard.foreignRequests.push(request.url());
       });
       // WebKit reports same-origin fetches that are aborted by a navigation (e.g. logout) as

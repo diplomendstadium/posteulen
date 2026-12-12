@@ -297,7 +297,10 @@ describe('Tor-only instance (v1.4.2, SPEC 16.6)', () => {
     const tor = await testApp({ env: { POSTEULEN_TOR_ONLY: '1' } });
     try {
       const someone = await person(tor, 'Torben');
-      expect((await someone.agent.json('GET', '/api/edition')).body).toEqual({ torOnly: true });
+      expect((await someone.agent.json('GET', '/api/edition')).body).toEqual({
+        torOnly: true,
+        viaTor: false,
+      });
       expect((await someone.agent.json('GET', '/api/push/key')).status).toBe(404);
       expect(
         (await someone.agent.json('PUT', '/api/push/subscription', { endpoint: 'x' })).status,
@@ -313,7 +316,10 @@ describe('Tor-only instance (v1.4.2, SPEC 16.6)', () => {
     } finally {
       await tor.close();
     }
-    expect((await anna.agent.json('GET', '/api/edition')).body).toEqual({ torOnly: false });
+    expect((await anna.agent.json('GET', '/api/edition')).body).toEqual({
+      torOnly: false,
+      viaTor: false,
+    });
   });
 
   it('writes a Caddyfile with only the three onion sites', () => {

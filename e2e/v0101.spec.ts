@@ -87,13 +87,18 @@ test.describe('Version 0.10.1', () => {
     // Elfi can carry a short letter: no loan owls of the day.
     await expect(choice.getByRole('radio', { name: /Elfi/ })).toBeChecked();
     await expect(choice.locator('.hint.offer')).toHaveCount(0);
-    // A long letter: Elfi cannot carry it – now the loan owls of the day are offered.
-    await page.getByLabel(/Lang – bis 15.000 Zeichen/).check();
+    // A long letter (v3.0: more than 800 characters switch by themselves): Elfi cannot carry it –
+    // now the loan owls of the day are offered.
+    await page.getByLabel('Text').fill('Hallo Ben! '.repeat(80));
+    await expect(page.locator('#letter-count')).toContainText('Langes Pergament');
+    await expect(page.getByTestId('parchment-auto')).toBeVisible();
     await expect(choice.getByRole('radio', { name: /Elfi/ })).toBeDisabled();
     await expect(choice.locator('.hint.offer').first()).toBeVisible();
     await expect(page.getByText(/Du kannst eine Leiheule des Tages nehmen/)).toBeVisible();
     // Back to the short letter and send it with Elfi.
-    await page.getByLabel(/Kurz – bis 800 Zeichen/).check();
+    await page.getByLabel('Text').fill('Hallo Ben!');
+    await expect(page.locator('#letter-count')).toContainText('Kurzes Pergament');
+    await expect(page.getByTestId('parchment-auto')).toHaveCount(0);
     await choice.getByRole('radio', { name: /Elfi/ }).check();
     await page.getByRole('button', { name: 'Absenden' }).click();
     await expect(page.getByText('Die Eule ist losgeflogen.')).toBeVisible({ timeout: 30_000 });

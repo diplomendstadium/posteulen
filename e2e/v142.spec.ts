@@ -51,7 +51,10 @@ test.describe('Version 1.4.2', () => {
 
   test('Die Seiten kennen die Art der Instanz', async ({ page }) => {
     await page.goto('/');
-    expect(await (await page.request.get('/api/edition')).json()).toEqual({ torOnly: false });
+    expect(await (await page.request.get('/api/edition')).json()).toEqual({
+      torOnly: false,
+      viaTor: false,
+    });
     await expect(page.locator('html')).not.toHaveClass(/tor-only/);
   });
 });

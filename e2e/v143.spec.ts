@@ -42,6 +42,7 @@ test.describe('Version 1.4.3', () => {
     await expect(page.locator('#password-code')).toBeVisible();
 
     // Sign out and in again: after the password the code.
+    page.once('dialog', (dialog) => void dialog.accept());
     await page.locator('section[aria-labelledby="logout-title"]').getByRole('button').click();
     await expect(page).toHaveURL(/\/$/);
     await page.getByLabel('Nutzername').fill(me.name);

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { de, fill } from '../src/texts/de.ts';
-import { apiHeaders, appHeaders, CSP_APP, commonHeaders } from '../src/security/headers.ts';
+import {
+  apiHeaders,
+  appHeaders,
+  CSP_APP,
+  CSP_APP_LIVE,
+  commonHeaders,
+} from '../src/security/headers.ts';
 
 describe('texts', () => {
   it('fills placeholders and keeps unknown ones visible', () => {
@@ -45,6 +51,13 @@ describe('security headers (SPEC 6)', () => {
     }
     expect(CSP_APP).not.toContain('unsafe-inline');
     expect(CSP_APP).not.toMatch(/https?:/);
+    // v3.0: the live view – exactly one origin, only for fetch, nothing else differs (8.14).
+    expect(CSP_APP_LIVE).toBe(
+      CSP_APP.replace("connect-src 'self'", "connect-src 'self' https://sgx.geodatenzentrum.de"),
+    );
+    expect(CSP_APP_LIVE.match(/https:/g)).toHaveLength(1);
+    expect(appHeaders({ hsts: false, live: true })['Content-Security-Policy']).toBe(CSP_APP_LIVE);
+    expect(appHeaders({ hsts: false })['Content-Security-Policy']).toBe(CSP_APP);
   });
 
   it('adds HSTS only when requested', () => {

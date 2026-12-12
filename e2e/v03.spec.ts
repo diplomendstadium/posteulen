@@ -134,6 +134,7 @@ test.describe('Version 0.3', () => {
     await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeAttached();
     await expect(hint).toHaveCount(0);
     await page.goto('/app/einstellungen');
+    page.once('dialog', (dialog) => void dialog.accept());
     await page.getByRole('button', { name: 'Abmelden' }).last().click();
     await expect(page).toHaveURL(/\/$/);
     await loginViaUi(page, name, PASSWORD);

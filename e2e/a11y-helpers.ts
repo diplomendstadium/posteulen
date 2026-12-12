@@ -10,10 +10,15 @@ export async function expectAccessible(page: Page, label: string): Promise<void>
   await page.evaluate(() =>
     Promise.all(
       document.getAnimations().map((animation) => {
+        // v3.0: the wing beats of the live view run forever – they are stopped, not awaited.
+        if (animation.effect?.getComputedTiming().iterations === Infinity) {
+          animation.cancel();
+          return undefined;
+        }
         try {
           animation.finish();
         } catch {
-          // Infinite animations cannot be finished; there are none in the app.
+          // Already gone with its element.
         }
         return animation.finished.catch(() => undefined);
       }),
