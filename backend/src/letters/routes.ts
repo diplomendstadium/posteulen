@@ -118,10 +118,16 @@ const UNREADABLE_CAUSES: Readonly<Record<string, string>> = {
   unknown: 'Unbekannte Ursache (ältere App-Version ohne Angabe des Grundes).',
 };
 
-/** v1.3.2: `?all=1` asks for a whole conversation instead of its latest letters (SPEC 8.4). */
-function allParam(request: { readonly query: unknown }): boolean {
-  const query = request.query as { all?: unknown } | undefined;
-  return query?.all === '1';
+/**
+ * v3.0: `?more=<n>` – the cellar button was tapped n times, each reaching 30 letters further back
+ * (SPEC 8.4); `?all=1` (tabs of older versions) still asks for the whole conversation. Anything
+ * else counts as 0.
+ */
+function moreParam(request: { readonly query: unknown }): number {
+  const query = request.query as { all?: unknown; more?: unknown } | undefined;
+  if (query?.all === '1') return Number.MAX_SAFE_INTEGER;
+  const more = query?.more;
+  return typeof more === 'string' && /^\d{1,6}$/.test(more) ? Number(more) : 0;
 }
 
 export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
@@ -266,7 +272,7 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
     const start = windowStart(
       sequence.length,
       firstUnread === -1 ? null : firstUnread,
-      allParam(request),
+      moreParam(request),
     );
     const rows = ctx.db.all<{
       id: string;
@@ -549,7 +555,7 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
     const start = windowStart(
       sequence.length,
       firstPending === -1 ? null : firstPending,
-      allParam(request),
+      moreParam(request),
     );
     return {
       older: start,

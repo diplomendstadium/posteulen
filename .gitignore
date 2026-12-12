@@ -17,3 +17,4 @@ web/public/icons/
 tools/map/.cache/
 .claude/
 tools/passwords/.cache/
+tools/live/.cache/

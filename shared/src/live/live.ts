@@ -1,0 +1,224 @@
+/**
+ * Live view (SPEC 8.14): everything the browser computes for it – pure functions with the time
+ * passed in. Where an owl is and whether it flies comes from the flight plan (`positionAt`) or
+ * the holiday trip (`tripPosition`) that the browser already has; daylight is the day of the game
+ * (`isDay`, the sun above −6°); covered ground comes from the local coverage mask. Nothing here
+ * talks to a server.
+ */
+import { LIVE, TIME } from '../constants.ts';
+import { positionAt, type Segment } from '../game/flight.ts';
+import type { Point } from '../game/geo.ts';
+import { isDay } from '../game/sun.ts';
+import { tripPosition, type VacationTrip } from '../game/vacation.ts';
+import { toGrid, type GridPoint } from './laea.ts';
+
+/** What the browser knows about an owl on its way: a flight plan or a holiday trip. */
+export type LiveTrack = { readonly segments: readonly Segment[] } | { readonly trip: VacationTrip };
+
+export interface TrackState {
+  readonly flying: boolean;
+  readonly position: Point;
+}
+
+/** Position at `at` and whether the owl is in the air right then (not asleep, resting, home). */
+export function trackAt(track: LiveTrack, at: number): TrackState | null {
+  if ('segments' in track) {
+    const info = positionAt(track.segments, at);
+    return info ? { flying: info.phase === 'fly', position: info.position } : null;
+  }
+  const { trip } = track;
+  const state = tripPosition(trip, at);
+  const flying = at >= trip.outAt && (state.phase === 'out' || state.phase === 'back');
+  return { flying, position: state.point };
+}
+
+export type LiveStatus = 'ok' | 'not_flying' | 'dark' | 'no_imagery';
+
+/**
+ * May the live view be offered or go on (SPEC 8.14)? Only while the owl flies, it is light where
+ * it is and the mosaic has pictures there – checked in this order.
+ */
+export function liveStatus(
+  track: LiveTrack,
+  at: number,
+  covered: (point: Point) => boolean,
+): LiveStatus {
+  const state = trackAt(track, at);
+  if (!state || !state.flying) return 'not_flying';
+  if (!isDay(at, state.position.lat, state.position.lon)) return 'dark';
+  if (!covered(state.position)) return 'no_imagery';
+  return 'ok';
+}
+
+const PROBE_MS = 10_000;
+
+function gridDistance(a: GridPoint, b: GridPoint): number {
+  return Math.hypot(b.e - a.e, b.n - a.n);
+}
+
+/**
+ * Direction of flight at `at` in the grid of the mosaic: radians clockwise from grid north, and
+ * the speed in metres per second – from the positions 10 seconds apart. Null while the owl does
+ * not move.
+ */
+export function motionAt(
+  track: LiveTrack,
+  at: number,
+): { readonly heading: number; readonly speed: number } | null {
+  for (const [t0, t1] of [
+    [at, at + PROBE_MS],
+    [at - PROBE_MS, at],
+  ] as const) {
+    const a = trackAt(track, t0);
+    const b = trackAt(track, t1);
+    if (!a || !b) continue;
+    const ga = toGrid(a.position);
+    const gb = toGrid(b.position);
+    const distance = gridDistance(ga, gb);
+    if (distance < 0.01) continue;
+    return {
+      heading: Math.atan2(gb.e - ga.e, gb.n - ga.n),
+      speed: distance / (PROBE_MS / 1000),
+    };
+  }
+  return null;
+}
+
+/** Where true north points at this place, in the grid (radians clockwise from grid north). */
+export function northInGrid(point: Point): number {
+  const a = toGrid(point);
+  const b = toGrid({ lat: Math.min(89.9, point.lat + 0.01), lon: point.lon });
+  return Math.atan2(b.e - a.e, b.n - a.n);
+}
+
+/** Eight compass points from a bearing in radians (0 = north, clockwise): 0 = N … 7 = NW. */
+export function compassPoint(bearing: number): number {
+  const turn = (((bearing / (2 * Math.PI)) % 1) + 1) % 1;
+  return Math.round(turn * 8) % 8;
+}
+
+/** The angle a little closer to `target`, the short way round, independent of the frame rate. */
+export function smoothAngle(current: number, target: number, elapsedMs: number): number {
+  const diff = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+  const share = 1 - Math.exp(-Math.max(0, elapsedMs) / LIVE.HEADING_SMOOTH_MS);
+  return current + diff * share;
+}
+
+/** Radius of the visible circle (metres) for a stage of this size in CSS pixels. */
+export function viewRadius(widthCss: number, heightCss: number): number {
+  return (Math.hypot(widthCss, heightCss) / 2) * LIVE.METRES_PER_CSS_PX;
+}
+
+/** A square piece of the mosaic in its native grid (metres; `px` pixels each way). */
+export interface Tile {
+  readonly minE: number;
+  readonly minN: number;
+  readonly size: number;
+  readonly px: number;
+}
+
+/**
+ * The piece to fetch for an owl at `center` flying towards `heading`: four times the visible
+ * radius (1 024 to 2 048 pixels of 10 m), shifted ahead so that the visible circle starts just
+ * inside its back edge, and aligned to the 10 m grid of the mosaic (no resampling).
+ */
+export function planTile(center: GridPoint, heading: number, radius: number): Tile {
+  const step = LIVE.NATIVE_METRES_PER_PX;
+  const wanted = Math.ceil((4 * radius) / step / 64) * 64;
+  const px = Math.min(LIVE.TILE_MAX_PX, Math.max(LIVE.TILE_MIN_PX, wanted));
+  const size = px * step;
+  const ahead = Math.max(0, size / 2 - radius - LIVE.TILE_MARGIN_M);
+  const e = center.e + Math.sin(heading) * ahead;
+  const n = center.n + Math.cos(heading) * ahead;
+  return {
+    minE: Math.floor((e - size / 2) / step) * step,
+    minN: Math.floor((n - size / 2) / step) * step,
+    size,
+    px,
+  };
+}
+
+/**
+ * GetMap request for a piece (WMS 1.3.0, EPSG:3035 with northing first, JPEG). Without TIME the
+ * service answers with its newest mosaic.
+ */
+export function tileUrl(tile: Tile): string {
+  const bbox = [tile.minN, tile.minE, tile.minN + tile.size, tile.minE + tile.size].join(',');
+  const query = [
+    'SERVICE=WMS',
+    'VERSION=1.3.0',
+    'REQUEST=GetMap',
+    `LAYERS=${LIVE.WMS_LAYER}`,
+    'STYLES=',
+    `CRS=${LIVE.WMS_CRS}`,
+    `BBOX=${bbox}`,
+    `WIDTH=${tile.px}`,
+    `HEIGHT=${tile.px}`,
+    'FORMAT=image/jpeg',
+  ].join('&');
+  return `${LIVE.WMS_URL}?${query}`;
+}
+
+/**
+ * How far (metres) the owl can still fly towards `heading` before the visible circle around it
+ * leaves the piece; 0 when it already does.
+ */
+export function roomAhead(tile: Tile, point: GridPoint, heading: number, radius: number): number {
+  const minE = tile.minE + radius;
+  const maxE = tile.minE + tile.size - radius;
+  const minN = tile.minN + radius;
+  const maxN = tile.minN + tile.size - radius;
+  if (point.e < minE || point.e > maxE || point.n < minN || point.n > maxN) return 0;
+  const de = Math.sin(heading);
+  const dn = Math.cos(heading);
+  let room = Infinity;
+  if (de > 1e-9) room = Math.min(room, (maxE - point.e) / de);
+  if (de < -1e-9) room = Math.min(room, (minE - point.e) / de);
+  if (dn > 1e-9) room = Math.min(room, (maxN - point.n) / dn);
+  if (dn < -1e-9) room = Math.min(room, (minN - point.n) / dn);
+  return Number.isFinite(room) ? room : 0;
+}
+
+/** Time to fetch the next piece: less than two minutes of flight left in this one. */
+export function needsNext(room: number, speed: number): boolean {
+  return room <= Math.max(speed, 0) * LIVE.PREFETCH_LEAD_SECONDS;
+}
+
+/** Waiting time after `failures` failed fetches in a row: 10 s, 20 s, 40 s … at most 5 min. */
+export function backoffMs(failures: number): number {
+  if (failures <= 0) return 0;
+  return Math.min(LIVE.BACKOFF_MAX_MS, LIVE.BACKOFF_BASE_MS * 2 ** Math.min(failures - 1, 20));
+}
+
+/**
+ * Earliest moment for the next fetch: at least 5 seconds after the last piece was shown, and
+ * after failures the growing wait from the last failure.
+ */
+export function nextFetchAt(
+  lastShownAt: number | null,
+  failures: number,
+  lastFailureAt: number | null,
+): number {
+  const gap = lastShownAt === null ? 0 : lastShownAt + LIVE.MIN_FETCH_GAP_MS;
+  const wait = lastFailureAt === null ? 0 : lastFailureAt + backoffMs(failures);
+  return Math.max(gap, wait);
+}
+
+/** Where a grid point lies in the piece's picture (pixels from its top-left corner). */
+export function tilePixel(tile: Tile, point: GridPoint): { x: number; y: number } {
+  return {
+    x: (point.e - tile.minE) / LIVE.NATIVE_METRES_PER_PX,
+    y: (tile.minN + tile.size - point.n) / LIVE.NATIVE_METRES_PER_PX,
+  };
+}
+
+/** Consent (SPEC 8.14): valid for exactly 28 days from the moment it was given. */
+export function consentExpiry(grantedAt: number): number {
+  return grantedAt + LIVE.CONSENT_DAYS * TIME.DAY;
+}
+
+/** A stored consent counts only before it expires (and never for longer than 28 days). */
+export function consentValid(expiresAt: number | null, now: number): boolean {
+  if (expiresAt === null || !Number.isFinite(expiresAt)) return false;
+  return now < expiresAt && expiresAt - now <= LIVE.CONSENT_DAYS * TIME.DAY;
+}

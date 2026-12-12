@@ -30,12 +30,14 @@ import {
   flightPosition,
   homeOf,
   isTradeFlight,
+  planOf,
   routeOf,
   type FlightRow,
 } from '../flights/service.ts';
-import { aboutHour } from '@posteulen/shared/game/bazaar.ts';
+import { aboutHour, segmentsFrom } from '@posteulen/shared/game/bazaar.ts';
+import type { LiveTrack } from '@posteulen/shared/live/live.ts';
 import { botCareToday } from '../central/care.ts';
-import { vacationTrip, type VacationTripView } from './vacation.ts';
+import { vacationTrack, vacationTrip, type VacationTripView } from './vacation.ts';
 
 export interface OwlRow {
   readonly id: string;
@@ -201,6 +203,12 @@ export interface OwlView {
   readonly chickLook: 0 | 1 | 2;
   /** v1.4: on holiday at the owl care station on Inchlonaig: where and until when (9.12). */
   readonly vacation: VacationTripView | null;
+  /**
+   * v3.0: what the browser needs for the live view (SPEC 8.14) – the rest of the flight plan of
+   * an owl on its way for its holder (the same plan the map gets) or its holiday trip; null
+   * otherwise. The browser decides from it alone when the button shows.
+   */
+  readonly live: LiveTrack | null;
   readonly actions: {
     readonly care: boolean;
     readonly gift: boolean;
@@ -413,6 +421,8 @@ export function owlView(
   const year = new Date(now).getUTCFullYear();
   let absence: OwlView['absence'] = null;
   let awaySince: number | null = null;
+  let live: LiveTrack | null = null;
+  const ahead = (segments: ReturnType<typeof planOf>) => segments.filter((s) => s.t1 >= now);
   if (owl.state === 'flying') {
     const flight = activeFlightOf(ctx, owl.id);
     if (flight && flight.holder_kind !== 'bot' && flight.holder_id !== owl.owner_id) {
@@ -430,6 +440,8 @@ export function owlView(
       const home = routeOf(flight).find((stop) => stop.type === 'home')?.arrivesAt ?? null;
       const shown = (flight.reveal_at ?? 0) <= now;
       const info = shown ? flightPosition(flight, now) : undefined;
+      // Like on the map: only from where it shows on (SPEC 9.13).
+      if (shown) live = { segments: ahead(segmentsFrom(planOf(flight), flight.reveal_at ?? 0)) };
       awaySince = aboutHour(flight.started_at);
       absence = {
         ...hiddenAbsence(ctx, owl.owner_id, now),
@@ -446,6 +458,7 @@ export function owlView(
       awaySince = flight.started_at;
       const route = routeOf(flight);
       const info = flightPosition(flight, now);
+      live = { segments: ahead(planOf(flight)) };
       const position = info?.position;
       const resting = route.find((stop) => stop.status === 'resting');
       const next = route.find((stop) => stop.status === 'pending');
@@ -490,6 +503,10 @@ export function owlView(
   else if (owl.state === 'home' && owl.name === null) awaySince = owl.created_at;
   // v1.4: on holiday since the departure (the energy was set then).
   const vacation = owl.state === 'vacation' ? vacationTrip(ctx, owl.id, now) : null;
+  if (owl.state === 'vacation') {
+    const trip = vacationTrack(ctx, owl.id);
+    if (trip) live = { trip };
+  }
   if (owl.state === 'vacation') awaySince = owl.energy_at;
   return {
     id: owl.id,
@@ -531,6 +548,7 @@ export function owlView(
     second: owl.kind === 'own' && owl.look === 1,
     chickLook: chickLookValue(owl),
     vacation,
+    live,
     actions: {
       care: canCare(ownFacts),
       // v2.0.1: chicks too – free of the rule for gifts, each only once (9.9).

@@ -85,12 +85,16 @@ interface SiteOptions {
   readonly preamble?: string;
   /** Extra headers on the pages of the app (v0.9: Onion-Location). */
   readonly pageHeaders?: Record<string, string>;
+  /** v3.0: the players' app on the web – pictures for the live view allowed (SPEC 8.14). */
+  readonly live?: boolean;
 }
 
 function site(options: SiteOptions): string {
   const imports = options.extraImport ? `\timport ${options.extraImport}\n` : '';
   const pageHeaders = {
-    'Content-Security-Policy': appHeaders({ hsts: options.https })['Content-Security-Policy'] ?? '',
+    'Content-Security-Policy':
+      appHeaders({ hsts: options.https, live: options.live === true })['Content-Security-Policy'] ??
+      '',
     ...options.pageHeaders,
   };
   return `${options.address} {
@@ -187,6 +191,7 @@ function addWebSites(
       root: options.webRoot,
       port: options.userPort,
       https: true,
+      live: true,
       preamble: tls,
       // v0.9: the Tor Browser offers the onion address („.onion verfügbar“) – only while Tor is on.
       ...(onion?.active ? { pageHeaders: { 'Onion-Location': `http://${onion.host}{uri}` } } : {}),

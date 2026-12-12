@@ -20,6 +20,18 @@ export const CSP_APP = [
   'trusted-types svelte-trusted-html posteulen-sw',
 ].join('; ');
 
+/**
+ * v3.0: the app of the players on its web address (SPEC 6, 8.14) – the same, with one exception:
+ * the browser may fetch satellite pictures from the BKG for the live view. Only `connect-src`
+ * is widened, only to exactly this origin; no scripts, styles, frames or pictures from there
+ * (the pictures arrive by fetch and are decoded locally). The onion sites, the admin panel and
+ * the bots control centre keep CSP_APP.
+ */
+export const CSP_APP_LIVE = CSP_APP.replace(
+  "connect-src 'self'",
+  "connect-src 'self' https://sgx.geodatenzentrum.de",
+);
+
 /** The API never returns HTML, so it may load nothing at all. */
 export const CSP_API = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
 
@@ -49,6 +61,8 @@ export const HSTS = 'max-age=63072000; includeSubDomains';
 export interface HeaderOptions {
   /** HSTS only over real HTTPS (never on localhost previews). */
   readonly hsts: boolean;
+  /** v3.0: the players' app on its web address – the live view may fetch pictures (8.14). */
+  readonly live?: boolean;
 }
 
 /** Headers for every response (static files and API). */
@@ -66,7 +80,10 @@ export function commonHeaders(options: HeaderOptions): Record<string, string> {
 }
 
 export function appHeaders(options: HeaderOptions): Record<string, string> {
-  return { ...commonHeaders(options), 'Content-Security-Policy': CSP_APP };
+  return {
+    ...commonHeaders(options),
+    'Content-Security-Policy': options.live === true ? CSP_APP_LIVE : CSP_APP,
+  };
 }
 
 export function apiHeaders(options: HeaderOptions): Record<string, string> {

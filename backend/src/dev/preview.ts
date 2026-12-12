@@ -45,8 +45,9 @@ const TYPES: Record<string, string> = {
   '.bin': 'application/octet-stream',
 };
 
-function staticServer(distDir: string, apiPort: number): http.Server {
-  const headers = appHeaders({ hsts: false });
+function staticServer(distDir: string, apiPort: number, live = false): http.Server {
+  // v3.0: only the players' app on its web address may fetch pictures for the live view.
+  const headers = appHeaders({ hsts: false, live });
   return http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname.startsWith('/api/')) {
@@ -168,7 +169,7 @@ if (mode === 'open' || mode === 'invite' || mode === 'closed') {
 if (TOR_WEB_PORT) setTorStatus(app.db, 'ok', Date.now());
 await listen(app);
 startWorkers(app);
-const web = staticServer(path.join(ROOT, 'web/dist'), config.userPort).listen(
+const web = staticServer(path.join(ROOT, 'web/dist'), config.userPort, true).listen(
   WEB_PORT,
   '127.0.0.1',
 );

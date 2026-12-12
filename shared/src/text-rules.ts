@@ -34,6 +34,14 @@ export function sanitizeLetterText(input: string): SanitizedText {
   };
 }
 
+/**
+ * The parchment a letter needs (SPEC 5.9, 8.4): up to 800 characters the short one, above that
+ * the long one – the writer no longer chooses, the editor switches by itself.
+ */
+export function parchmentFor(chars: number): Parchment {
+  return chars > LETTER.SMALL_MAX_CHARS ? 'large' : 'small';
+}
+
 export function maxChars(parchment: Parchment): number {
   return parchment === 'large' ? LETTER.LARGE_MAX_CHARS : LETTER.SMALL_MAX_CHARS;
 }

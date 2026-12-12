@@ -234,9 +234,13 @@ export function buildApi(options: ApiOptions): FastifyInstance {
 
   /**
    * v1.4.2: which kind of instance this is – the pages choose their background and leave out
-   * notifications on a Tor-only instance (SPEC 16.6).
+   * notifications on a Tor-only instance (SPEC 16.6). v3.0: `viaTor` – the page came through
+   * the onion address, so the live view is not offered (SPEC 8.14).
    */
-  app.get('/api/edition', async () => ({ torOnly: options.torOnly === true }));
+  app.get('/api/edition', async (request) => ({
+    torOnly: options.torOnly === true,
+    viaTor: request.viaTor,
+  }));
 
   return app;
 }

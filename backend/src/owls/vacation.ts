@@ -378,6 +378,12 @@ export interface VacationTripView {
   readonly daylight: boolean;
 }
 
+/** v3.0: the whole trip of an owl on holiday – the browser computes the live view from it. */
+export function vacationTrack(ctx: Context, owlId: string): VacationTrip | null {
+  const row = ctx.db.get<TripRow>('SELECT * FROM owl_vacations WHERE owl_id = ?', owlId);
+  return row ? tripOf(row) : null;
+}
+
 /** Where an owl on holiday is and when it is back (owl cards, map). */
 export function vacationTrip(ctx: Context, owlId: string, now: number): VacationTripView | null {
   const row = ctx.db.get<TripRow>('SELECT * FROM owl_vacations WHERE owl_id = ?', owlId);

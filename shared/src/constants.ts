@@ -182,11 +182,13 @@ export const BADGES = {
 
 /**
  * Long conversations (8.4): from this many letters (or system messages) on, a chat first shows
- * only the latest ones; the rest is loaded with "Ältere Briefe im Keller suchen".
+ * only the latest ones (and everything unread); "Ältere Briefe im Keller suchen" adds the next
+ * `CELLAR_STEP` older ones per tap.
  */
 export const CHAT = {
-  WINDOW_FROM: 30,
-  RECENT: 25,
+  WINDOW_FROM: 11,
+  RECENT: 10,
+  CELLAR_STEP: 30,
 } as const;
 
 /** The figures of the instance on the start page are counted at most this often (8.1). */
@@ -599,4 +601,45 @@ export const TWO_FACTOR = {
   TICKET_MINUTES: 5,
   TICKET_TRIES: 5,
   ISSUER: 'PostEulen',
+} as const;
+
+/**
+ * v3.0: live view (SPEC 8.14) – satellite pictures of the BKG Sentinel-2 mosaic, fetched by the
+ * browser only after the player agreed (valid for 28 days per account and browser). The picture
+ * is fetched in the native grid of the mosaic (EPSG:3035, 10 m per pixel) and shown at 4 m per
+ * CSS pixel (2.5 times enlarged). A piece covers the visible circle around the owl and lies
+ * ahead of it in its direction; the next one is fetched when less than 2 minutes of flight are
+ * left in the current one – never sooner than 5 seconds after the last one was shown, one at a
+ * time, after failures with growing waits (10 s, 20 s, 40 s … at most 5 minutes). The view
+ * checks every second whether the owl still flies, in daylight, over covered ground.
+ */
+export const LIVE = {
+  WMS_URL: 'https://sgx.geodatenzentrum.de/wms_sen2europe',
+  WMS_ORIGIN: 'https://sgx.geodatenzentrum.de',
+  WMS_LAYER: 'rgb',
+  WMS_CRS: 'EPSG:3035',
+  CONSENT_DAYS: 28,
+  NATIVE_METRES_PER_PX: 10,
+  METRES_PER_CSS_PX: 4,
+  TILE_MIN_PX: 1024,
+  TILE_MAX_PX: 2048,
+  /** The stage is at most this large (CSS pixels each way) – very large screens get a frame. */
+  STAGE_MAX_CSS_PX: 1600,
+  /** Spare room between the visible circle and the edge of a piece behind the owl. */
+  TILE_MARGIN_M: 300,
+  PREFETCH_LEAD_SECONDS: 120,
+  MIN_FETCH_GAP_MS: 5_000,
+  BACKOFF_BASE_MS: 10_000,
+  BACKOFF_MAX_MS: 300_000,
+  /** A picture that does not arrive in this time counts as failed. */
+  FETCH_TIMEOUT_MS: 45_000,
+  CHECK_INTERVAL_MS: 1_000,
+  /** Frames at most this often – the landscape moves only a few pixels per second. */
+  MAX_FPS: 30,
+  /** The direction turns smoothly (time constant of the smoothing). */
+  HEADING_SMOOTH_MS: 1_500,
+  /** The owl cards and the list of owls on the way look again this often (button shown?). */
+  BUTTON_CHECK_MS: 30_000,
+  /** Coverage mask: so much distance to every gap of the mosaic (whole picture inside). */
+  COVERAGE_MARGIN_KM: 6,
 } as const;
