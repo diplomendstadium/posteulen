@@ -1,6 +1,7 @@
 /**
- * The owl rescue centre (SPEC 8.13, 9.8): sick own owls are nursed here, together with three
- * wild sick owls per account. Five interactions – medicine, biscuit, snack, petting, water – each
+ * The owl rescue centre (SPEC 8.13, 9.8): sick own owls are nursed here, together with two
+ * wild sick owls per account – v3.0.1: one of the cheaper and one of the dearer half of the
+ * species. Five interactions – medicine, biscuit, snack, petting, water – each
  * possible once a day (petting as often as one likes) and counted once a day. The server rolls
  * everything: interactions needed, the wild owls and whether a healed wild owl stays.
  */
@@ -12,6 +13,7 @@ import { owlBadge, type OwlBadge } from '@posteulen/shared/game/badges.ts';
 import type { Interaction } from '@posteulen/shared/game/motivation.ts';
 import { randomSex, speciesById } from '@posteulen/shared/game/owls.ts';
 import {
+  missingWildTier,
   ownCareNeeded,
   pickWildSpecies,
   rescueActionAllowed,
@@ -20,6 +22,7 @@ import {
   wildCareNeeded,
   wildOwlStays,
   type RescueAction,
+  type WildTier,
 } from '@posteulen/shared/game/rescue.ts';
 import { randomOwlName } from '@posteulen/shared/game/chance.ts';
 import { owlNames } from '@posteulen/shared/names-data.ts';
@@ -126,8 +129,8 @@ export function admittedAt(ctx: Context, owlId: string): number | null {
 
 // ── Wild owls ─────────────────────────────────────────────────────────────────────────────
 
-function rollWild(ctx: Context, userId: string, slot: number, now: number): void {
-  const species = pickWildSpecies(ctx.random());
+function rollWild(ctx: Context, userId: string, slot: number, tier: WildTier, now: number): string {
+  const species = pickWildSpecies(ctx.random(), tier);
   const sex = randomSex(ctx.random());
   const name = randomOwlName(ctx.random(), owlNames(languageOf(ctx, userId), sex));
   ctx.db.run(
@@ -142,22 +145,26 @@ function rollWild(ctx: Context, userId: string, slot: number, now: number): void
     wildCareNeeded(species.price, ctx.random()),
     now,
   );
+  return species.id;
 }
 
 /**
  * v1.4.3: there are two wild sick owls (rolled on the first visit and after one leaves; v1.3.1:
  * one). Accounts that still have more wild owls from before (three until v1.3.0) get a new one
- * only once fewer than two are left. A new owl takes the lowest free slot.
+ * only once fewer than two are left. A new owl takes the lowest free slot. v3.0.1: a new owl
+ * comes from the half of the species (cheap or dear) that is missing among those still there,
+ * so there is always one that takes long and one that is well again quickly.
  */
 export function ensureWild(ctx: Context, userId: string, now: number): void {
-  const used = new Set(
-    ctx.db
-      .all<{ slot: number }>('SELECT slot FROM rescue_wild WHERE user_id = ?', userId)
-      .map((row) => row.slot),
+  const rows = ctx.db.all<{ slot: number; species: string }>(
+    'SELECT slot, species FROM rescue_wild WHERE user_id = ?',
+    userId,
   );
+  const used = new Set(rows.map((row) => row.slot));
+  const present = rows.map((row) => row.species);
   for (let slot = 0; used.size < RESCUE.WILD_SLOTS; slot++) {
     if (used.has(slot)) continue;
-    rollWild(ctx, userId, slot, now);
+    present.push(rollWild(ctx, userId, slot, missingWildTier(present), now));
     used.add(slot);
   }
 }

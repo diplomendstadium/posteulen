@@ -49,7 +49,8 @@ export const LETTER = {
   LARGE_PADDED_BYTES: 65_536,
   /** Large letters written before v0.3 were padded to this size; they stay readable. */
   LEGACY_LARGE_PADDED_BYTES: 16_384,
-  MAX_RECIPIENTS: 5,
+  /** v3.0.1: three (before five) – own owls and loan owls (SPEC 8.4, 9.6). */
+  MAX_RECIPIENTS: 3,
   /** Every letter and system message is deleted at the latest this many days after delivery. */
   RETENTION_MAX_DAYS: 365,
   /** Shorter periods a user can choose for their own copies (settings, v0.2). */
@@ -611,7 +612,9 @@ export const TWO_FACTOR = {
  * ahead of it in its direction; the next one is fetched when less than 2 minutes of flight are
  * left in the current one – never sooner than 5 seconds after the last one was shown, one at a
  * time, after failures with growing waits (10 s, 20 s, 40 s … at most 5 minutes). The view
- * checks every second whether the owl still flies, in daylight, over covered ground.
+ * checks every second whether the owl still flies, in daylight, over covered ground. v3.0.1: one
+ * opening lasts at most 5 minutes, and an account may watch for at most 60 minutes per (UTC)
+ * day in this browser.
  */
 export const LIVE = {
   WMS_URL: 'https://sgx.geodatenzentrum.de/wms_sen2europe',
@@ -642,4 +645,10 @@ export const LIVE = {
   BUTTON_CHECK_MS: 30_000,
   /** Coverage mask: so much distance to every gap of the mosaic (whole picture inside). */
   COVERAGE_MARGIN_KM: 6,
+  /** v3.0.1: one opening ends by itself after this much watching (SPEC 8.14). */
+  SESSION_MS: 5 * MINUTE,
+  /** v3.0.1: watching time per account and (UTC) day, counted in this browser. */
+  DAY_MS: 60 * MINUTE,
+  /** v3.0.1: at most this much counts between two checks – a device asleep does not use it up. */
+  MAX_COUNTED_STEP_MS: 5_000,
 } as const;

@@ -222,3 +222,45 @@ export function consentValid(expiresAt: number | null, now: number): boolean {
   if (expiresAt === null || !Number.isFinite(expiresAt)) return false;
   return now < expiresAt && expiresAt - now <= LIVE.CONSENT_DAYS * TIME.DAY;
 }
+
+// ── Watching time (v3.0.1) ──────────────────────────────────────────────────────────────────
+
+/** The UTC day of a moment (days since 1970) – the watching time starts anew each day. */
+export function liveDay(at: number): number {
+  return Math.floor(at / TIME.DAY);
+}
+
+/** When the next UTC day begins (the watching time is there again). */
+export function nextLiveDay(at: number): number {
+  return (liveDay(at) + 1) * TIME.DAY;
+}
+
+/** The stored watching time of a day: "day:milliseconds". */
+export function encodeLiveTime(day: number, usedMs: number): string {
+  return `${day}:${Math.round(Math.min(LIVE.DAY_MS, Math.max(0, usedMs)))}`;
+}
+
+/**
+ * Milliseconds already watched today, read from the stored value. Only a value of today counts;
+ * anything else (another day, nothing stored, a value the app cannot have written) is 0 and is
+ * overwritten with the next second watched. Strictness would gain nothing – the player can
+ * empty the storage of the browser anyway – but could lock someone out after a wrong clock.
+ */
+export function liveTimeUsed(stored: string | null, now: number): number {
+  const match = stored === null ? null : /^(\d{1,9}):(\d{1,9})$/.exec(stored);
+  if (!match || Number(match[1]) !== liveDay(now)) return 0;
+  return Math.min(LIVE.DAY_MS, Number(match[2]));
+}
+
+/** What is left of today's watching time. */
+export function liveTimeLeft(usedMs: number): number {
+  return Math.max(0, LIVE.DAY_MS - usedMs);
+}
+
+/**
+ * The time between two checks that counts as watching: never backwards, at most a few seconds
+ * (a device that slept with the view open does not use up the day).
+ */
+export function countedSpan(from: number, to: number): number {
+  return Math.min(LIVE.MAX_COUNTED_STEP_MS, Math.max(0, to - from));
+}
