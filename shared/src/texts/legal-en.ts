@@ -71,7 +71,7 @@ export const PRIVACY_SECTIONS_EN: readonly HelpSection[] = [
         'Your browser requests the pictures directly from the BKG; the PostEulen server is not involved and does not see the pictures.',
         'For technical reasons the BKG receives your IP address, the time, information about your browser (for example the user agent), the origin of the request (the address of this PostEulen instance, without any page) and the parts of the map requested. As these parts follow your owl’s flight, they may reveal parts of its route and fictional homes.',
         'No letter contents, user names, account or game data are transmitted. Your browser sends no cookies and discards cookies the service wants to set.',
-        `Only your browser stores your consent, in its local storage, for this account and for ${LIVE.CONSENT_DAYS} days; after that PostEulen asks again. The server learns nothing about it. You can withdraw it at any time in the settings under “Live view”; it is also removed when you delete your account.`,
+        `Only your browser stores your consent, in its local storage, for this account and for ${LIVE.CONSENT_DAYS} days; after that PostEulen asks again. It also remembers there how long you have used the live view today (only the day and the time). The server learns nothing about either. You can withdraw your consent at any time in the settings under “Live view”; when you delete your account, consent and time are removed as well.`,
         'There is no live view through the Tor network.',
       ],
       'The legal basis is your consent (Art. 6(1)(a) GDPR). How the BKG processes the data is described in its privacy policy (www.bkg.bund.de).',
@@ -82,7 +82,7 @@ export const PRIVACY_SECTIONS_EN: readonly HelpSection[] = [
     title: 'One single cookie',
     blocks: [
       'PostEulen sets exactly one cookie: the session cookie, without which signing in does not work. It is technically necessary, readable only by PostEulen and contains a random string; the server only stores a check value of it. There are no tracking cookies, no adverts, no analytics tools and no content from other servers – with the one, voluntary exception of the live view (see above).',
-      'The language you choose before signing in, whether you have hidden the note about notifications, which notices of the operator (banners) you have closed and until when you have allowed the live view are remembered only in your browser’s local storage, not on the server.',
+      'The language you choose before signing in, whether you have hidden the note about notifications, which notices of the operator (banners) you have closed, until when you have allowed the live view and how long you have used it today are remembered only in your browser’s local storage, not on the server.',
     ],
   },
   {

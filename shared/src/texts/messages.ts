@@ -48,6 +48,18 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.0.1',
+    title: 'Federn im Farbtopf: Version 3.0.1',
+    paragraphs: [
+      'Die Eulen haben nach dem großen Ausflug über die Wolken ein paar Dinge nachjustiert:',
+      '• In der Liveansicht trägt deine Eule jetzt ungefähr die Farben ihrer Art – eine Schneeeule leuchtet weiß, ein Bartkauz kommt grau daher – und fliegt ohne Schatten.',
+      '• Damit die Augen sich zwischendurch ausruhen, dauert eine Liveansicht höchstens 5 Minuten; danach kannst du sie einfach wieder öffnen. Insgesamt gibt es 60 Minuten Liveansicht am Tag. Wie viel dir heute noch bleibt, steht beim Öffnen oben.',
+      '• Eine Eule fliegt jetzt höchstens drei Freunde nacheinander an. So bleibt ihr noch Puste für den Heimweg.',
+      '• In der Rettungsstation warten nun immer eine kleinere wilde Eule, die bald wieder auf den Beinen ist, und eine größere, die mehr Geduld braucht. Fliegt eine davon, rückt eine neue derselben Sorte nach.',
+      'Guten Flug und frohes Schreiben!',
+    ],
+  },
+  {
     version: '3.0.0',
     title: 'Mit den Eulen über den Wolken: Version 3.0.0',
     paragraphs: [
@@ -621,6 +633,18 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.0.1',
+    title: 'Feathers in the paint pot: version 3.0.1',
+    paragraphs: [
+      'After their big outing above the clouds, the owls have fine-tuned a few things:',
+      '• In the live view your owl now wears roughly the colours of its species – a Snowy Owl shines white, a Great Grey Owl comes along in grey – and it flies without a shadow.',
+      '• So that your eyes can rest now and then, one live view lasts at most 5 minutes; afterwards you can simply open it again. Altogether there are 60 minutes of live view a day. How much you have left today is shown at the top when you open it.',
+      '• An owl now flies to at most three friends one after another. That leaves it some breath for the way home.',
+      '• In the rescue centre there is now always a smaller wild owl that will soon be back on its feet and a larger one that needs more patience. When one of them flies off, a new one of the same sort takes its place.',
+      'Fair winds and happy writing!',
+    ],
+  },
   {
     version: '3.0.0',
     title: 'Above the clouds with the owls: version 3.0.0',

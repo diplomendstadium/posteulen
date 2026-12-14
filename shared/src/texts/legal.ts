@@ -77,7 +77,7 @@ export const PRIVACY_SECTIONS: readonly HelpSection[] = [
         'Dein Browser fragt die Bilder direkt beim BKG ab; der PostEulen-Server ist daran nicht beteiligt und sieht die Bilder nicht.',
         'Das BKG erhält dabei technisch notwendig deine IP-Adresse, die Uhrzeit, Angaben deines Browsers (zum Beispiel den User-Agent), die Herkunft der Anfrage (die Adresse dieser PostEulen-Instanz, ohne Unterseite) und die angefragten Bildausschnitte. Weil die Ausschnitte dem Flug deiner Eule folgen, lassen sich daraus unter Umständen Teile ihrer Route und fiktive Wohnorte ablesen.',
         'Nicht übermittelt werden Briefinhalte, Benutzernamen, Konto- oder Spieldaten. Dein Browser schickt dabei keine Cookies mit und verwirft Cookies, die der Dienst setzen möchte.',
-        `Deine Zustimmung speichert nur dein Browser in seinem lokalen Speicher, für dieses Konto und ${LIVE.CONSENT_DAYS} Tage lang; danach fragt PostEulen erneut. Der Server erfährt davon nichts. Du kannst sie jederzeit in den Einstellungen unter „Liveansicht“ widerrufen; beim Löschen deines Kontos wird sie ebenfalls entfernt.`,
+        `Deine Zustimmung speichert nur dein Browser in seinem lokalen Speicher, für dieses Konto und ${LIVE.CONSENT_DAYS} Tage lang; danach fragt PostEulen erneut. Dort merkt er sich auch, wie lange du die Liveansicht heute schon genutzt hast (nur den Tag und die Zeit). Der Server erfährt von beidem nichts. Deine Zustimmung kannst du jederzeit in den Einstellungen unter „Liveansicht“ widerrufen; beim Löschen deines Kontos werden Zustimmung und Zeit ebenfalls entfernt.`,
         'Über das Tor-Netz gibt es die Liveansicht nicht.',
       ],
       'Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Wie das BKG die Daten verarbeitet, steht in dessen Datenschutzerklärung (www.bkg.bund.de).',
@@ -88,7 +88,7 @@ export const PRIVACY_SECTIONS: readonly HelpSection[] = [
     title: 'Ein einziges Cookie',
     blocks: [
       'PostEulen setzt genau ein Cookie: das Sitzungs-Cookie, ohne das die Anmeldung nicht funktioniert. Es ist technisch notwendig, nur für PostEulen lesbar und enthält eine zufällige Zeichenfolge; der Server speichert davon nur einen Prüfwert. Es gibt keine Tracking-Cookies, keine Werbung, keine Analyse-Werkzeuge und keine Inhalte von fremden Servern – mit der einen, freiwilligen Ausnahme der Liveansicht (siehe oben).',
-      'Die Sprache, die du vor der Anmeldung wählst, ob du den Hinweis zu Benachrichtigungen ausgeblendet hast, welche Hinweise des Betreibers (Banner) du weggeklickt hast und bis wann du der Liveansicht zugestimmt hast, merkt sich nur dein Browser in seinem lokalen Speicher, nicht der Server.',
+      'Die Sprache, die du vor der Anmeldung wählst, ob du den Hinweis zu Benachrichtigungen ausgeblendet hast, welche Hinweise des Betreibers (Banner) du weggeklickt hast, bis wann du der Liveansicht zugestimmt hast und wie lange du sie heute genutzt hast, merkt sich nur dein Browser in seinem lokalen Speicher, nicht der Server.',
     ],
   },
   {
@@ -158,11 +158,11 @@ const PUSH_ITEMS = [
 ];
 const PUSH_PHRASES: readonly (readonly [string, string])[] = [
   [
-    ', ob du den Hinweis zu Benachrichtigungen ausgeblendet hast, welche Hinweise des Betreibers (Banner) du weggeklickt hast und bis wann du der Liveansicht zugestimmt hast',
+    ', ob du den Hinweis zu Benachrichtigungen ausgeblendet hast, welche Hinweise des Betreibers (Banner) du weggeklickt hast, bis wann du der Liveansicht zugestimmt hast und wie lange du sie heute genutzt hast',
     ' und welche Hinweise des Betreibers (Banner) du weggeklickt hast',
   ],
   [
-    ', whether you have hidden the note about notifications, which notices of the operator (banners) you have closed and until when you have allowed the live view',
+    ', whether you have hidden the note about notifications, which notices of the operator (banners) you have closed, until when you have allowed the live view and how long you have used it today',
     ' and which notices of the operator (banners) you have closed',
   ],
   // No live view on a Tor-only instance (SPEC 8.14, 16.6).

@@ -3,6 +3,31 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v3.0.1 – Federn im Farbtopf
+
+Wünsche des Auftraggebers (SPEC Anhang F, D-598 bis D-604).
+
+**Neu:**
+
+- **Zeitgrenzen der Liveansicht:** Eine Liveansicht dauert höchstens 5 Minuten (danach freundlicher Hinweis, sofort wieder zu öffnen), je Konto gibt es höchstens 60 Minuten am UTC-Tag. Gezählt wird nur im Browser (`localStorage` `posteulen.live-time.<Konto-ID>`) und nur, solange die Ansicht wirklich läuft – nicht im Hintergrund, nicht beim Zustimmen, höchstens 5 s je Prüfschritt. Beim Öffnen eine ruhige Zeile „Heute noch … Liveansicht, jeweils bis zu 5 Minuten am Stück.“ (kein Countdown); ist die Zeit aufgebraucht, endet die Ansicht mit der Uhrzeit, ab der es weitergeht, und der Knopf fehlt bis zum nächsten Tag.
+- **Eule in den Farben ihrer Art:** In der Liveansicht trägt die Eule ungefähr das Gefieder ihrer Art (`shared/src/live/plumage.ts`); der Schatten unter ihr ist weg, Form und Flügelschlag bleiben.
+
+**Geändert:**
+
+- **Höchstens drei Empfänger** je Brief (vorher fünf), mit eigenen Eulen und Leiheulen; laufende Flüge mit mehr Empfängern fliegen zu Ende.
+- **Rettungsstation:** Die zwei wilden Eulen stammen immer aus der günstigeren und der teureren Hälfte der Arten (19 Arten: 9 günstige bis 29 Gold, 10 teure ab 32 Gold). Wird eine gesund und geht, rückt eine aus derselben Hälfte nach – so ist immer eine Eule da, die schnell, und eine, die langsam gesund wird. Wilde Eulen aus der Zeit davor bleiben; stammen beide aus derselben Hälfte, kommt die nächste aus der anderen.
+- **Kernregel 0** (SPEC 0.2) geschärft: Bei jeder Version werden als erster Schritt sämtliche Komponenten und Abhängigkeiten auf die neueste zulässige Version gebracht. `PROMPT.md` beschreibt dazu, dass beim Neuerzeugen des Lockfiles auch `node_modules` gelöscht werden muss.
+- **Abhängigkeiten aktualisiert** (Stichtag 2026-11-30): `svelte-check` 4.7.9; Lockfile neu erzeugt (u. a. `fast-json-stringify` 7.3.11, `find-my-way` 9.10.2, `svelte-eslint-parser` 1.13.0); `npm audit` ohne Funde; Node.js 26.15.0, tz-Datenbank 2026f und Natural Earth 5.1.2 weiterhin aktuell.
+- Update-Nachricht, Hilfe (Wissen des Erklärbärs), Datenschutzerklärung (gezählte Zeit im Browser), README, SPEC und PROMPT auf Deutsch und Englisch aktualisiert.
+
+**Tests:** `web/test/v301.test.ts` (Ende nach 5 Minuten, Hintergrund zählt nicht, schlafendes Gerät, Ende bei aufgebrauchter Tageszeit, Zeitspeicher je Konto und Tag, Farben je Art), `backend/test/v301.test.ts` (immer eine günstige und eine teure wilde Eule, Nachrücken aus derselben Hälfte, Altbestand; vierter Empfänger abgewiesen), `e2e/v301.spec.ts` (Restzeit-Zeile, Farbe und kein Schatten, Ende nach 5 Minuten, Tageszeit aufgebraucht, Knopf am nächsten Tag zurück); Testwelt der Engine nach `web/test/live-world.ts`, E2E-Hilfen nach `e2e/live-helpers.ts` ausgelagert.
+
+### Hinweise für Betreiber
+
+- **Keine Migration**, keine neuen Jobs, Units, Ports oder Verbindungsziele; die Caddyfile ändert sich nicht.
+- **Abhängigkeiten:** neue npm-Versionen (siehe `DEPENDENCIES.md`), keine neuen Pakete.
+- Update wie immer mit `sudo posteulen-update`.
+
 ## v3.0.0 – Mit den Eulen über den Wolken
 
 Wünsche des Auftraggebers (SPEC Anhang F, D-585 bis D-597).
