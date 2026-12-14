@@ -5,24 +5,35 @@
    * its real speed. First (and after 28 days again) the player is asked; before a valid consent
    * nothing at all is fetched from the picture service. Nothing can be moved, turned or zoomed.
    * The view ends by itself when the owl lands or sleeps, when it gets dark there or when it
-   * leaves the area of the mosaic; in the background it pauses completely.
+   * leaves the area of the mosaic; in the background it pauses completely. v3.0.1: one opening
+   * lasts at most 5 minutes, and an account watches at most 60 minutes per UTC day in this
+   * browser – shown once as a calm line, never as a countdown.
    */
   import { onMount } from 'svelte';
   import { LIVE } from '@posteulen/shared/constants.ts';
   import {
     compassPoint,
+    nextLiveDay,
     tilePixel,
     viewRadius,
     type LiveTrack,
   } from '@posteulen/shared/live/live.ts';
+  import { plumageOf } from '@posteulen/shared/live/plumage.ts';
   import { t, fill } from '../lib/i18n.svelte.ts';
   import { currentContext } from '../lib/context.ts';
-  import { coveredAt, loadCoverage } from '../lib/live/availability.svelte.ts';
+  import { duration, time } from '../lib/format.ts';
+  import { coveredAt, liveTimeChanged, loadCoverage } from '../lib/live/availability.svelte.ts';
   import { consentUntil, grantConsent } from '../lib/live/consent.ts';
   import { LiveEngine, type EngineState, type Frame } from '../lib/live/engine.ts';
   import { fetchPicture } from '../lib/live/fetch-picture.ts';
+  import { spendWatchTime, watchTimeLeft } from '../lib/live/watch-time.ts';
 
-  let { owl, track, onclose }: { owl: string; track: LiveTrack; onclose: () => void } = $props();
+  let {
+    owl,
+    species,
+    track,
+    onclose,
+  }: { owl: string; species: string; track: LiveTrack; onclose: () => void } = $props();
 
   const accountId = currentContext()?.accountId ?? null;
   let step = $state<'consent' | 'live'>(
@@ -30,10 +41,22 @@
   );
   let engineState = $state<EngineState>({ kind: 'loading', slow: false });
   let speed = $state<number | null>(null);
+  /** Watching time left today when the view began (shown once, not counted down). */
+  let leftAtStart = $state<number | null>(null);
   let bearing = $state(0);
   let stage = $state<HTMLDivElement>();
   let canvas = $state<HTMLCanvasElement>();
   let first = $state<HTMLButtonElement>();
+  let bird = $state<HTMLDivElement>();
+
+  // v3.0.1: the owl wears roughly the colours of its species – set through the CSSOM (CSP).
+  $effect(() => {
+    if (!bird) return;
+    const colours = plumageOf(species);
+    bird.style.setProperty('--owl-body', colours.body);
+    bird.style.setProperty('--owl-wing', colours.wing);
+    bird.style.setProperty('--owl-line', colours.line);
+  });
   let engine: LiveEngine | null = null;
   let size = { width: 0, height: 0, ratio: 1 };
   const year = new Date().getFullYear();
@@ -41,9 +64,28 @@
   const SCALE = LIVE.NATIVE_METRES_PER_PX / LIVE.METRES_PER_CSS_PX;
 
   const ended = $derived(engineState.kind === 'ended' ? engineState.reason : null);
-  const endText = $derived(
-    ended === 'dark' ? t.live.dark : ended === 'no_imagery' ? t.live.noImagery : t.live.landed,
-  );
+  const SESSION_MINUTES = LIVE.SESSION_MS / 60_000;
+  const endText = $derived.by(() => {
+    switch (ended) {
+      case 'dark':
+        return t.live.dark;
+      case 'no_imagery':
+        return t.live.noImagery;
+      case 'session':
+        return fill(t.live.sessionOver, { minutes: SESSION_MINUTES });
+      case 'today':
+        return fill(t.live.todayOver, {
+          minutes: LIVE.DAY_MS / 60_000,
+          time: time(nextLiveDay(Date.now())),
+        });
+      default:
+        return t.live.landed;
+    }
+  });
+
+  function timeLeft(): number {
+    return accountId === null ? LIVE.DAY_MS : watchTimeLeft(accountId);
+  }
 
   function allow(): void {
     // Remembered for 28 days; if the browser refuses to store it, it holds for this view only.
@@ -110,6 +152,7 @@
   function begin(): void {
     if (engine || !canvas) return;
     measure();
+    leftAtStart = timeLeft();
     engine = new LiveEngine(track, {
       now: () => Date.now(),
       requestFrame: (callback) => requestAnimationFrame(callback),
@@ -118,13 +161,21 @@
       clearTimer: (id) => window.clearTimeout(id),
       fetchPicture,
       draw,
-      onState: (next) => (engineState = next),
+      onState: (next) => {
+        engineState = next;
+        // The buttons under the owls look again at once (today's time may be used up).
+        if (next.kind === 'ended') liveTimeChanged();
+      },
       onMotion: (kmh, direction) => {
         speed = Math.round(kmh);
         bearing = direction;
       },
       covered: coveredAt,
       radius: () => viewRadius(size.width, size.height),
+      timeLeft,
+      spend: (ms) => {
+        if (accountId !== null) spendWatchTime(accountId, ms);
+      },
     });
     if (document.visibilityState === 'visible') engine.start();
   }
@@ -157,6 +208,7 @@
       window.removeEventListener('pagehide', stopAll);
       engine?.destroy();
       engine = null;
+      liveTimeChanged();
       opener?.focus();
     };
   });
@@ -202,9 +254,15 @@
   {:else}
     <div class="stage" bind:this={stage}>
       <canvas bind:this={canvas} aria-hidden="true"></canvas>
-      <div class="owl" role="img" aria-label={fill(t.live.owlAlt, { owl })}>
+      <div
+        bind:this={bird}
+        class="owl"
+        role="img"
+        aria-label={fill(t.live.owlAlt, { owl })}
+        data-testid="live-owl"
+        data-species={species}
+      >
         <svg viewBox="-40 -40 80 80" aria-hidden="true">
-          <ellipse class="shadow" cx="9" cy="12" rx="12" ry="17" />
           <g class="wing left"><path d="M-6 -6 C -24 -10 -36 -2 -38 8 C -28 4 -18 6 -6 10 Z" /></g>
           <g class="wing right"><path d="M6 -6 C 24 -10 36 -2 38 8 C 28 4 18 6 6 10 Z" /></g>
           <ellipse class="body" cx="0" cy="4" rx="9" ry="15" />
@@ -232,6 +290,11 @@
               speed,
               direction: t.live.directions[compassPoint(bearing)] ?? '',
             })}
+          </p>
+        {/if}
+        {#if leftAtStart !== null && !ended}
+          <p class="allowance" data-testid="live-allowance">
+            {fill(t.live.allowance, { time: duration(leftAtStart), minutes: SESSION_MINUTES })}
           </p>
         {/if}
       </header>
@@ -326,32 +389,29 @@
     overflow: visible;
   }
 
-  .shadow {
-    fill: rgb(0 0 0 / 28%);
-  }
-
+  /* v3.0.1: colours of the species (--owl-body, --owl-wing, --owl-line, from plumage.ts). */
   .wing path {
-    fill: #7a5232;
-    stroke: #3f1f08;
+    fill: var(--owl-wing, #7a5232);
+    stroke: var(--owl-line, #3f1f08);
     stroke-width: 1.2;
   }
 
   .body,
   .head {
-    fill: #a0714a;
-    stroke: #3f1f08;
+    fill: var(--owl-body, #a0714a);
+    stroke: var(--owl-line, #3f1f08);
     stroke-width: 1.2;
   }
 
   .tail {
-    fill: #7a5232;
-    stroke: #3f1f08;
+    fill: var(--owl-wing, #7a5232);
+    stroke: var(--owl-line, #3f1f08);
     stroke-width: 1;
   }
 
   .tufts {
     fill: none;
-    stroke: #3f1f08;
+    stroke: var(--owl-line, #3f1f08);
     stroke-width: 1.4;
     stroke-linejoin: round;
   }
@@ -415,6 +475,12 @@
   .motion {
     margin: 0.25rem 0 0;
     font-size: 0.9rem;
+  }
+
+  .allowance {
+    margin: 0.15rem 0 0;
+    font-size: 0.8rem;
+    opacity: 0.9;
   }
 
   .close {

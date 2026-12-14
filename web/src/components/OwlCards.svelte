@@ -86,7 +86,7 @@
   let sendingGold = $state<Owl | null>(null);
   let released = $state<string | null>(null);
   /** v3.0: the live view of this owl (SPEC 8.14). */
-  let watching = $state<{ owl: string; track: LiveTrack } | null>(null);
+  let watching = $state<{ owl: string; species: string; track: LiveTrack } | null>(null);
   // v3.0: while an owl is on its way, the button is decided anew every 30 seconds (locally).
   const anyOnTheWay = $derived(owls.some((owl) => owl.live));
   $effect(() => {
@@ -555,7 +555,7 @@
                 type="button"
                 data-testid="live-button"
                 aria-label={fill(t.live.buttonLabel, { owl: label(owl) })}
-                onclick={() => (watching = { owl: label(owl), track })}
+                onclick={() => (watching = { owl: label(owl), species: owl.species, track })}
               >
                 {t.live.button}
               </button>
@@ -723,7 +723,12 @@
 </ul>
 
 {#if watching}
-  <LiveView owl={watching.owl} track={watching.track} onclose={() => (watching = null)} />
+  <LiveView
+    owl={watching.owl}
+    species={watching.species}
+    track={watching.track}
+    onclose={() => (watching = null)}
+  />
 {/if}
 
 {#if writing}

@@ -3,6 +3,7 @@
  * (SPEC 5.2–5.6). Crypto libraries are loaded on demand (large WASM modules).
  */
 import { revokeConsent } from './live/consent.ts';
+import { forgetWatchTime } from './live/watch-time.ts';
 import { api, ApiError, onAccountMismatch, onUnauthorized } from './api.ts';
 import { clearKeys, loadKeys, saveKeys, type LocalKeys } from './crypto/keystore.ts';
 import {
@@ -541,8 +542,12 @@ export async function deleteAccount(password: string, code?: string): Promise<Re
   const checked = await reauthenticate(password, 'delete', () => undefined, code);
   if (checked === 'wrong' || checked === 'code' || 'wait' in checked) return checked;
   await api('POST', '/api/account/delete', { token: checked.reauth.token }, { context });
-  // v3.0: the consent to the live view of this account goes with it (SPEC 8.14).
-  if (context) revokeConsent(context.accountId);
+  // v3.0: the consent to the live view of this account goes with it (SPEC 8.14), v3.0.1 also
+  // its watching time.
+  if (context) {
+    revokeConsent(context.accountId);
+    forgetWatchTime(context.accountId);
+  }
   await forget(context);
   return 'ok';
 }

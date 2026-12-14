@@ -14,11 +14,15 @@
  *   ends at once and no picture is fetched any more.
  * - `stop()` (view closed, app in the background, page hidden) ends frames, timers and any
  *   running fetch; `start()` computes the real position anew and goes on.
+ * - v3.0.1: watching time counts only while the engine runs (not in the background, not while
+ *   asking for consent, not after the end). One opening ends after 5 minutes, and the view ends
+ *   as soon as today's watching time of the account is used up.
  */
 import { LIVE } from '@posteulen/shared/constants.ts';
 import type { Point } from '@posteulen/shared/game/geo.ts';
 import { toGrid, type GridPoint } from '@posteulen/shared/live/laea.ts';
 import {
+  countedSpan,
   liveStatus,
   motionAt,
   needsNext,
@@ -51,11 +55,17 @@ export interface Frame {
   readonly north: number;
 }
 
+/**
+ * Why the view ended: the owl no longer flies, darkness, no pictures there – or (v3.0.1) the
+ * 5 minutes of this opening are over (`session`) or today's watching time is used up (`today`).
+ */
+export type EndReason = Exclude<LiveStatus, 'ok'> | 'session' | 'today';
+
 /** `slow`: pictures do not arrive (failures) – a friendly notice, the owl flies on. */
 export type EngineState =
   | { readonly kind: 'loading'; readonly slow: boolean }
   | { readonly kind: 'running'; readonly slow: boolean }
-  | { readonly kind: 'ended'; readonly reason: Exclude<LiveStatus, 'ok'> };
+  | { readonly kind: 'ended'; readonly reason: EndReason };
 
 export interface EngineDeps {
   now(): number;
@@ -71,6 +81,10 @@ export interface EngineDeps {
   covered(point: Point): boolean;
   /** Radius of the visible circle in metres (stage size). */
   radius(): number;
+  /** v3.0.1: watching time left today (ms) for this account in this browser. */
+  timeLeft(): number;
+  /** v3.0.1: so much more was watched (ms). */
+  spend(ms: number): void;
 }
 
 /** Does the piece hold the whole visible circle around this point? */
@@ -100,6 +114,10 @@ export class LiveEngine {
   private targetHeading = 0;
   private speed = 0;
   private state: EngineState = { kind: 'loading', slow: false };
+  /** Since when the running time has not been counted yet (null while stopped). */
+  private countedUntil: number | null = null;
+  /** Watching time of this opening. */
+  private watched = 0;
   /** How many pictures were asked for (tests, and the data used). */
   requests = 0;
 
@@ -115,6 +133,7 @@ export class LiveEngine {
   start(): void {
     if (this.ended || this.running) return;
     this.running = true;
+    this.countedUntil = this.deps.now();
     this.lastFrameAt = -Infinity;
     this.heading = null;
     // Back after a pause: if the owl has left the old picture meanwhile, it is of no use.
@@ -132,6 +151,8 @@ export class LiveEngine {
 
   /** Pauses: no frames, no timers, no fetching (the current picture stays for later). */
   stop(): void {
+    if (this.running) this.count(this.deps.now());
+    this.countedUntil = null;
     this.running = false;
     if (this.frameId !== null) this.deps.cancelFrame(this.frameId);
     if (this.checkId !== null) this.deps.clearTimer(this.checkId);
@@ -165,7 +186,17 @@ export class LiveEngine {
     if (!same) this.deps.onState(state);
   }
 
-  private end(reason: Exclude<LiveStatus, 'ok'>): void {
+  /** Adds the time since the last count to this opening and to today's watching time. */
+  private count(now: number): void {
+    if (this.countedUntil === null) return;
+    const span = countedSpan(this.countedUntil, now);
+    this.countedUntil = now;
+    if (span <= 0) return;
+    this.watched += span;
+    this.deps.spend(span);
+  }
+
+  private end(reason: EndReason): void {
     this.stop();
     this.ended = true;
     this.setState({ kind: 'ended', reason });
@@ -175,6 +206,15 @@ export class LiveEngine {
   private check(): boolean {
     if (!this.running) return false;
     const now = this.deps.now();
+    this.count(now);
+    if (this.deps.timeLeft() <= 0) {
+      this.end('today');
+      return false;
+    }
+    if (this.watched >= LIVE.SESSION_MS) {
+      this.end('session');
+      return false;
+    }
     const status = liveStatus(this.track, now, (point) => this.deps.covered(point));
     if (status !== 'ok') {
       this.end(status);

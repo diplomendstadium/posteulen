@@ -4,12 +4,15 @@
  * asked of any server for it. The mask loads (as its own small chunk) only once an owl is on its
  * way. While a page with such an owl is visible, the decision is renewed every 30 seconds, so
  * the button disappears when the owl lands, falls asleep, flies into the night or out over the
- * open sea. Never through the onion address.
+ * open sea. Never through the onion address. v3.0.1: also not once today's watching time of the
+ * account is used up in this browser (60 minutes per UTC day).
  */
 import { LIVE } from '@posteulen/shared/constants.ts';
 import type { CoverageMask } from '@posteulen/shared/live/coverage.ts';
 import { liveStatus, type LiveTrack } from '@posteulen/shared/live/live.ts';
+import { currentContext } from '../context.ts';
 import { edition } from '../edition.svelte.ts';
+import { watchTimeLeft } from './watch-time.ts';
 
 export const liveClock = $state<{ now: number; mask: CoverageMask | null }>({
   now: Date.now(),
@@ -84,8 +87,15 @@ export function watchLive(): () => void {
   };
 }
 
+/** v3.0.1: watching time was used – the buttons look again at once (not only in 30 s). */
+export function liveTimeChanged(): void {
+  liveClock.now = Date.now();
+}
+
 /** Is the live view on offer for this owl right now? */
 export function liveOffered(track: LiveTrack | null | undefined, now = liveClock.now): boolean {
   if (!track || !liveSupported() || liveClock.mask === null) return false;
+  const accountId = currentContext()?.accountId;
+  if (accountId === undefined || watchTimeLeft(accountId, now) <= 0) return false;
   return liveStatus(track, now, coveredAt) === 'ok';
 }

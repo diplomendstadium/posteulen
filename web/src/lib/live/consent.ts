@@ -15,7 +15,8 @@ export interface ConsentStore {
   removeItem(key: string): void;
 }
 
-function browserStore(): ConsentStore | null {
+/** The browser's localStorage, or null if it is not available (also for the watching time). */
+export function browserStore(): ConsentStore | null {
   try {
     return globalThis.localStorage ?? null;
   } catch {

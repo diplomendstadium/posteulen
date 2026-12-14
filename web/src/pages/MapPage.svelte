@@ -60,7 +60,7 @@
    * v3.0: the live view (SPEC 8.14) from the list below the map – from the flight plans the map
    * already has; the map itself stays as it is.
    */
-  let watching = $state<{ owl: string; track: LiveTrack } | null>(null);
+  let watching = $state<{ owl: string; species: string; track: LiveTrack } | null>(null);
   const anyOnTheWay = $derived(owls.length > 0 || holiday.length > 0);
   $effect(() => {
     if (anyOnTheWay) return watchLive();
@@ -335,20 +335,25 @@
   <li><span class="key night-key" aria-hidden="true"></span>{t.map.legendNight}</li>
 </ul>
 
-{#snippet liveButton(owl: string, track: LiveTrack)}
+{#snippet liveButton(owl: string, species: string, track: LiveTrack)}
   <button
     class="button secondary live-button"
     type="button"
     data-testid="live-button"
     aria-label={fill(t.live.buttonLabel, { owl })}
-    onclick={() => (watching = { owl, track })}
+    onclick={() => (watching = { owl, species, track })}
   >
     {t.live.button}
   </button>
 {/snippet}
 
 {#if watching}
-  <LiveView owl={watching.owl} track={watching.track} onclose={() => (watching = null)} />
+  <LiveView
+    owl={watching.owl}
+    species={watching.species}
+    track={watching.track}
+    onclose={() => (watching = null)}
+  />
 {/if}
 
 <section class="card" aria-labelledby="flights-title">
@@ -366,7 +371,7 @@
             where: whereText(flight, at?.phase, at?.waiting === true),
           })}
           {#if offered(track)}
-            {@render liveButton(flight.owl.name, track)}
+            {@render liveButton(flight.owl.name, flight.owl.species, track)}
           {/if}
         </li>
       {/each}
@@ -379,7 +384,7 @@
             where: holidayText(entry),
           })}
           {#if offered(track)}
-            {@render liveButton(entry.owl.name, track)}
+            {@render liveButton(entry.owl.name, entry.owl.species, track)}
           {/if}
         </li>
       {/each}

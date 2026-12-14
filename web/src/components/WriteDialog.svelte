@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * v0.8.5: "Brief schreiben" on the card of a ready own or loan owl (SPEC 8.5): pick up to five
+   * v0.8.5: "Brief schreiben" on the card of a ready own or loan owl (SPEC 8.5): pick up to three
    * contacts – or one bot – and the chat opens with this owl and these recipients in the editor.
    */
   import { LETTER } from '@posteulen/shared/constants.ts';

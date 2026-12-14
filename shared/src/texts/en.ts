@@ -368,7 +368,7 @@ export const en: Texts = {
     owl: 'Owl: {owl} ({species})',
     owlOption: '{owl} ({species}) – energy {energy} of {max}, speed {speed} km/h',
     loanHint:
-      'Loan owl: carries a letter to up to 5 recipients (gold to one); it only comes back with a reply.',
+      'Loan owl: carries a letter to up to 3 recipients (gold to one); it only comes back with a reply.',
     retentionHint:
       'Letters are deleted automatically and for good {period} after delivery, at the weekly tidy-up (early on Mondays; settings).',
     retentionYear: 'one year',
@@ -784,7 +784,7 @@ export const en: Texts = {
     write: 'Write a letter',
     writeTitle: 'Send a letter with {name}',
     writeIntro:
-      'Who should get the letter? Choose up to 5 contacts – or one bot, which only gets letters on their own. Then the conversation opens with this owl.',
+      'Who should get the letter? Choose up to 3 contacts – or one bot, which only gets letters on their own. Then the conversation opens with this owl.',
     writeContacts: 'Contacts',
     writeBots: 'Bots',
     writeGo: 'On to the letter',
@@ -980,7 +980,7 @@ export const en: Texts = {
     /** v1.2.4: followed by who is ready to travel right now (loanReady in texts/species.ts). */
     loanWelcome: 'A warm welcome! Would you like to borrow an owl?',
     loanIntro:
-      'A loan owl carries a letter to up to 5 recipients one after another (gold to one) and vanishes after the last one. If someone hands it a reply on the way, it even drops by at yours once more – provided, of course, you were kind to it. You must send it off within 24 hours, or it flies back (no refund). Once a loan is over, its offer disappears until tomorrow.',
+      'A loan owl carries a letter to up to 3 recipients one after another (gold to one) and vanishes after the last one. If someone hands it a reply on the way, it even drops by at yours once more – provided, of course, you were kind to it. You must send it off within 24 hours, or it flies back (no refund). Once a loan is over, its offer disappears until tomorrow.',
     loanCount: 'Borrowed today: {count} of {max}. Tomorrow there are new owls to borrow.',
     loanPrice: 'Loan fee: {price}',
     loan: 'Borrow {name} ({species}, {sex})',
@@ -1190,6 +1190,12 @@ export const en: Texts = {
       'Your owl has landed – it is delivering, resting or taking a nap. As soon as it flies in daylight again, you can fly along again.',
     noImagery:
       'This is where the satellite pictures end: your owl is flying out over the open sea or beyond the area the mosaic of Europe shows. The live view ends here.',
+    /** v3.0.1: watching time – a calm line when the view begins, never a countdown. */
+    allowance: '{time} of live view left today, up to {minutes} minutes at a time.',
+    sessionOver:
+      '{minutes} minutes of live view are up – time to rest your eyes a little. Your owl flies on; if you like, simply open the live view again.',
+    todayOver:
+      'That’s enough flying along for today: the live view is available for up to {minutes} minutes a day. From {time} you can watch again – your owl flies on without an audience, of course.',
     credit: 'European Union, contains modified Copernicus Sentinel data {year}',
     creditBy: 'Imagery:',
     settingsTitle: 'Live view',

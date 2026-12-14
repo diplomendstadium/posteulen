@@ -385,7 +385,7 @@ export const de = {
     owl: 'Eule: {owl} ({species})',
     owlOption: '{owl} ({species}) – Energie {energy} von {max}, Geschwindigkeit {speed} km/h',
     loanHint:
-      'Leiheule: trägt einen Brief an bis zu 5 Empfänger (Gold an einen); zurück kommt sie nur mit einer Antwort.',
+      'Leiheule: trägt einen Brief an bis zu 3 Empfänger (Gold an einen); zurück kommt sie nur mit einer Antwort.',
     retentionHint:
       'Briefe werden {period} nach der Zustellung beim wöchentlichen Aufräumen (montags früh) automatisch und unwiderruflich gelöscht (Einstellungen).',
     retentionYear: 'ein Jahr',
@@ -839,7 +839,7 @@ export const de = {
     write: 'Brief schreiben',
     writeTitle: 'Brief mit {name} schicken',
     writeIntro:
-      'An wen soll der Brief gehen? Wähle bis zu 5 Kontakte – oder einen Bot, der bekommt seine Briefe nur einzeln. Danach öffnet sich der Briefwechsel mit dieser Eule.',
+      'An wen soll der Brief gehen? Wähle bis zu 3 Kontakte – oder einen Bot, der bekommt seine Briefe nur einzeln. Danach öffnet sich der Briefwechsel mit dieser Eule.',
     writeContacts: 'Kontakte',
     writeBots: 'Bots',
     writeGo: 'Weiter zum Brief',
@@ -1027,7 +1027,7 @@ export const de = {
     /** v1.2.4: followed by who is ready to travel right now (loanReady in texts/species.ts). */
     loanWelcome: 'Herzlich willkommen! Möchtest du eine Eule leihen?',
     loanIntro:
-      'Eine Leiheule trägt einen Brief an bis zu 5 Empfänger nacheinander (Gold an einen) und verschwindet nach dem letzten. Gibt ihr unterwegs jemand eine Antwort mit, schaut sie sogar noch einmal bei dir vorbei – vorausgesetzt natürlich, du warst lieb zu ihr. Du musst sie innerhalb von 24 Stunden losschicken, sonst fliegt sie zurück (ohne Erstattung). Ist eine Leihe vorbei, verschwindet ihr Angebot bis morgen.',
+      'Eine Leiheule trägt einen Brief an bis zu 3 Empfänger nacheinander (Gold an einen) und verschwindet nach dem letzten. Gibt ihr unterwegs jemand eine Antwort mit, schaut sie sogar noch einmal bei dir vorbei – vorausgesetzt natürlich, du warst lieb zu ihr. Du musst sie innerhalb von 24 Stunden losschicken, sonst fliegt sie zurück (ohne Erstattung). Ist eine Leihe vorbei, verschwindet ihr Angebot bis morgen.',
     loanCount: 'Heute geliehen: {count} von {max}. Morgen gibt es neue Eulen zum Leihen.',
     loanPrice: 'Leihgebühr: {price}',
     loan: '{name} leihen ({species}, {sex})',
@@ -1245,6 +1245,12 @@ export const de = {
       'Deine Eule ist gelandet – sie liefert ab, rastet oder macht ein Nickerchen. Sobald sie wieder bei Tageslicht fliegt, kannst du wieder mitfliegen.',
     noImagery:
       'Hier enden die Satellitenbilder: Deine Eule fliegt gerade hinaus übers offene Meer oder aus dem Gebiet, das das Europamosaik zeigt. Die Liveansicht endet hier.',
+    /** v3.0.1: watching time – a calm line when the view begins, never a countdown. */
+    allowance: 'Heute noch {time} Liveansicht, jeweils bis zu {minutes} Minuten am Stück.',
+    sessionOver:
+      '{minutes} Minuten Liveansicht sind um – Zeit, die Augen ein wenig auszuruhen. Deine Eule fliegt weiter; wenn du magst, öffne die Liveansicht einfach noch einmal.',
+    todayOver:
+      'Für heute hast du genug mitgeflogen: Die Liveansicht gibt es bis zu {minutes} Minuten am Tag. Ab {time} Uhr kannst du wieder zuschauen – deine Eule fliegt natürlich auch ohne Zuschauer weiter.',
     credit: 'Europäische Union, enthält veränderte Copernicus Sentinel-Daten {year}',
     creditBy: 'Bilder:',
     settingsTitle: 'Liveansicht',
