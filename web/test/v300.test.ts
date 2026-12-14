@@ -4,107 +4,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { LIVE, TIME } from '@posteulen/shared/constants.ts';
-import type { Segment } from '@posteulen/shared/game/flight.ts';
-import { distanceKm } from '@posteulen/shared/game/geo.ts';
 import { toGrid } from '@posteulen/shared/live/laea.ts';
-import { tilePixel, type LiveTrack } from '@posteulen/shared/live/live.ts';
+import { liveStatus, tilePixel } from '@posteulen/shared/live/live.ts';
 import { consentUntil, grantConsent, revokeConsent } from '../src/lib/live/consent.ts';
-import { LiveEngine, type EngineState, type Frame, type Picture } from '../src/lib/live/engine.ts';
-
-const HAMBURG = { lat: 53.55, lon: 10.0 };
-const BERLIN = { lat: 52.52, lon: 13.4 };
-const NOON = Date.UTC(2026, 5, 21, 10, 0);
-
-function flight(t0: number, kmh = 25): LiveTrack {
-  const t1 = t0 + (distanceKm(HAMBURG, BERLIN) / kmh) * TIME.HOUR;
-  const segments: Segment[] = [
-    { kind: 'fly', t0, t1, from: HAMBURG, to: BERLIN, e0: 400, e1: 100 },
-    { kind: 'sleep', t0: t1, t1: t1 + TIME.HOUR, at: BERLIN, e0: 100, e1: 140 },
-  ];
-  return { segments };
-}
-
-/** A tiny world: a clock, timers, frames and a picture service that answers on command. */
-class World {
-  now: number;
-  timers = new Map<number, { at: number; callback: () => void }>();
-  frames = new Map<number, () => void>();
-  nextId = 1;
-  pending: {
-    url: string;
-    signal: AbortSignal;
-    resolve: (p: Picture) => void;
-    reject: (e: Error) => void;
-  }[] = [];
-  drawn: Frame[] = [];
-  states: EngineState[] = [];
-  closed = 0;
-  covered = true;
-
-  constructor(now: number) {
-    this.now = now;
-  }
-
-  engine(track: LiveTrack): LiveEngine {
-    return new LiveEngine(track, {
-      now: () => this.now,
-      requestFrame: (callback) => {
-        const id = this.nextId++;
-        this.frames.set(id, callback);
-        return id;
-      },
-      cancelFrame: (id) => this.frames.delete(id),
-      setTimer: (callback, ms) => {
-        const id = this.nextId++;
-        this.timers.set(id, { at: this.now + ms, callback });
-        return id;
-      },
-      clearTimer: (id) => this.timers.delete(id),
-      fetchPicture: (url, signal) =>
-        new Promise<Picture>((resolve, reject) => {
-          this.pending.push({ url, signal, resolve, reject });
-          signal.addEventListener('abort', () => {
-            this.pending = this.pending.filter((request) => request.signal !== signal);
-            reject(new Error('aborted'));
-          });
-        }),
-      draw: (frame) => this.drawn.push(frame),
-      onState: (state) => this.states.push(state),
-      covered: () => this.covered,
-      radius: () => 1860,
-    });
-  }
-
-  picture(): Picture {
-    return { width: 1024, height: 1024, close: () => (this.closed += 1) };
-  }
-
-  /** Lets time pass in steps of `frameMs`, running frames and timers on the way. */
-  async run(ms: number, frameMs = 1000 / 60): Promise<void> {
-    const end = this.now + ms;
-    while (this.now < end) {
-      this.now = Math.min(end, this.now + frameMs);
-      for (const [id, timer] of [...this.timers]) {
-        if (timer.at <= this.now) {
-          this.timers.delete(id);
-          timer.callback();
-        }
-      }
-      const frames = [...this.frames];
-      this.frames.clear();
-      for (const [, callback] of frames) callback();
-      await Promise.resolve();
-    }
-  }
-
-  async answer(ok = true): Promise<void> {
-    const request = this.pending.shift();
-    if (!request) throw new Error('nothing asked');
-    if (ok) request.resolve(this.picture());
-    else request.reject(new Error('down'));
-    for (let i = 0; i < 5; i++) await Promise.resolve();
-  }
-}
+import { flight, NOON, World } from './live-world.ts';
 
 describe('the engine of the live view', () => {
   it('asks for one picture at once and shows it only when it is complete', async () => {
@@ -144,15 +47,15 @@ describe('the engine of the live view', () => {
   });
 
   it('the landscape moves smoothly: no jumps from frame to frame, also across a new picture', async () => {
-    const world = new World(NOON + TIME.HOUR);
-    // A fast owl (90 km/h), so a new piece is needed within a few minutes.
-    const engine = world.engine(flight(NOON, 90));
+    const world = new World(NOON + 10 * TIME.MINUTE);
+    // A fast owl (240 km/h), so several new pieces are needed within one opening of 5 minutes.
+    const engine = world.engine(flight(NOON, 240));
     engine.start();
     await world.answer();
     let switches = 0;
     let previous: { x: number; y: number; px: number } | null = null;
     let worst = 0;
-    for (let step = 0; step < 10 * 60 * 10; step++) {
+    for (let step = 0; step < (LIVE.SESSION_MS - 2000) / 100; step++) {
       await world.run(100, 100);
       if (world.pending.length > 0) {
         expect(world.pending).toHaveLength(1);
@@ -174,9 +77,10 @@ describe('the engine of the live view', () => {
       expect(at.x * 10).toBeGreaterThanOrEqual(1860);
       expect((frame.tile!.px - at.x) * 10).toBeGreaterThanOrEqual(1860);
     }
+    expect(engine.current.kind).toBe('running');
     expect(switches).toBeGreaterThan(1);
-    // 90 km/h = 2.5 m per 100 ms – never more than that between two frames.
-    expect(worst).toBeLessThan(2.6);
+    // 240 km/h = 6.7 m per 100 ms – never more than that between two frames.
+    expect(worst).toBeLessThan(6.8);
     engine.destroy();
   });
 
@@ -230,11 +134,15 @@ describe('the engine of the live view', () => {
 
   it('ends at once when it gets dark, and fetches nothing more', async () => {
     const evening = Date.UTC(2026, 5, 21, 19, 30);
-    const world = new World(evening);
-    const engine = world.engine(flight(evening - TIME.HOUR));
+    const track = flight(evening - TIME.HOUR);
+    // Two minutes before it gets dark where the owl is (within one opening of 5 minutes).
+    let darkAt = evening;
+    while (liveStatus(track, darkAt, () => true) !== 'dark') darkAt += TIME.MINUTE;
+    const world = new World(darkAt - 2 * TIME.MINUTE);
+    const engine = world.engine(track);
     engine.start();
     await world.answer();
-    await world.run(3 * TIME.HOUR, 1000);
+    await world.run(3 * TIME.MINUTE, 1000);
     expect(engine.current).toEqual({ kind: 'ended', reason: 'dark' });
     expect(world.states.at(-1)).toEqual({ kind: 'ended', reason: 'dark' });
     expect(world.timers.size).toBe(0);

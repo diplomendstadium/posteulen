@@ -93,8 +93,9 @@ describe('rescue centre (SPEC 8.13, 9.8)', () => {
     expect(ids).not.toContain('phoenix');
     expect(ids).not.toContain('virginiauhu');
     expect(ids).toHaveLength(SPECIES.length - 2);
-    expect(pickWildSpecies(0).id).toBe(ids[0]);
-    expect(pickWildSpecies(0.9999999).id).toBe(ids.at(-1));
+    // v3.0.1: picked from one half by price (tests in v301.test.ts).
+    expect(pickWildSpecies(0, 'cheap').id).toBe('waldkauz');
+    expect(pickWildSpecies(0.9999999, 'dear').id).toBe('riesenfischuhu');
     // v1.4.3: two wild owls per account.
     expect(RESCUE.WILD_SLOTS).toBe(2);
   });

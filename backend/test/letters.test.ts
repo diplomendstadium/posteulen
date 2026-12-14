@@ -266,9 +266,9 @@ describe('letters (SPEC 5.8, 8.4)', () => {
     ).toBe(1);
   });
 
-  it('carries 15,000 characters on large parchment to five recipients at once (v0.3)', async () => {
+  it('carries 15,000 characters on large parchment to the most recipients at once (v0.3; v3.0.1: three)', async () => {
     const others = [ben];
-    for (const [index, name] of ['Clara', 'Dora', 'Emil', 'Fritz'].entries()) {
+    for (const [index, name] of ['Clara', 'Dora'].entries()) {
       const other = await person(app, name, { lat: 51 + index * 0.3, lon: 9 + index * 0.4 });
       await couple(anna, other);
       others.push(other);
@@ -288,7 +288,7 @@ describe('letters (SPEC 5.8, 8.4)', () => {
           anna.id,
         )
         .map((row) => row.n),
-    ).toEqual(Array(5).fill(65_576));
+    ).toEqual(Array(LETTER.MAX_RECIPIENTS).fill(65_576));
     advanceTo(app, app.clock.now + 3 * TIME.DAY);
     const [read] = await readAll(ben, anna, anna);
     expect(read?.opened).toMatchObject({ ok: true, text });

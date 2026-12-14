@@ -228,8 +228,8 @@ describe('owl states (SPEC 9.2.5)', () => {
     expect(canTransport({ state: 'home', kind: 'bot', isChick: false })).toBe(false);
     expect(canGift({ state: 'home', kind: 'loan', isChick: false })).toBe(false);
     expect(canGift({ ...own, state: 'home' })).toBe(true);
-    expect(maxRecipients({ state: 'home', kind: 'loan', isChick: false })).toBe(5);
-    expect(maxRecipients({ ...own, state: 'home' })).toBe(5);
+    expect(maxRecipients({ state: 'home', kind: 'loan', isChick: false })).toBe(3);
+    expect(maxRecipients({ ...own, state: 'home' })).toBe(3);
     // v1.3: a sick owl is cared for in the rescue centre only.
     expect(canCare({ ...own, state: 'sick' })).toBe(false);
     expect(canCare({ ...own, state: 'brooding' })).toBe(true);
