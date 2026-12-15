@@ -134,19 +134,19 @@ export const TOR_ONLY_REPLACEMENTS: readonly (readonly [string, string])[] = [
   ],
   // The live view needs the normal web (SPEC 8.14, 16.5).
   [
-    ' Bei Tageslicht fliegst du auf Wunsch sogar mit: In der Liveansicht schaust du ihr von oben über echten Satellitenbildern Europas über die Schulter.',
+    ' Bei Tageslicht fliegst du auf Wunsch sogar mit: In der Liveansicht schaust du ihr über echten Satellitenbildern Europas über die Schulter – flach von oben oder in 3D mit Bergen und Tälern.',
     '',
   ],
   [
-    ' In daylight you can even fly along if you like: the live view lets you look over its shoulder from above, over real satellite pictures of Europe.',
+    ' In daylight you can even fly along if you like: the live view lets you look over its shoulder, over real satellite pictures of Europe – flat from above or in 3D with mountains and valleys.',
     '',
   ],
   [
-    ' (einzige, freiwillige Ausnahme: die Satellitenbilder der Liveansicht, und erst, wenn du zustimmst)',
+    ' (einzige, freiwillige Ausnahme: Satellitenbilder und Höhendaten der Liveansicht, und erst, wenn du zustimmst)',
     '',
   ],
   [
-    ' (the only, voluntary exception: the satellite pictures of the live view, and only once you agree)',
+    ' (the only, voluntary exception: the satellite pictures and height data of the live view, and only once you agree)',
     '',
   ],
   [
@@ -158,11 +158,11 @@ export const TOR_ONLY_REPLACEMENTS: readonly (readonly [string, string])[] = [
     '',
   ],
   [
-    'Liveansicht (unter „Sprache“): bis wann du der Liveansicht in diesem Browser zugestimmt hast, und der Knopf „Zustimmung widerrufen“.',
+    'Liveansicht (unter „Sprache“): bis wann du der Liveansicht und – für die Ansicht in 3D – den Höhendaten in diesem Browser zugestimmt hast, der Knopf „Zustimmung widerrufen“ (nimmt beides zurück) und „Nur die Höhendaten widerrufen“.',
     '',
   ],
   [
-    'Live view (below “Language”): until when you have allowed the live view in this browser, and the button “Withdraw consent”.',
+    'Live view (below “Language”): until when you have allowed the live view and – for the 3D view – the height data in this browser, the button “Withdraw consent” (takes back both) and “Withdraw the height data only”.',
     '',
   ],
   // The owl bazaar.

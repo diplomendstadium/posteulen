@@ -48,6 +48,18 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.1.0',
+    title: 'Über Berg und Tal: Version 3.1.0',
+    paragraphs: [
+      'Die Eulen haben ihre Flugkarten um ein paar Höhenlinien erweitert:',
+      '• In der Liveansicht kannst du jetzt in 3D mitfliegen: Ein Tipp auf „3D“, und du schaust deiner Eule schräg über die Schulter – über Berge, Täler und Hügel. Vor den Alpen steigt sie rechtzeitig auf und gleitet dahinter wieder hinab. Die Höhendaten kommen von einem weiteren Anbieter, deshalb fragt PostEulen dich vorher eigens. Mit „2D“ geht es jederzeit zurück zur flachen Ansicht.',
+      '• Fällt dir mitten im Brief nichts mehr ein? Mit „Als Entwurf speichern“ legst du ihn beiseite. Öffnest du den Chat wieder, liegt er samt Eule und Empfängern auf dem Schreibtisch – verschlüsselt, nur für dich.',
+      '• Wird eine deiner Eulen krank, zeigt sie sich dir beim nächsten Besuch einmal mit ihrem Krankenbild, damit du gleich in der Rettungsstation nach ihr sehen kannst.',
+      '• Auf großen Bildschirmen stehen die Briefe jetzt gerade, damit die Handschrift deines Gegenübers gestochen scharf bleibt.',
+      'Guten Flug und frohes Schreiben!',
+    ],
+  },
+  {
     version: '3.0.1',
     title: 'Federn im Farbtopf: Version 3.0.1',
     paragraphs: [
@@ -633,6 +645,18 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.1.0',
+    title: 'Over hill and dale: version 3.1.0',
+    paragraphs: [
+      'The owls have added a few contour lines to their flight maps:',
+      '• In the live view you can now fly along in 3D: tap “3D” and you look over your owl’s shoulder at an angle – over mountains, valleys and hills. Before the Alps it climbs in good time and glides down again behind them. The height data comes from another provider, so PostEulen asks you separately first. With “2D” you can go back to the flat view at any time.',
+      '• Run out of words halfway through a letter? With “Save as draft” you put it aside. When you open the chat again, it is back on your desk with owl and recipients – encrypted, for your eyes only.',
+      '• When one of your owls falls ill, it shows itself to you once with its picture the next time you drop by, so you can look after it in the rescue centre straight away.',
+      '• On large screens the letters now stand straight, so that the other person’s handwriting stays crisp.',
+      'Fair winds and happy writing!',
+    ],
+  },
   {
     version: '3.0.1',
     title: 'Feathers in the paint pot: version 3.0.1',

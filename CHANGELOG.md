@@ -3,6 +3,35 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v3.1.0 – Über Berg und Tal
+
+Wünsche des Auftraggebers (SPEC Anhang F, D-605 bis D-618).
+
+**Neu:**
+
+- **Liveansicht in 3D:** Das Satellitenbild des BKG liegt jetzt auf Wunsch auf dem Gelände – gesehen schräg über der Schulter der Eule (Kamera 35° geneigt, Höhen 1,3-fach überhöht, Sicht 6–10 km je nach Bildschirm, Eule etwas unter der Mitte). Die Eule fliegt gezeichnet 250 m über dem höchsten Gelände voraus und folgt dieser Höhe vorausschauend und gedämpft (`shared/src/live/camera.ts`); Route, Tempo, Flugzeit und alle Spielregeln bleiben unverändert. Höhen aus den **Terrain Tiles** im Open-Data-Angebot von AWS (Terrarium-PNG, Zoom 12, direkt vom Original-Speicherort `elevation-tiles-prod.s3.amazonaws.com`; die EU-Kopie antwortet mit 403), umgerechnet in ein Höhenraster im Raster des Bildes (EPSG:3035, `shared/src/live/terrain.ts`, mit exakter Umkehrung der LAEA in `laea.ts`), damit das Bild ohne Nähte auf dem Gelände liegt. Gezeichnet mit **three.js** (Teil der App, eigener Chunk, erst bei Bedarf geladen, nicht im Service Worker vorgehalten), 8 × 8 Teilstücke mit drei Detailstufen, sanfte Schattierung und Dunst in der Ferne.
+- **2D bleibt:** Runder Knopf „3D“/„2D“ in der Ansicht; ohne WebGL 2, bei fehlenden Höhen, nach einem Fehler oder auf zu langsamen Geräten (unter 20 Bildern/s weniger Detail, unter 12 Bildern/s für 6 s zurück zu 2D) wechselt die Ansicht von selbst in die flache und sagt es ruhig. Höchstens 30 Bilder/s, höchstens 4 Höhenabrufe zugleich, 48 Höhenkacheln im Speicher. Schließen, Ausblenden und Widerruf beenden alle Abrufe und Bilder und geben Grafikkontext, Texturen und Speicher frei.
+- **Eigene Zustimmung für die Höhen:** ein Hinweis mit drei gleichwertigen Knöpfen „In 3D erlauben“, „Nur 2D erlauben“, „Lieber nicht“; ohne sie keine einzige Anfrage an AWS. Gespeichert nur im Browser (`posteulen.live-terrain-consent.<Konto-ID>`, 28 Tage, dazu `posteulen.live-mode.<Konto-ID>`), in den Einstellungen allein widerrufbar („Nur die Höhendaten widerrufen“). Quellenvermerk der Höhen in der Ansicht mit Link auf alle Quellen; die vollständige Liste in Hilfe und Datenschutzerklärung.
+- **Briefentwürfe:** „Als Entwurf speichern“ unter dem Schreibfeld – Text, Empfänger, Eule, Rast, ASCII-Modus und geplante Ankunft, ein Entwurf je Chat, ein neuer ersetzt den alten. Beim Öffnen des Chats (auch auf einem anderen Gerät) kommt er zurück, „Entwurf verwerfen“ wirft ihn weg, Absenden löscht ihn immer. Ende-zu-Ende-verschlüsselt mit dem Tresorschlüssel (XChaCha20-Poly1305, gebunden an Konto und Chat, auf 4 KiB gepolstert); der Server sieht nur Größe und Zeitpunkt. Gelöscht auch mit „Alle Briefe verbrennen“, beim Entfernen oder Löschen eines Bots, mit dem Konto und 365 Tage nach dem letzten Speichern.
+- **Erkrankte Eule als Einblendung:** Wird eine eigene Eule krank, zeigt die App sie einmal bei der nächsten Gelegenheit mit dem Bild „Krank“ (bzw. „Krank Nacht“) wie eine Ankunft; `GET /api/chats` meldet dafür `system.sick`.
+- **Kontrollzentrum: ein Text für alle:** Ist bei einem Brief-Event nur eine der vier Fassungen ausgefüllt, fragt das Kontrollzentrum, ob sie für alle vier gelten soll; mit funktionierendem OpenAI-Key wird sie dabei in die andere Sprache übersetzt (`POST /api/bots/:id/translate`, zählt im Tageslimit der Bots), sonst übernommen. Das Event wird direkt gespeichert.
+
+**Geändert:**
+
+- **Schärfere Handschrift auf großen Bildschirmen:** Auf Bildschirmen mit höchstens 1,5 Bildpunkten je CSS-Pixel stehen die Briefbögen gerade und ohne Schattenfilter. Ursache der Unschärfe der „Playwrite DE VA“: Ein gedrehter Bogen im Filter wird als Ebene ohne Subpixel-Glättung gezeichnet, und die feinen Haarstriche verschwammen.
+- **Abhängigkeiten aktualisiert** (Stichtag 2026-12-01): `@playwright/test` 1.65.2, `globals` 17.15.0; neu `three` 0.187.0 und `@types/three` 0.187.0; Lockfile neu erzeugt; `npm audit` ohne Funde; Node.js 26.15.0, tz-Datenbank 2026f und Natural Earth 5.1.2 weiterhin aktuell.
+- Update-Nachricht, Hilfe (Wissen des Erklärbärs), Datenschutzerklärung (AWS als zweiter Anbieter der Liveansicht, Briefentwürfe), Startseite, README, SPEC und PROMPT auf Deutsch und Englisch aktualisiert.
+
+**Tests:** `shared/test/v310.test.ts` (Höhen, Projektion, Kamera, simulierte Flüge an der Zugspitze, über Flachland und Wasser, Entwürfe), `web/test/v310.test.ts` (Höhenabruf und -speicher, Wächter der Bildrate, Engine in 3D, Zustimmungen), `backend/test/v310.test.ts` (Entwürfe, Krankheit mit Bild, Übersetzung), `e2e/v310.spec.ts` (Zustimmung, 2D ohne AWS, 3D über Zugspitze, Flachland und Meer mit Screenshots, Freigabe beim Schließen und im Hintergrund, Rückfälle, Entwürfe, Einblendung der kranken Eule) und angepasste Tests (u. a. `e2e/v080.spec.ts` mit dem Ein-Text-Ablauf).
+
+### Hinweise für Betreiber
+
+- **Migration 0035** (`letter_drafts`) läuft beim Update von selbst; bestehende Daten bleiben unberührt.
+- **CSP:** Die App der Spieler auf ihrer Web-Domain erlaubt in `connect-src` zusätzlich `https://elevation-tiles-prod.s3.amazonaws.com` (Höhendaten der Liveansicht in 3D). Onion-Seiten, Adminpanel, Kontrollzentrum und Tor-only-Instanzen bleiben ohne fremde Quelle. Wer die Caddyfile von Hand angepasst hat, prüft die Header (`posteulen-update` setzt sie wie immer).
+- **Neues Verbindungsziel – nur im Browser:** Nach Zustimmung fragen Browser der Spieler Höhenkacheln direkt bei AWS (USA) an. Der Server baut keine neue Verbindung auf; keine neuen Jobs, Units oder Ports. Die Datenschutzerklärung nennt AWS jetzt als zweiten Anbieter – wer eigene Rechtstexte pflegt, ergänzt das.
+- **Abhängigkeiten:** neue npm-Versionen und das neue Paket `three` (siehe `DEPENDENCIES.md`).
+- Update wie immer mit `sudo posteulen-update`.
+
 ## v3.0.1 – Federn im Farbtopf
 
 Wünsche des Auftraggebers (SPEC Anhang F, D-598 bis D-604).

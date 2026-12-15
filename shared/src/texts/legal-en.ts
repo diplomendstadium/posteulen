@@ -3,6 +3,7 @@
  * legal.ts, with the same section ids. Whoever runs an instance adapts both on their own.
  */
 import { ADMIN_INFO, ACCOUNT, FEEDBACK, LETTER, LIVE, OPERATIONS } from '../constants.ts';
+import { TERRAIN_SOURCES } from '../live/terrain-credits.ts';
 import { en } from './en.ts';
 import type { HelpSection } from './help.ts';
 
@@ -25,6 +26,7 @@ export const PRIVACY_SECTIONS_EN: readonly HelpSection[] = [
         'Letters between people: only encrypted. The server can read sender, recipient, times, parchment size, delivery and read status (only yes/no).',
         'Game state: gold, the last 20 bookings, owls with their values and flights, the start and end of your holidays (holiday mode).',
         'Bot chats and system messages: in plain text (see below).',
+        `Letter drafts (voluntary, one per chat): only encrypted with a key that only you have – the server can only read their rough size, the time and which chat they belong to. Deleted when sent, when discarded, with the chat, with the account and at the latest ${LETTER.RETENTION_MAX_DAYS} days after they were last saved.`,
         `Messages to the admin (voluntary, from the settings): in plain text and without the sender, for ${FEEDBACK.RETENTION_DAYS} days. The account only keeps the day of the last message (for the limit of one message a day). If the admin has named up to three players for the admin info, they get the text without the sender as a system message, too; there it is deleted after ${ADMIN_INFO.RETENTION_DAYS} days, and at once when their access ends.`,
         'Notifications: the address of your push subscription and notifications not yet confirmed (without content).',
         `Name locks: for deleted or old names only a non-reversible check value, for ${ACCOUNT.NAME_LOCK_DAYS} days.`,
@@ -63,7 +65,7 @@ export const PRIVACY_SECTIONS_EN: readonly HelpSection[] = [
   },
   {
     id: 'liveansicht',
-    title: 'Live view: satellite pictures from the BKG',
+    title: 'Live view: satellite pictures from the BKG and height data from AWS',
     blocks: [
       'The live view shows one of your own owls or loan owls in flight over satellite pictures. It is voluntary and the only place where PostEulen loads content from another server. Before your browser requests anything there, PostEulen asks for your permission; if you decline, nothing is loaded.',
       [
@@ -74,7 +76,15 @@ export const PRIVACY_SECTIONS_EN: readonly HelpSection[] = [
         `Only your browser stores your consent, in its local storage, for this account and for ${LIVE.CONSENT_DAYS} days; after that PostEulen asks again. It also remembers there how long you have used the live view today (only the day and the time). The server learns nothing about either. You can withdraw your consent at any time in the settings under “Live view”; when you delete your account, consent and time are removed as well.`,
         'There is no live view through the Tor network.',
       ],
-      'The legal basis is your consent (Art. 6(1)(a) GDPR). How the BKG processes the data is described in its privacy policy (www.bkg.bund.de).',
+      '3D view (voluntary, with a consent of its own): height data is added for mountains and valleys. Without this consent the live view is only flat from above, and your browser only asks the BKG.',
+      [
+        'Provider: Amazon Web Services (AWS) – the freely available “Terrain Tiles” from the open data offering of AWS (Registry of Open Data), stored at elevation-tiles-prod.s3.amazonaws.com in the USA (Amazon Web Services, Inc., Seattle, USA).',
+        'Your browser requests the height data directly there; the PostEulen server is not involved. For technical reasons Amazon receives your IP address, the time, information about your browser (for example the user agent) and the map tiles requested – so it, too, learns roughly where your owl is flying. Your browser sends neither the address of the page (referrer) nor cookies. Data is transferred to the USA in the process.',
+        `Only your browser stores the consent to the height data and which view (2D or 3D) you chose last, for this account and for ${LIVE.CONSENT_DAYS} days. You can withdraw it on its own in the settings under “Live view”; withdrawing the live view takes it back as well.`,
+      ],
+      'The legal basis is your consent (Art. 6(1)(a) GDPR). How the BKG processes the data is described in its privacy policy (www.bkg.bund.de), for AWS in the privacy notice of Amazon Web Services (aws.amazon.com/privacy).',
+      'The height data comes from many sources that ask to be named (in their own words):',
+      [...TERRAIN_SOURCES],
     ],
   },
   {

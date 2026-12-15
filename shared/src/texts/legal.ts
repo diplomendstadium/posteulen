@@ -3,6 +3,7 @@
  * instance is responsible for adapting them on their own (SPEC 8.11, PROMPT).
  */
 import { ADMIN_INFO, ACCOUNT, FEEDBACK, LETTER, LIVE, OPERATIONS } from '../constants.ts';
+import { TERRAIN_SOURCES } from '../live/terrain-credits.ts';
 import { de } from './de.ts';
 import type { HelpSection } from './help.ts';
 import {
@@ -31,6 +32,7 @@ export const PRIVACY_SECTIONS: readonly HelpSection[] = [
         'Briefe zwischen Menschen: nur verschlüsselt. Lesbar für den Server sind Absender, Empfänger, Zeitpunkte, Pergamentgröße, Zustell- und Lesestatus (nur ja/nein).',
         'Spielstand: Gold, die letzten 20 Buchungen, Eulen mit ihren Werten und Flügen, Beginn und Ende deiner Urlaube (Urlaubsmodus).',
         'Bot-Chats und Systemnachrichten: im Klartext (siehe unten).',
+        `Briefentwürfe (freiwillig, je Chat einer): nur verschlüsselt mit einem Schlüssel, den nur du hast – lesbar für den Server sind nur ungefähre Größe, Zeitpunkt und zu welchem Chat er gehört. Gelöscht beim Absenden, beim Verwerfen, mit dem Chat, mit dem Konto und spätestens ${LETTER.RETENTION_MAX_DAYS} Tage nach dem letzten Speichern.`,
         `Nachrichten an den Admin (freiwillig, aus den Einstellungen): im Klartext und ohne Absender, ${FEEDBACK.RETENTION_DAYS} Tage lang. Am Konto steht nur der Tag der letzten Nachricht (für die Grenze von einer Nachricht pro Tag). Hat der Admin bis zu drei Spieler für die Admin-Info eingetragen, bekommen sie den Text ohne Absender ebenfalls als Systemnachricht; dort wird er nach ${ADMIN_INFO.RETENTION_DAYS} Tagen gelöscht, und sofort, wenn ihr Zugang endet.`,
         'Benachrichtigungen: die Adresse deines Push-Abos und noch nicht bestätigte Benachrichtigungen (ohne Inhalte).',
         `Namenssperren: für gelöschte oder alte Namen nur ein nicht umkehrbarer Prüfwert, ${ACCOUNT.NAME_LOCK_DAYS} Tage lang.`,
@@ -69,7 +71,7 @@ export const PRIVACY_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'liveansicht',
-    title: 'Liveansicht: Satellitenbilder vom BKG',
+    title: 'Liveansicht: Satellitenbilder vom BKG und Höhendaten von AWS',
     blocks: [
       'Die Liveansicht zeigt eine fliegende eigene Eule oder Leiheule über Satellitenbildern. Sie ist freiwillig und die einzige Stelle, an der PostEulen Inhalte von einem fremden Server lädt. Bevor dein Browser dort irgendetwas anfragt, fragt PostEulen dich um Erlaubnis; lehnst du ab, wird nichts geladen.',
       [
@@ -80,7 +82,15 @@ export const PRIVACY_SECTIONS: readonly HelpSection[] = [
         `Deine Zustimmung speichert nur dein Browser in seinem lokalen Speicher, für dieses Konto und ${LIVE.CONSENT_DAYS} Tage lang; danach fragt PostEulen erneut. Dort merkt er sich auch, wie lange du die Liveansicht heute schon genutzt hast (nur den Tag und die Zeit). Der Server erfährt von beidem nichts. Deine Zustimmung kannst du jederzeit in den Einstellungen unter „Liveansicht“ widerrufen; beim Löschen deines Kontos werden Zustimmung und Zeit ebenfalls entfernt.`,
         'Über das Tor-Netz gibt es die Liveansicht nicht.',
       ],
-      'Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Wie das BKG die Daten verarbeitet, steht in dessen Datenschutzerklärung (www.bkg.bund.de).',
+      'Ansicht in 3D (freiwillig, mit eigener Zustimmung): Für Berge und Täler kommen Höhendaten dazu. Ohne diese Zustimmung gibt es die Liveansicht nur flach von oben, und dein Browser fragt nur beim BKG an.',
+      [
+        'Anbieter: Amazon Web Services (AWS) – die frei verfügbaren „Terrain Tiles“ aus dem Open-Data-Angebot von AWS (Registry of Open Data), gespeichert unter elevation-tiles-prod.s3.amazonaws.com in den USA (Amazon Web Services, Inc., Seattle, USA).',
+        'Dein Browser fragt die Höhendaten direkt dort ab; der PostEulen-Server ist daran nicht beteiligt. Amazon erhält dabei technisch notwendig deine IP-Adresse, die Uhrzeit, Angaben deines Browsers (zum Beispiel den User-Agent) und die angefragten Kartenkacheln – also ebenfalls ungefähr, wo deine Eule fliegt. Die Adresse der Seite (Referrer) und Cookies schickt dein Browser nicht mit. Dabei werden Daten in die USA übermittelt.',
+        `Die Zustimmung zu den Höhendaten und welche Ansicht (2D oder 3D) du zuletzt gewählt hast, speichert ebenfalls nur dein Browser, für dieses Konto und ${LIVE.CONSENT_DAYS} Tage lang. Du kannst sie in den Einstellungen unter „Liveansicht“ allein widerrufen; der Widerruf der Liveansicht nimmt sie mit.`,
+      ],
+      'Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Wie das BKG die Daten verarbeitet, steht in dessen Datenschutzerklärung (www.bkg.bund.de), für AWS in der Datenschutzerklärung von Amazon Web Services (aws.amazon.com/privacy).',
+      'Die Höhendaten stammen aus vielen Quellen, die genannt werden möchten (im Wortlaut):',
+      [...TERRAIN_SOURCES],
     ],
   },
   {
