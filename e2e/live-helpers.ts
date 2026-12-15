@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import sharp from 'sharp';
-import { LIVE_HOST } from './fixtures.ts';
+import { LIVE_HOST, TERRAIN_HOST } from './fixtures.ts';
 import { registerViaUi } from './account-helpers.ts';
 import { addOwls } from './db-helpers.ts';
 
@@ -19,6 +19,10 @@ export const HAMBURG = { lat: 53.55, lon: 10.0 };
 export const BERLIN = { lat: 52.52, lon: 13.4 };
 export const NORTH_SEA = { lat: 55.0, lon: 3.0 };
 export const NORTH_SEA_2 = { lat: 56.0, lon: 4.0 };
+/** v3.1: near the Zugspitze (2962 m) – a made-up relief of the same height stands there. */
+export const ZUGSPITZE = { lat: 47.421, lon: 10.985 };
+export const GARMISCH = { lat: 47.49, lon: 11.1 };
+export const EHRWALD = { lat: 47.4, lon: 10.92 };
 
 let picture: Buffer | null = null;
 async function testPicture(): Promise<Buffer> {
@@ -93,4 +97,74 @@ export async function setup(
     t1: MORNING + 10 * HOUR,
     ...track,
   });
+}
+
+/**
+ * v3.1: a made-up relief for the height tiles – a valley floor at 700 m with a massif of 2962 m
+ * at the Zugspitze, flat land at 30 m elsewhere in Germany, sea floor at −40 m on the North Sea and −20 m in
+ * the Bay of Kiel.
+ */
+export function relief(lat: number, lon: number): number {
+  const dLat = (lat - ZUGSPITZE.lat) * 111_000;
+  const dLon = (lon - ZUGSPITZE.lon) * 111_000 * Math.cos((ZUGSPITZE.lat * Math.PI) / 180);
+  const distance = Math.hypot(dLat, dLon);
+  if (lat < 48.2) return 700 + 2262 * Math.exp(-((distance / 3500) ** 2));
+  if (lon < 7 && lat > 53.6) return -40;
+  // The Bay of Kiel.
+  if (lat > 54.42 && lon > 10.2 && lon < 11.0) return -20;
+  return 30;
+}
+
+function tileToLatLon(z: number, x: number, y: number): { lat: number; lon: number } {
+  const n = 2 ** z;
+  const lon = (x / n) * 360 - 180;
+  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
+  return { lat, lon };
+}
+
+/** One Terrarium PNG (256 × 256) of `relief` for tile z/x/y. */
+export async function terrariumTile(z: number, x: number, y: number): Promise<Buffer> {
+  const px = 256;
+  const raw = Buffer.alloc(px * px * 3);
+  for (let row = 0; row < px; row++) {
+    for (let col = 0; col < px; col++) {
+      const where = tileToLatLon(z, x + (col + 0.5) / px, y + (row + 0.5) / px);
+      const value = relief(where.lat, where.lon) + 32768;
+      const i = (row * px + col) * 3;
+      raw[i] = Math.floor(value / 256);
+      raw[i + 1] = Math.floor(value) % 256;
+      raw[i + 2] = Math.floor((value % 1) * 256);
+    }
+  }
+  return sharp(raw, { raw: { width: px, height: px, channels: 3 } })
+    .png()
+    .toBuffer();
+}
+
+/** Answers for the height tiles: made-up relief, or an error for every tile. */
+export async function serveTerrain(page: Page, mode: 'ok' | 'fail' = 'ok'): Promise<Seen> {
+  const seen: Seen = { urls: [], headers: [] };
+  const cache = new Map<string, Buffer>();
+  await page.route(`https://${TERRAIN_HOST}/**`, async (route: Route) => {
+    const url = route.request().url();
+    seen.urls.push(url);
+    seen.headers.push(await route.request().allHeaders());
+    if (mode === 'fail') return route.fulfill({ status: 403, body: 'denied' });
+    const match = /\/terrarium\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(new URL(url).pathname);
+    if (!match) return route.fulfill({ status: 404, body: 'none' });
+    const [, z, x, y] = match.map(Number) as [number, number, number, number];
+    const id = `${z}/${x}/${y}`;
+    let body = cache.get(id);
+    if (!body) {
+      body = await terrariumTile(z, x, y);
+      cache.set(id, body);
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: 'image/png',
+      headers: { 'access-control-allow-origin': '*' },
+      body,
+    });
+  });
+  return seen;
 }

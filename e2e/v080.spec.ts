@@ -122,6 +122,35 @@ test.describe('Bots-Kontrollzentrum (v0.8)', () => {
       /Erste Ankunft bei einem Spieler: ca\./,
     );
 
+    // v3.1.0: only one of the four texts – after a question it fills all four (without an
+    // OpenAI key copied as it is, otherwise translated). An event far ahead, deleted again.
+    await page.getByRole('button', { name: 'Neues Event planen' }).click();
+    const later = new Date(Date.now() + 30 * 24 * 3_600_000);
+    await page
+      .getByLabel('Zeitpunkt (Ortszeit dieses Geräts)')
+      .fill(
+        `${later.getFullYear()}-${pad(later.getMonth() + 1)}-${pad(later.getDate())}T${pad(later.getHours())}:${pad(later.getMinutes())}`,
+      );
+    await page.getByLabel(/Deutsch – Erstkontakt/).fill('Nur ein Text für alle.');
+    const asked: string[] = [];
+    page.once('dialog', (dialog) => {
+      asked.push(dialog.message());
+      void dialog.accept();
+    });
+    await page.getByRole('button', { name: 'Event speichern' }).click();
+    await expect(page.getByTestId('planned-event')).toHaveCount(2);
+    expect(asked[0]).toContain('nur eine der vier Fassungen');
+    const single = page.getByTestId('planned-event').nth(1);
+    await expect(single).toContainText('Nur ein Text für alle.');
+    await single.getByRole('button', { name: 'Bearbeiten' }).click();
+    await expect(page.getByLabel('Deutsch – Folgebrief')).toHaveValue('Nur ein Text für alle.');
+    await expect(page.getByLabel('Englisch – Erstkontakt')).toHaveValue('Nur ein Text für alle.');
+    await expect(page.getByLabel('Englisch – Folgebrief')).toHaveValue('Nur ein Text für alle.');
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    page.once('dialog', (dialog) => void dialog.accept());
+    await single.getByRole('button', { name: 'Löschen' }).click();
+    await expect(page.getByTestId('planned-event')).toHaveCount(1);
+
     // The letter arrives at the player; only then the bot appears in the letters.
     await player.goto('/app/briefe');
     await expect(player.getByRole('link', { name: /Kapitän Ahoi/ })).toBeVisible({

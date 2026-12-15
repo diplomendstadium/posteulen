@@ -23,6 +23,8 @@ const ALLOWED_HOSTS = new Set([
 
 /** v3.0: the picture service of the live view (SPEC 8.14) – the one permitted exception. */
 export const LIVE_HOST = 'sgx.geodatenzentrum.de';
+/** v3.1: the height tiles of the 3D live view (SPEC 8.14) – allowed together with LIVE_HOST. */
+export const TERRAIN_HOST = 'elevation-tiles-prod.s3.amazonaws.com';
 
 interface Guard {
   /** Requests to any other host (SPEC 2.2, 17.4). */
@@ -33,6 +35,8 @@ interface Guard {
    * allows them (and answers them itself with page.route – nothing leaves the test machine).
    */
   readonly liveRequests: string[];
+  /** v3.1: requests for height tiles; like liveRequests they count as foreign unless allowed. */
+  readonly terrainRequests: string[];
   allowLive: boolean;
 }
 
@@ -47,6 +51,7 @@ export const test = base.extend<{ guard: Guard }>({
         foreignRequests: [],
         consoleErrors: [],
         liveRequests: [],
+        terrainRequests: [],
         allowLive: false,
       };
       page.on('request', (request) => {
@@ -54,6 +59,10 @@ export const test = base.extend<{ guard: Guard }>({
         if (url.protocol === 'data:' || url.protocol === 'blob:') return;
         if (url.host === LIVE_HOST) {
           guard.liveRequests.push(request.url());
+          if (guard.allowLive) return;
+        }
+        if (url.host === TERRAIN_HOST) {
+          guard.terrainRequests.push(request.url());
           if (guard.allowLive) return;
         }
         if (!ALLOWED_HOSTS.has(url.host)) guard.foreignRequests.push(request.url());

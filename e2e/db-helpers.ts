@@ -271,3 +271,33 @@ export function plannedArrivals(name: string): { arriveAt?: number; waitKm?: num
     );
   });
 }
+
+/**
+ * v3.1.0: the first own owl of an account falls ill as the daily roll would make it (SPEC 9.8):
+ * into the rescue centre, with the system message and its picture for the next visit.
+ */
+export function fallIll(name: string): string {
+  return withDb((db) => {
+    const owl = db
+      .prepare(
+        "SELECT o.id, o.name, o.species, o.owner_id FROM owls o JOIN users u ON u.id = o.owner_id WHERE u.name_display = ? AND o.kind = 'own' ORDER BY o.id LIMIT 1",
+      )
+      .get(name) as { id: string; name: string; species: string; owner_id: string } | undefined;
+    if (!owl) throw new Error(`no owl of ${name}`);
+    db.prepare("UPDATE owls SET state = 'sick' WHERE id = ?").run(owl.id);
+    db.prepare(
+      'INSERT OR IGNORE INTO rescue_cases (owl_id, needed, admitted_at) VALUES (?, 10, ?)',
+    ).run(owl.id, Date.now());
+    db.prepare(
+      `INSERT INTO system_messages (id, user_id, type, params, created_at, arrival_image)
+       VALUES (?, ?, 'owl_sick', ?, ?, ?)`,
+    ).run(
+      `sick${Date.now().toString(36)}`.padEnd(22, 'x').slice(0, 22),
+      owl.owner_id,
+      JSON.stringify({ owl: owl.name }),
+      Date.now(),
+      `${owl.species}:sick`,
+    );
+    return owl.name;
+  });
+}

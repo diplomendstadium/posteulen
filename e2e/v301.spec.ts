@@ -11,7 +11,7 @@ import { servePictures, setup } from './live-helpers.ts';
 /** Opens the live view (the first time with consent) and waits for the picture. */
 async function open(page: Page, first = false): Promise<void> {
   await page.getByTestId('live-button').click();
-  if (first) await page.getByRole('button', { name: 'Liveansicht erlauben' }).click();
+  if (first) await page.getByRole('button', { name: 'Nur 2D erlauben' }).click();
   await expect(page.getByTestId('live-view')).toHaveAttribute('data-state', 'running');
 }
 

@@ -51,11 +51,15 @@ describe('security headers (SPEC 6)', () => {
     }
     expect(CSP_APP).not.toContain('unsafe-inline');
     expect(CSP_APP).not.toMatch(/https?:/);
-    // v3.0: the live view – exactly one origin, only for fetch, nothing else differs (8.14).
+    // v3.0/v3.1: the live view – exactly the two origins of pictures and heights, only for
+    // fetch, nothing else differs (8.14).
     expect(CSP_APP_LIVE).toBe(
-      CSP_APP.replace("connect-src 'self'", "connect-src 'self' https://sgx.geodatenzentrum.de"),
+      CSP_APP.replace(
+        "connect-src 'self'",
+        "connect-src 'self' https://sgx.geodatenzentrum.de https://elevation-tiles-prod.s3.amazonaws.com",
+      ),
     );
-    expect(CSP_APP_LIVE.match(/https:/g)).toHaveLength(1);
+    expect(CSP_APP_LIVE.match(/https:/g)).toHaveLength(2);
     expect(appHeaders({ hsts: false, live: true })['Content-Security-Policy']).toBe(CSP_APP_LIVE);
     expect(appHeaders({ hsts: false })['Content-Security-Policy']).toBe(CSP_APP);
   });

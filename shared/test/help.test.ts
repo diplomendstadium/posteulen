@@ -1,3 +1,4 @@
+import { TERRAIN_SOURCES } from '../src/live/terrain-credits.ts';
 import { describe, expect, it } from 'vitest';
 import { ACCOUNT, GOLD, LETTER, OPERATIONS } from '../src/constants.ts';
 import { formatGold } from '../src/game/gold.ts';
@@ -206,7 +207,10 @@ describe('English view (v0.4)', () => {
     const text = helpAsText('en');
     expect(text).toContain('Explainer Bear');
     expect(text).toContain(`${formatGold(GOLD.DAILY, '.')} gold`);
-    expect(text).not.toMatch(/[äöü]/);
+    // v3.1.0: the sources of the height data stay in their own words (one is Austrian).
+    const own = TERRAIN_SOURCES.reduce((rest, source) => rest.split(source).join(''), text);
+    expect(own).not.toMatch(/[äöü]/);
+    expect(text).toContain(TERRAIN_SOURCES[0]);
   });
 
   it('translates species, descriptions, donation requests and update notes', async () => {

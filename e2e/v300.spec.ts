@@ -36,7 +36,7 @@ test.describe('Version 3.0.0: Liveansicht', () => {
     await expect(consent).toContainText('Bundesamt für Kartographie und Geodäsie (BKG)');
     await expect(consent).toContainText('IP-Adresse');
     await expect(consent).toContainText('genau 28 Tage');
-    await expect(consent.getByRole('button', { name: 'Liveansicht erlauben' })).toBeVisible();
+    await expect(consent.getByRole('button', { name: 'Nur 2D erlauben' })).toBeVisible();
     await expectAccessible(page, 'v300-live-consent');
     await consent.getByRole('button', { name: 'Lieber nicht' }).click();
     await expect(page.getByTestId('live-view')).toHaveCount(0);
@@ -57,7 +57,7 @@ test.describe('Version 3.0.0: Liveansicht', () => {
     const seen = await servePictures(page);
     await page.goto('/app/eulen');
     await page.getByTestId('live-button').click();
-    await page.getByRole('button', { name: 'Liveansicht erlauben' }).click();
+    await page.getByRole('button', { name: 'Nur 2D erlauben' }).click();
     const view = page.getByTestId('live-view');
     await expect(view).toHaveAttribute('data-state', 'running');
     await expect(view.getByRole('dialog')).toHaveCount(0);
@@ -112,7 +112,7 @@ test.describe('Version 3.0.0: Liveansicht', () => {
     await servePictures(page);
     await page.goto('/app/eulen');
     await page.getByTestId('live-button').click();
-    await page.getByRole('button', { name: 'Liveansicht erlauben' }).click();
+    await page.getByRole('button', { name: 'Nur 2D erlauben' }).click();
     await expect(page.getByTestId('live-view')).toHaveAttribute('data-state', 'running');
     const stored = await page.evaluate(() =>
       Object.entries(localStorage).filter(([key]) => key.startsWith('posteulen.live-consent.')),
@@ -170,7 +170,7 @@ test.describe('Version 3.0.0: Liveansicht', () => {
     const seen = await servePictures(page, 'fail');
     await page.goto('/app/eulen');
     await page.getByTestId('live-button').click();
-    await page.getByRole('button', { name: 'Liveansicht erlauben' }).click();
+    await page.getByRole('button', { name: 'Nur 2D erlauben' }).click();
     await expect(page.getByTestId('live-loading')).toContainText(
       'Die Satellitenbilder lassen auf sich warten',
     );
@@ -194,7 +194,7 @@ test.describe('Version 3.0.0: Liveansicht', () => {
     await servePictures(page);
     await page.goto('/app/eulen');
     await page.getByTestId('live-button').click();
-    await page.getByRole('button', { name: 'Liveansicht erlauben' }).click();
+    await page.getByRole('button', { name: 'Nur 2D erlauben' }).click();
     await expect(page.getByTestId('live-view')).toHaveAttribute('data-state', 'running');
     await page.clock.runFor(25_000);
     const ended = page.getByTestId('live-ended');

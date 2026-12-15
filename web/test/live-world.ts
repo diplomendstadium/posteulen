@@ -6,7 +6,13 @@ import { LIVE, TIME } from '@posteulen/shared/constants.ts';
 import type { Segment } from '@posteulen/shared/game/flight.ts';
 import { distanceKm } from '@posteulen/shared/game/geo.ts';
 import type { LiveTrack } from '@posteulen/shared/live/live.ts';
-import { LiveEngine, type EngineState, type Frame, type Picture } from '../src/lib/live/engine.ts';
+import {
+  LiveEngine,
+  type EngineState,
+  type Frame,
+  type Picture,
+  type TerrainSource,
+} from '../src/lib/live/engine.ts';
 
 export const HAMBURG = { lat: 53.55, lon: 10.0 };
 export const BERLIN = { lat: 52.52, lon: 13.4 };
@@ -45,8 +51,10 @@ export class World {
     this.now = now;
   }
 
-  engine(track: LiveTrack): LiveEngine {
+  /** v3.1.0: `terrain` makes it a 3D view. */
+  engine(track: LiveTrack, terrain?: TerrainSource): LiveEngine {
     return new LiveEngine(track, {
+      ...(terrain ? { terrain } : {}),
       now: () => this.now,
       requestFrame: (callback) => {
         const id = this.nextId++;
