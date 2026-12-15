@@ -58,6 +58,12 @@ function copiesDue(ctx: Context, at: number, userId?: string): Map<string, Map<s
  * letters burning in the fireplace).
  */
 export function purgeOldLetters(ctx: Context, at: number, userId?: string, after?: After): void {
+  // v3.1.0: a draft untouched for a year goes like a letter of that age (SPEC 8.4).
+  ctx.db.run(
+    `DELETE FROM letter_drafts WHERE updated_at < ?${userId === undefined ? '' : ' AND owner_id = ?'}`,
+    at - LETTER.RETENTION_MAX_DAYS * TIME.DAY,
+    ...(userId === undefined ? [] : [userId]),
+  );
   const due = copiesDue(ctx, at, userId);
   const onlyUser = userId === undefined ? '' : ' AND users.id = ?';
   const user = userId === undefined ? [] : [userId];

@@ -140,6 +140,12 @@ export const AiTest = v.strictObject({
   eventId: v.optional(Id),
 });
 
+/** v3.1.0: one version of an event letter into the other language (SPEC 10.8). */
+export const TranslateRequest = v.strictObject({
+  to: v.picklist(['de', 'en']),
+  text: v.pipe(v.string(), v.minLength(1), v.maxLength(LETTER.LARGE_MAX_CHARS)),
+});
+
 export const ExportRequest = v.strictObject({
   /** Only these events (single actions); missing = the whole bot. */
   eventIds: v.optional(v.pipe(v.array(Id), v.maxLength(1000))),

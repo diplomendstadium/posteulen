@@ -6,6 +6,7 @@
  */
 import { checkLetterMilestone } from '../messages/milestones.ts';
 import { requireStorage } from '../ops/storage.ts';
+import { deleteDraft } from './drafts.ts';
 import { christmasPaperOf } from './season.ts';
 import { owlLabel } from '../owls/globe.ts';
 import { windowStart } from '@posteulen/shared/chat-window.ts';
@@ -226,12 +227,18 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
         'SELECT COUNT(*) AS n FROM system_messages WHERE user_id = ? AND seen = 0',
         me,
       )?.n ?? 0;
+    // v3.1.0: an owl fell ill and its picture was not shown yet – at the next visit (9.8).
+    const sick =
+      ctx.db.get<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM system_messages WHERE user_id = ? AND arrival_shown = 0 AND arrival_image LIKE '%:sick'",
+        me,
+      )?.n ?? 0;
     // Whose owls rest here right now – one little owl per resting owl behind their name (8.4).
     const resting = new Map<string, number>();
     for (const { flight } of guestsOf(ctx, me))
       resting.set(flight.holder_id, (resting.get(flight.holder_id) ?? 0) + 1);
     return {
-      system: { unread: systemUnread },
+      system: { unread: systemUnread, sick },
       chats: chats.map((chat) => {
         const contact =
           chat.peer_kind === 'bot'
@@ -534,6 +541,8 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
       );
       ctx.db.run('DELETE FROM letters WHERE sender_has = 0 AND recipient_has = 0');
       ctx.db.run('DELETE FROM chats WHERE owner_id = ? AND peer_id = ?', me, peer);
+      // v3.1.0: the draft of this conversation goes with it.
+      deleteDraft(ctx, me, peer);
       if (!findContact(ctx.db, me, peer)) {
         ctx.db.run('DELETE FROM vault_entries WHERE owner_id = ? AND contact_id = ?', me, peer);
       }

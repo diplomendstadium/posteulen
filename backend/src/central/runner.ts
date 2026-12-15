@@ -34,6 +34,7 @@ import {
   personalizeInstruction,
   spontaneousInstruction,
   SUMMARY_PROMPT,
+  translateInstruction,
 } from '../bots/prompts.ts';
 import {
   centralBot,
@@ -422,6 +423,35 @@ export class CentralRunner {
       return { problem: 'limit', detail: 'Tageslimit erreicht.' };
     try {
       return { text: await filterText(this.client, key, aiModel(ctx.db), text) };
+    } catch (error) {
+      return { problem: 'error', detail: aiProblem(error) };
+    }
+  }
+
+  /**
+   * v3.1.0: translates the one filled-in version of an event letter into the other language
+   * (SPEC 10.8) – the operator's own text, so without the safety filter for players' letters.
+   */
+  async translate(text: string, to: Language): Promise<{ text: string } | AiProblem> {
+    const ctx = this.ctx;
+    const key = await loadApiKey(ctx);
+    if (!key) return { problem: 'no_key', detail: 'Es ist kein (gültiger) OpenAI-Key hinterlegt.' };
+    if (!reserveCall(ctx.db, ctx.now(), 'bots'))
+      return { problem: 'limit', detail: 'Tageslimit erreicht.' };
+    try {
+      const raw = await this.client.complete(
+        key,
+        aiModel(ctx.db),
+        [
+          { role: 'system', content: translateInstruction(to) },
+          { role: 'user', content: text },
+        ],
+        REPLY_TOKENS,
+      );
+      const result = finishCentral(raw);
+      return result === ''
+        ? { problem: 'error', detail: 'OpenAI lieferte eine leere Antwort.' }
+        : { text: result };
     } catch (error) {
       return { problem: 'error', detail: aiProblem(error) };
     }

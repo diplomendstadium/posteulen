@@ -24,12 +24,13 @@ export const CSP_APP = [
  * v3.0: the app of the players on its web address (SPEC 6, 8.14) – the same, with one exception:
  * the browser may fetch satellite pictures from the BKG for the live view. Only `connect-src`
  * is widened, only to exactly this origin; no scripts, styles, frames or pictures from there
- * (the pictures arrive by fetch and are decoded locally). The onion sites, the admin panel and
- * the bots control centre keep CSP_APP.
+ * (the pictures arrive by fetch and are decoded locally). v3.1.0: likewise the terrain tiles of
+ * the 3D view from the AWS open data bucket – only this one origin. The onion sites, the admin
+ * panel and the bots control centre keep CSP_APP.
  */
 export const CSP_APP_LIVE = CSP_APP.replace(
   "connect-src 'self'",
-  "connect-src 'self' https://sgx.geodatenzentrum.de",
+  "connect-src 'self' https://sgx.geodatenzentrum.de https://elevation-tiles-prod.s3.amazonaws.com",
 );
 
 /** The API never returns HTML, so it may load nothing at all. */

@@ -276,6 +276,7 @@ export function removeBot(
   }
   ctx.db.run('DELETE FROM letters WHERE sender_id = ? OR recipient_id = ?', bot.id, bot.id);
   ctx.db.run('DELETE FROM chats WHERE owner_id = ? AND peer_id = ?', userId, bot.id);
+  ctx.db.run('DELETE FROM letter_drafts WHERE owner_id = ? AND peer_id = ?', userId, bot.id);
   ctx.db.run(
     "DELETE FROM scheduled_events WHERE (type = 'bot_gold' AND ref = ?) OR (type = 'bot_letter' AND substr(ref, 1, 23) = ?)",
     bot.id,

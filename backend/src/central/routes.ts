@@ -9,6 +9,7 @@ import { ACCOUNT, CENTRAL_BOTS, TIME } from '@posteulen/shared/constants.ts';
 import { Id } from '@posteulen/shared/schemas/common.ts';
 import {
   AiTest,
+  TranslateRequest,
   BotCreate,
   BotDelete,
   BotSettings,
@@ -363,6 +364,14 @@ export function registerBotsCentreRoutes(app: FastifyInstance, ctx: Context): vo
         ? { history: [{ role: 'assistant' as const, content: previousText }] }
         : {}),
     });
+    return 'text' in result ? { text: result.text } : { problem: result.problem };
+  });
+
+  // v3.1.0: only one version of an event letter filled in – the other language by the AI.
+  app.post('/api/bots/:id/translate', { preHandler: authenticated }, async (request) => {
+    const body = parse(TranslateRequest, request.body);
+    botOf(request);
+    const result = await ctx.centralBots.translate(body.text, body.to);
     return 'text' in result ? { text: result.text } : { problem: result.problem };
   });
 

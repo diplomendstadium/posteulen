@@ -110,7 +110,16 @@ export function admit(ctx: Context, owl: OwlRow, at: number, after: After): void
     ownCareNeeded(ctx.random()),
     at,
   );
-  addSystemMessage(ctx, owl.owner_id, 'owl_sick', { owl: owlLabel(owl) }, at, after);
+  // v3.1.0: with the picture of the sick owl, shown once at the next opportunity (SPEC 9.8).
+  addSystemMessage(
+    ctx,
+    owl.owner_id,
+    'owl_sick',
+    { owl: owlLabel(owl) },
+    at,
+    after,
+    `${owl.species}:sick`,
+  );
   ctx.push.notify(owl.owner_id, 'owl_sick', owl.id, at, after);
   // v2.0.0: a sick owl cannot be swapped – its offer goes (SPEC 9.13).
   pruneOffersOfOwl(ctx, owl.id, at, after);

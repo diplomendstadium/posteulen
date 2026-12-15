@@ -72,6 +72,14 @@ export const LETTER = {
   REST_HOURS_DEFAULT_LOAN: 24,
 } as const;
 
+/** v3.1.0: letter drafts (SPEC 8.4) – one per conversation, encrypted and padded. */
+export const DRAFT = {
+  /** The plain draft is padded to a multiple of this many bytes before encrypting. */
+  PADDED_BLOCK_BYTES: 4096,
+  /** Largest stored draft (base64url of nonce, padded text and tag; a full long letter fits). */
+  MAX_BLOB_CHARS: 90_000,
+} as const;
+
 export const FLIGHT = {
   BASE_SPEED_KMH: 25,
   ENERGY_PER_KM_NIGHT: 1,
@@ -651,4 +659,74 @@ export const LIVE = {
   DAY_MS: 60 * MINUTE,
   /** v3.0.1: at most this much counts between two checks – a device asleep does not use it up. */
   MAX_COUNTED_STEP_MS: 5_000,
+} as const;
+
+/**
+ * v3.1.0: the 3D view of the live view (SPEC 8.14) – terrain from the Terrain Tiles of the AWS
+ * open data registry (Terrarium PNG, Web Mercator), the satellite pictures of the BKG draped on
+ * top, seen over the owl's shoulder.
+ */
+export const LIVE_3D = {
+  /** Original bucket (us-east-1); the EU replica answers every object with 403 (D-605). */
+  TERRAIN_URL: 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium',
+  TERRAIN_ORIGIN: 'https://elevation-tiles-prod.s3.amazonaws.com',
+  /** Zoom of the Terrarium tiles: about 25 m per pixel in central Europe. */
+  TERRAIN_ZOOM: 12,
+  TERRAIN_TILE_PX: 256,
+  /** A terrain tile larger than this is no Terrarium tile of 256 × 256 pixels. */
+  TERRAIN_MAX_BYTES: 1024 * 1024,
+  /** Terrain tiles fetched at the same time (all from the same host). */
+  TERRAIN_PARALLEL: 4,
+  /** Decoded terrain tiles kept in memory while the view is open (about 256 KB each). */
+  TERRAIN_CACHE_TILES: 48,
+  /** Heights below this (the sea floor of the bathymetry) are drawn at sea level. */
+  SEA_LEVEL_M: 0,
+  /** Samples of the height grid per picture piece: one per this many metres. */
+  HEIGHT_SAMPLE_M: 40,
+  HEIGHT_GRID_MAX: 512,
+  /** Camera: tilt from the vertical, vertical field of view (degrees). */
+  CAMERA_TILT_DEG: 35,
+  CAMERA_FOV_DEG: 50,
+  /** Terrain heights are drawn this much higher (gentle exaggeration). */
+  EXAGGERATION: 1.3,
+  /** Sight distance ahead of the owl: 10 km on tall phone screens, 6 km on wide ones. */
+  SIGHT_MIN_M: 6_000,
+  SIGHT_MAX_M: 10_000,
+  /**
+   * The circle that must be covered by picture and heights: at most this wide (a piece of 2 048
+   * pixels then still lasts for minutes). Only very wide screens reach it; beyond, the haze.
+   */
+  VIEW_RADIUS_MAX_M: 8000,
+  /** The owl sits this far down the screen (0.5 = the middle). */
+  OWL_SCREEN_Y: 0.58,
+  /** Height of the owl above the ground, at least and normally (metres, drawn). */
+  OWL_MIN_CLEARANCE_M: 80,
+  OWL_CLEARANCE_M: 250,
+  /** It looks this far ahead (at least; else 150 s of flight) and climbs at most so steeply. */
+  LOOKAHEAD_MIN_M: 1_500,
+  LOOKAHEAD_SECONDS: 150,
+  CLIMB_SLOPE: 0.35,
+  /** Time constant of the damped height of the owl (and with it the camera). */
+  ALTITUDE_SMOOTH_MS: 4_000,
+  /** The camera keeps at least this much above the ground below it. */
+  CAMERA_CLEARANCE_M: 300,
+  /** Terrain pieces (chunks) per side of a picture piece, and their levels of detail. */
+  CHUNKS: 8,
+  LOD_SEGMENTS: [32, 16, 8],
+  /** Chunks nearer to the owl than these distances (× sight distance) get the finer levels. */
+  LOD_DISTANCES: [0.35, 0.7],
+  /** Frames: if fewer than this many per second arrive for a while, the detail goes down … */
+  SLOW_FPS: 20,
+  /** … and below this at the lowest level for so long, the view goes back to 2D. */
+  TOO_SLOW_FPS: 12,
+  PERF_WINDOW_MS: 3_000,
+  TOO_SLOW_MS: 6_000,
+  /** Largest picture texture (pixels per side); pieces are at most this large anyway. */
+  MAX_TEXTURE_PX: 2048,
+  /** Pixel ratio of the 3D picture at the best and the lowest level of detail. */
+  MAX_PIXEL_RATIO: 1.5,
+  MIN_PIXEL_RATIO: 0.75,
+  /** Gentle shading of slopes (share of the light) and the haze in the distance. */
+  SHADING: 0.28,
+  HAZE: 0.55,
 } as const;

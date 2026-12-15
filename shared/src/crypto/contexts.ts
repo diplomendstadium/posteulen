@@ -12,6 +12,8 @@ export const CONTEXTS = {
   AD_IDENTITY_KEYS: 'PostEulen/ad/identity-keys/v1',
   AD_VAULT: 'PostEulen/ad/vault/v1',
   AD_REQUEST_LABEL: 'PostEulen/ad/request-label/v1',
+  /** v3.1.0: a letter draft of one conversation (SPEC 8.4). */
+  AD_DRAFT: 'PostEulen/ad/draft/v1',
 } as const;
 
 /** Server-side derivations from the root secret (SPEC Anhang L.2). */

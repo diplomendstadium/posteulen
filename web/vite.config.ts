@@ -7,7 +7,8 @@ import { textsOf } from '@posteulen/shared/texts/en.ts';
 
 /**
  * Injects the list of app-shell files and a build id into the service worker (D-08).
- * Owl images are deliberately excluded: they are loaded on demand (SPEC 9.2.6).
+ * Owl images are deliberately excluded: they are loaded on demand (SPEC 9.2.6). So is the 3D
+ * library of the live view (v3.1, SPEC 8.14): only who opens the view in 3D loads it.
  */
 function serviceWorkerManifest(): Plugin {
   return {
@@ -20,6 +21,7 @@ function serviceWorkerManifest(): Plugin {
           (file) => /\.(js|css|html|webmanifest|woff2)$/.test(file) || file.startsWith('icons/'),
         )
         .filter((file) => !file.includes('owl-'))
+        .filter((file) => !file.startsWith('assets/renderer3d-'))
         .sort();
       const publicFiles = listFiles(path.resolve(import.meta.dirname, 'public')).filter(
         (file) => !path.basename(file).startsWith('.'),
@@ -108,6 +110,8 @@ export default defineConfig({
         entryFileNames: (chunk) => (chunk.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js'),
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]',
+        // v3.1: licence notes of bundled libraries (three.js, MIT) stay in the files.
+        comments: { legal: true, annotation: false, jsdoc: false },
       },
     },
   },

@@ -51,3 +51,46 @@ export function toGrid(point: Point): GridPoint {
         (Math.cos(BETA0) * Math.sin(beta) - Math.sin(BETA0) * Math.cos(beta) * Math.cos(dLon)),
   };
 }
+
+const E4 = E2 * E2;
+const E6 = E4 * E2;
+
+/**
+ * v3.1.0: EPSG:3035 (metres) → geographic position (degrees) – the inverse of `toGrid` after
+ * EPSG Guidance Note 7-2 (authalic latitude, series to third order in e², refined by Newton's
+ * method; error far below a millimetre). The 3D view needs it to find the height of every point of a picture.
+ */
+export function fromGrid(grid: GridPoint): Point {
+  const x = grid.e - FE;
+  const y = grid.n - FN;
+  const rho = Math.hypot(x / D, D * y);
+  if (rho < 1e-9) return { lat: (LAT0 * 180) / Math.PI, lon: (LON0 * 180) / Math.PI };
+  const c = 2 * Math.asin(Math.min(1, rho / (2 * RQ)));
+  const betaP = Math.asin(
+    Math.max(
+      -1,
+      Math.min(1, Math.cos(c) * Math.sin(BETA0) + (D * y * Math.sin(c) * Math.cos(BETA0)) / rho),
+    ),
+  );
+  const lon =
+    LON0 +
+    Math.atan2(
+      x * Math.sin(c),
+      D * rho * Math.cos(BETA0) * Math.cos(c) - D * D * y * Math.sin(BETA0) * Math.sin(c),
+    );
+  let lat =
+    betaP +
+    (E2 / 3 + (31 * E4) / 180 + (517 * E6) / 5040) * Math.sin(2 * betaP) +
+    ((23 * E4) / 360 + (251 * E6) / 3780) * Math.sin(4 * betaP) +
+    ((761 * E6) / 45360) * Math.sin(6 * betaP);
+  // Two Newton steps on q(φ) = qp · sin β′ (Snyder 3-16): the series alone is good to a millimetre.
+  const target = QP * Math.sin(betaP);
+  for (let i = 0; i < 2 && Math.abs(Math.cos(lat)) > 1e-12; i++) {
+    const s = Math.sin(lat);
+    const w = 1 - E2 * s * s;
+    lat +=
+      ((w * w) / (2 * Math.cos(lat))) *
+      (target / (1 - E2) - s / w + (1 / (2 * E)) * Math.log((1 - E * s) / (1 + E * s)));
+  }
+  return { lat: (lat * 180) / Math.PI, lon: (lon * 180) / Math.PI };
+}

@@ -14,6 +14,7 @@
     "@fontsource/playwrite-de-va": "5.3.0",
     "@serenity-kit/opaque": "1.1.0",
     "altcha-lib": "2.10.0",
-    "svelte": "5.59.2"
+    "svelte": "5.59.2",
+    "three": "0.187.0"
   }
 }

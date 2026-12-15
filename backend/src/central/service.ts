@@ -152,6 +152,7 @@ function detachPlayer(
     botId,
   );
   ctx.db.run('DELETE FROM chats WHERE owner_id = ? AND peer_id = ?', userId, botId);
+  ctx.db.run('DELETE FROM letter_drafts WHERE owner_id = ? AND peer_id = ?', userId, botId);
   ctx.db.run('DELETE FROM central_bot_inbox WHERE bot_id = ? AND user_id = ?', botId, userId);
   ctx.db.run(
     "UPDATE central_bot_deliveries SET state = 'dropped' WHERE bot_id = ? AND user_id = ? AND state IN ('pending', 'started')",
@@ -235,6 +236,7 @@ export function deleteCentralBot(ctx: Context, botId: string, now: number, after
     finishFlight(ctx, flight.id);
   ctx.db.run('DELETE FROM letters WHERE sender_id = ? OR recipient_id = ?', botId, botId);
   ctx.db.run('DELETE FROM chats WHERE peer_id = ?', botId);
+  ctx.db.run('DELETE FROM letter_drafts WHERE peer_id = ?', botId);
   ctx.db.run(
     "DELETE FROM scheduled_events WHERE type IN ('cbot_event', 'cbot_archive') AND ref IN (SELECT id FROM central_bot_events WHERE bot_id = ?)",
     botId,
