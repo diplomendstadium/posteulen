@@ -280,10 +280,18 @@ export async function showSystemArrivals(messages?: readonly SystemMessage[]): P
     // `species:chick` marks a chick: its arrival shows the chick picture (9.2.6). v0.7:
     // `species:home` is an own owl back home – on the window sill by day or by candlelight,
     // depending on whether it is light at the user's (fictional) home when it is shown.
-    // v1.5.0: `species:chick:<look>` – the chick look it got here (0, 1 or 2).
+    // v1.5.0: `species:chick:<look>` – the chick look it got here (0, 1 or 2). v3.1.0:
+    // `species:sick` – an own owl fell ill and went to the rescue centre.
     const [species = '', variant, look] = (message.arrivalImage ?? '').split(':');
     const name = String(message.params['owl'] ?? '');
     queueOwlImage(() => {
+      // v3.1.0: an own owl fell ill – its sick picture, by day or at night at home (9.8).
+      if (variant === 'sick')
+        return {
+          species,
+          kind: homeLight().day ? 'sick' : 'sickNight',
+          caption: fill(t.owls.fellIll, { name }),
+        };
       if (variant === 'home') {
         const home = account.profile?.home;
         const day = home ? isDay(Date.now(), home.lat, home.lon) : true;
@@ -318,12 +326,16 @@ async function refresh(topics: readonly Topic[]): Promise<void> {
   const tasks: Promise<void>[] = [];
   if (topics.includes('chats') || topics.includes('system')) {
     tasks.push(
-      get<{ chats: ChatSummary[]; system: { unread: number } }>('/api/chats').then((result) => {
-        if (!current()) return;
-        live.chats = result.chats;
-        live.systemUnread = result.system.unread;
-        live.chatVersion++;
-      }),
+      get<{ chats: ChatSummary[]; system: { unread: number; sick?: number } }>('/api/chats').then(
+        (result) => {
+          if (!current()) return;
+          live.chats = result.chats;
+          live.systemUnread = result.system.unread;
+          live.chatVersion++;
+          // v3.1.0: an owl that fell ill shows itself at the next visit, like a landing (9.8).
+          if ((result.system.sick ?? 0) > 0) void showSystemArrivals().catch(() => undefined);
+        },
+      ),
     );
   }
   if (topics.includes('contacts')) {

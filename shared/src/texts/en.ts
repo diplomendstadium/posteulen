@@ -391,6 +391,12 @@ export const en: Texts = {
     withChick: 'Comes with: the chick {owl}',
     withSpecies: 'Comes with: an owl ({species})',
     withItems: 'Comes with: {items}',
+    /** v3.1.0: letter drafts (SPEC 8.4). */
+    draftSave: 'Save as draft',
+    draftSaved:
+      'Draft saved ({time}). It will be waiting here when you come back – only you can read it.',
+    draftRestored: 'Your draft from {time} is back on the desk.',
+    draftDiscard: 'Discard draft',
     send: 'Send',
     sent: 'The owl has taken off.',
     tooLong: 'The text is too long.',
@@ -830,6 +836,8 @@ export const en: Texts = {
     /** v1.1 */
     arrivesFrom: '{name} has landed and brings you post from {from}.',
     backHome: '{name} is back home',
+    /** v3.1.0: an own owl fell ill (SPEC 9.8), shown once at the next opportunity. */
+    fellIll: '{name} has fallen ill and is now being cared for at the rescue centre',
     flewOff: '{name} has flown off into freedom',
     backHomeLetter: '{name} is back home – with a reply',
     backHomeLetters: '{name} is back home – with {count} replies',
@@ -1164,6 +1172,32 @@ export const en: Texts = {
       'No letter contents, user names or account data are sent. Your browser sends neither cookies nor the address of the page the request comes from.',
     consentKeep:
       'Only this browser remembers your consent, only for this account and for exactly 28 days. You can withdraw it at any time in the settings. If you decline, everything else stays as it is.',
+    /** v3.1.0: the 3D view – heights from a second provider, asked for separately. */
+    consentTerrain:
+      'For the 3D view with mountains, valleys and hills, height data is added: the freely available “Terrain Tiles” from the open data offering of Amazon Web Services (AWS). Your browser fetches them directly from an Amazon server in the USA. In doing so, Amazon learns your IP address and which map tiles are requested – so it, too, learns roughly where your owl is flying. Here as well, your browser sends neither cookies nor the address of the page. Without this consent, the live view is flat from above (2D), and your browser only asks the BKG.',
+    terrainTitle: 'Mountains and valleys in 3D?',
+    terrainKeep:
+      'This consent, too, is remembered only by this browser, only for this account and for exactly 28 days; you can withdraw it at any time in the settings.',
+    allow3d: 'Allow in 3D',
+    allow2d: 'Allow 2D only',
+    allowTerrain: 'Allow 3D',
+    switchTo3d: '3D: view with mountains and valleys',
+    switchTo2d: '2D: flat view from above',
+    owlAlt3d: '{owl} in flight',
+    fallbackNoWebgl:
+      'Sadly, this device cannot draw the 3D view. Your owl flies on in the flat view.',
+    fallbackSlow:
+      'The 3D view is too demanding for this device right now. Your owl flies on in the flat view.',
+    fallbackHeights:
+      'No height data is coming in for this area at the moment. Your owl flies on in the flat view.',
+    fallbackError: 'Something got stuck in the 3D view. Your owl flies on in the flat view.',
+    creditTerrain: 'Heights: Terrain Tiles (Mapzen, AWS), incl. EU-DEM (Copernicus), USGS, NOAA –',
+    creditTerrainLink: 'all sources',
+    settingsTerrainGranted:
+      'You have allowed the height data for the 3D view until {date}. For it, your browser loads map tiles from a server of Amazon Web Services (AWS) in the USA.',
+    revokeTerrain: 'Withdraw the height data only',
+    revokedTerrain:
+      'Height data withdrawn. The live view shows your owl flat from above again until you agree to the 3D view once more.',
     allow: 'Allow live view',
     decline: 'No, thanks',
     close: 'Close live view',
@@ -1205,7 +1239,7 @@ export const en: Texts = {
       'The live view is not allowed in this browser. PostEulen asks you before it loads pictures from another server for the first time.',
     revoke: 'Withdraw consent',
     revoked:
-      'Consent withdrawn. This browser no longer loads satellite pictures until you agree again.',
+      'Consent withdrawn. This browser no longer loads satellite pictures or height data until you agree again.',
   },
   /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
   maintenance: {
@@ -1707,6 +1741,11 @@ export const en: Texts = {
     edit: 'Edit',
     deleteEvent: 'Delete',
     deleteEventConfirm: 'Really delete this event?',
+    /** v3.1.0: only one of the four versions of the letter is filled in (SPEC 10.8). */
+    oneTextConfirm:
+      'You have filled in only one of the four versions. Use this letter for all four fields (first contact and follow-up, German and English)? If a working OpenAI key is stored, it is translated into the other language automatically.',
+    oneTextUntranslated:
+      'The automatic translation did not work – the letter now stands in all four fields in the same language.',
     plannedTitle: 'Planned events (in order)',
     plannedNone: 'No planned events.',
     summaryMove: 'Move',

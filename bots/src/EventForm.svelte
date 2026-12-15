@@ -149,9 +149,44 @@
     }
   }
 
+  /**
+   * v3.1.0: only one of the four versions filled in – after a question, it is used for all four
+   * fields: copied to the other variant, and translated into the other language by the AI if a
+   * working key is stored (otherwise copied as well). Returns false if the operator declined, and
+   * a note if the translation did not work.
+   */
+  async function completeTexts(): Promise<false | string | undefined> {
+    if (!withLetter) return undefined;
+    const filled = fields.filter(([language, variant]) => letter.texts[language][variant].trim());
+    const only = filled.length === 1 ? filled[0] : undefined;
+    if (!only) return undefined;
+    if (!confirm(t.centre.oneTextConfirm)) return false;
+    const [language, variant] = only;
+    const text = letter.texts[language][variant];
+    const other = language === 'de' ? 'en' : 'de';
+    letter.texts[language] = { first: text, follow: text };
+    let translated = text;
+    let note: string | undefined;
+    try {
+      const result = await api<{ text?: string; problem?: string }>(
+        'POST',
+        `/api/bots/${bot.id}/translate`,
+        { to: other, text },
+      );
+      if (result.text) translated = result.text;
+      else if (result.problem !== 'no_key') note = t.centre.oneTextUntranslated;
+    } catch {
+      note = t.centre.oneTextUntranslated;
+    }
+    letter.texts[other] = { first: translated, follow: translated };
+    return note;
+  }
+
   const save = (submit: SubmitEvent) => {
     submit.preventDefault();
     return run(async () => {
+      const note = await completeTexts();
+      if (note === false) return;
       if (event && started) {
         const checked = await confirmEventEdit(password, withCode ? code : undefined);
         if (checked === 'wrong') {
@@ -177,12 +212,13 @@
             token: checked.token,
           },
         );
-        ondone(fill(t.centre.pastEdited, { ...result }));
+        const edited = fill(t.centre.pastEdited, { ...result });
+        ondone(note ? `${edited} ${note}` : edited);
         return;
       }
       if (event) await api('PUT', `/api/bots/${bot.id}/events/${event.id}`, body());
       else await api('POST', `/api/bots/${bot.id}/events`, body());
-      ondone();
+      ondone(note);
     });
   };
 

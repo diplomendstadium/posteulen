@@ -17,6 +17,8 @@
   let editing = $state<EventView | 'new' | null>(null);
   let selected = $state<string[]>([]);
   let error = $state<string | null>(null);
+  /** v3.1.0: a note of the form after saving (e.g. the translation did not work). */
+  let notice = $state<string | null>(null);
 
   function summary(event: EventView): string {
     const parts: string[] = [];
@@ -57,8 +59,9 @@
     <EventForm
       {bot}
       event={editing === 'new' ? null : editing}
-      ondone={() => {
+      ondone={(note) => {
         editing = null;
+        notice = note ?? null;
         onchanged();
       }}
     />
@@ -66,6 +69,7 @@
 {/if}
 
 <h2 class="plate">{t.centre.plannedTitle}</h2>
+{#if notice}<p class="card notice" role="status">{notice}</p>{/if}
 {#if error}<p class="error" role="alert">⚠ {error}</p>{/if}
 {#if events.length === 0}
   <p class="card">{t.centre.plannedNone}</p>
@@ -109,6 +113,10 @@
 {/if}
 
 <style>
+  .notice {
+    font-weight: 700;
+  }
+
   .events {
     list-style: none;
     padding: 0;

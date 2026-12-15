@@ -603,6 +603,24 @@
     }
   }
 
+  /*
+   * v3.1.0: screens of low pixel density (typically large monitors): the sheets stand straight.
+   * A turned sheet inside the shadow filter is drawn as a layer without subpixel smoothing and
+   * hinting, and its glyphs fall obliquely on the pixel grid – the hairlines of the school script
+   * (about one pixel wide) then looked blurred. There, without the filter, the text keeps the
+   * sharp smoothing of the system (the deckle edge stays). On dense screens nobody sees that.
+   */
+  @media (max-resolution: 1.5dppx) {
+    .sheet,
+    .mine .sheet {
+      transform: none;
+    }
+
+    .letter {
+      filter: none;
+    }
+  }
+
   /* v1.5.2: what came with the letter – one clearly visible plate for every kind (SPEC 8.4). */
   .enclosure {
     display: flex;

@@ -24,6 +24,9 @@
   import { status } from '../lib/status.svelte.ts';
   import { account } from '../lib/auth.svelte.ts';
   import { isChristmas } from '@posteulen/shared/game/season.ts';
+  import { currentContext, isCurrent } from '../lib/context.ts';
+  import { deleteDraft, loadDraft, saveDraft, type LetterDraft } from '../lib/drafts.ts';
+  import { dateTime } from '../lib/format.ts';
 
   let {
     peerId,
@@ -93,6 +96,12 @@
   let loading = $state(false);
   let error = $state<string | null>(null);
   let sentNotice = $state(false);
+  /**
+   * v3.1.0: the draft of this conversation (SPEC 8.4) – `restored` when the field was filled
+   * from it on opening, `saved` right after saving; null otherwise.
+   */
+  let draftNote = $state<{ kind: 'restored' | 'saved'; at: number } | null>(null);
+  let draftBusy = $state(false);
 
   const chosen = $derived(prepared?.find((choice) => choice.id === owlId) ?? null);
   const guestChosen = $derived(chosen?.guest === true);
@@ -248,10 +257,88 @@
     void loadChoices();
   }
 
+  /**
+   * v3.1.0: fills the field from the saved draft. Text and ASCII mode always; recipients, owl,
+   * rest and arrival only when the editor was not opened for a certain owl (owl card) – and only
+   * what still fits (recipients one can write to, an arrival still to come).
+   */
+  function restoreDraft(draft: LetterDraft): void {
+    text = sanitizeLetterText(draft.text).text;
+    mono = asciiMode && draft.mono;
+    if (presetOwl !== null || replying) return;
+    if (!bot) {
+      const allowed = draft.recipients.filter(
+        (id) => id === peerId || candidates.some((contact) => contact.userId === id),
+      );
+      recipients = allowed.length > 0 ? allowed : [peerId];
+      restManual = draft.rest;
+      arriveAt = draft.arriveAt !== null && draft.arriveAt > Date.now() ? draft.arriveAt : null;
+    }
+    owlId = draft.owlId;
+  }
+
+  async function openDraft(): Promise<void> {
+    const context = currentContext();
+    if (!context) return;
+    try {
+      const found = await loadDraft(context, peerId);
+      // Something typed meanwhile wins over the draft.
+      if (!isCurrent(context) || !found || text !== '') return;
+      restoreDraft(found.draft);
+      draftNote = { kind: 'restored', at: found.savedAt };
+    } catch {
+      // Without the draft the field simply stays empty.
+    }
+  }
+
+  async function storeDraft(): Promise<void> {
+    const context = currentContext();
+    if (!context || draftBusy || !status.online || text.trim() === '') return;
+    draftBusy = true;
+    error = null;
+    try {
+      const at = await saveDraft(context, peerId, {
+        text,
+        recipients,
+        owlId,
+        rest: restManual,
+        mono: asciiMode && mono,
+        arriveAt,
+      });
+      if (!isCurrent(context)) return;
+      sentNotice = false;
+      draftNote = { kind: 'saved', at };
+    } catch (caught) {
+      if (isCurrent(context)) error = errorMessage(caught);
+    } finally {
+      draftBusy = false;
+    }
+  }
+
+  async function discardDraft(): Promise<void> {
+    const context = currentContext();
+    if (!context || draftBusy) return;
+    draftBusy = true;
+    try {
+      await deleteDraft(context, peerId);
+      if (!isCurrent(context)) return;
+      draftNote = null;
+      text = '';
+      mono = false;
+    } catch (caught) {
+      if (isCurrent(context)) error = errorMessage(caught);
+    } finally {
+      draftBusy = false;
+    }
+  }
+
   onMount(() => {
-    // v0.8.5: several recipients from an owl card are sorted like added ones.
-    if (recipients.length > 1) void setRecipients(recipients);
-    else void loadChoices();
+    // v3.1.0: the draft first – it may bring recipients and an owl of its own.
+    void openDraft().finally(() => {
+      // v0.8.5: several recipients from an owl card are sorted like added ones.
+      if (recipients.length > 1) void setRecipients(recipients);
+      else void loadChoices();
+    });
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible' && !busy && Date.now() - preparedAt >= REFRESH_MS)
         void loadChoices();
@@ -278,6 +365,7 @@
     if (text.trim() === '') return void sendFailed(t.letters.empty);
     if (count > max) return void sendFailed(t.letters.tooLong);
     busy = true;
+    const context = currentContext();
     try {
       // Bots: plain text, one recipient (SPEC 10.1); people: end-to-end encrypted (5.8).
       const result = bot
@@ -300,6 +388,10 @@
       arriveAt = null;
       sentCount += 1;
       sentNotice = true;
+      draftNote = null;
+      // v3.1.0: sending removes the draft of this conversation (SPEC 8.4) – always, also one
+      // saved in another browser or one that could not be opened here.
+      if (context) void deleteDraft(context, peerId).catch(() => undefined);
       onsent();
       // The owl has flown: a fresh choice for the next letter (a bot takes one letter a day,
       // so its editor closes anyway).
@@ -458,14 +550,45 @@
   {#if live.storageFull}<p class="notice" role="status" data-testid="storage-notice">
       <span aria-hidden="true">🏰</span><span>{t.banner.storageFull}</span>
     </p>{/if}
-  <button
-    class="button"
-    type="button"
-    disabled={busy || !status.online || !owlId || !prepared || live.storageFull}
-    onclick={() => void send()}
-  >
-    {t.letters.send}
-  </button>
+  <p class="actions">
+    <button
+      class="button"
+      type="button"
+      disabled={busy || !status.online || !owlId || !prepared || live.storageFull}
+      onclick={() => void send()}
+    >
+      {t.letters.send}
+    </button>
+    <!-- v3.1.0: keep the letter for later instead of sending it (SPEC 8.4). -->
+    <button
+      class="button secondary"
+      type="button"
+      data-testid="draft-save"
+      disabled={draftBusy || busy || !status.online || text.trim() === '' || live.storageFull}
+      onclick={() => void storeDraft()}
+    >
+      {t.letters.draftSave}
+    </button>
+  </p>
+  {#if draftNote}<p class="notice" role="status" data-testid="draft-note">
+      <span aria-hidden="true">📜</span><span>
+        {fill(draftNote.kind === 'saved' ? t.letters.draftSaved : t.letters.draftRestored, {
+          time: dateTime(draftNote.at),
+        })}
+      </span>
+    </p>
+    {#if draftNote.kind === 'restored'}<p>
+        <button
+          class="button secondary"
+          type="button"
+          data-testid="draft-discard"
+          disabled={draftBusy || !status.online}
+          onclick={() => void discardDraft()}
+        >
+          {t.letters.draftDiscard}
+        </button>
+      </p>{/if}
+  {/if}
   {#if sentNotice}<p class="notice" role="status">
       <span aria-hidden="true">🦉</span><span>{t.letters.sent}</span>
     </p>{/if}
@@ -583,5 +706,12 @@
   .hint {
     color: var(--ink-soft);
     font-size: 0.9rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0;
   }
 </style>

@@ -410,6 +410,12 @@ export const de = {
     withChick: 'Mit dabei: das Küken {owl}',
     withSpecies: 'Mit dabei: eine Eule ({species})',
     withItems: 'Mit dabei: {items}',
+    /** v3.1.0: letter drafts (SPEC 8.4). */
+    draftSave: 'Als Entwurf speichern',
+    draftSaved:
+      'Entwurf gespeichert ({time}). Wenn du wiederkommst, steht er hier bereit – nur du kannst ihn lesen.',
+    draftRestored: 'Dein Entwurf vom {time} liegt wieder auf dem Schreibtisch.',
+    draftDiscard: 'Entwurf verwerfen',
     send: 'Absenden',
     sent: 'Die Eule ist losgeflogen.',
     tooLong: 'Der Text ist zu lang.',
@@ -875,6 +881,8 @@ export const de = {
     /** v1.1: landing with a letter, shown at the first opportunity. */
     arrivesFrom: '{name} ist gelandet und bringt dir Post von {from}.',
     backHome: '{name} ist wieder zu Hause',
+    /** v3.1.0: an own owl fell ill (SPEC 9.8), shown once at the next opportunity. */
+    fellIll: '{name} ist krank geworden und wird jetzt in der Rettungsstation gepflegt',
     flewOff: '{name} ist in die Freiheit davongeflogen',
     backHomeLetter: '{name} ist wieder zu Hause – mit einem Antwortbrief',
     backHomeLetters: '{name} ist wieder zu Hause – mit {count} Antwortbriefen',
@@ -1219,6 +1227,33 @@ export const de = {
       'Nicht übermittelt werden Briefinhalte, Benutzernamen und Kontodaten. Cookies und die Adresse der Seite, von der die Anfrage kommt, schickt dein Browser dabei nicht mit.',
     consentKeep:
       'Deine Zustimmung merkt sich nur dieser Browser, nur für dieses Konto und genau 28 Tage. In den Einstellungen kannst du sie jederzeit widerrufen. Lehnst du ab, bleibt alles andere wie gewohnt.',
+    /** v3.1.0: the 3D view – heights from a second provider, asked for separately. */
+    consentTerrain:
+      'Für die Ansicht in 3D mit Bergen, Tälern und Hügeln kommen Höhendaten dazu: die frei verfügbaren „Terrain Tiles“ aus dem Open-Data-Angebot von Amazon Web Services (AWS). Dein Browser holt sie direkt von einem Server von Amazon in den USA ab. Dabei erfährt Amazon deine IP-Adresse und welche Kartenkacheln angefragt werden – also ebenfalls ungefähr, wo deine Eule fliegt. Cookies und die Adresse der Seite schickt dein Browser auch hier nicht mit. Ohne diese Zustimmung gibt es die Liveansicht flach von oben (2D), dann fragt dein Browser nur beim BKG an.',
+    terrainTitle: 'Berge und Täler in 3D?',
+    terrainKeep:
+      'Auch diese Zustimmung merkt sich nur dieser Browser, nur für dieses Konto und genau 28 Tage; in den Einstellungen kannst du sie jederzeit widerrufen.',
+    allow3d: 'In 3D erlauben',
+    allow2d: 'Nur 2D erlauben',
+    allowTerrain: '3D erlauben',
+    switchTo3d: '3D: Ansicht mit Bergen und Tälern',
+    switchTo2d: '2D: flache Ansicht von oben',
+    owlAlt3d: '{owl} im Flug',
+    fallbackNoWebgl:
+      'Dieses Gerät kann die Ansicht in 3D leider nicht zeichnen. Deine Eule fliegt in der flachen Ansicht weiter.',
+    fallbackSlow:
+      'Die Ansicht in 3D ist für dieses Gerät gerade zu anstrengend. Deine Eule fliegt in der flachen Ansicht weiter.',
+    fallbackHeights:
+      'Für diese Gegend kommen gerade keine Höhendaten. Deine Eule fliegt in der flachen Ansicht weiter.',
+    fallbackError:
+      'Bei der Ansicht in 3D hat etwas gehakt. Deine Eule fliegt in der flachen Ansicht weiter.',
+    creditTerrain: 'Höhen: Terrain Tiles (Mapzen, AWS), u. a. EU-DEM (Copernicus), USGS, NOAA –',
+    creditTerrainLink: 'alle Quellen',
+    settingsTerrainGranted:
+      'Die Höhendaten für die Ansicht in 3D hast du bis {date} erlaubt. Dafür lädt dein Browser Kartenkacheln von einem Server von Amazon Web Services (AWS) in den USA.',
+    revokeTerrain: 'Nur die Höhendaten widerrufen',
+    revokedTerrain:
+      'Höhendaten widerrufen. Die Liveansicht zeigt deine Eule wieder flach von oben, bis du der Ansicht in 3D wieder zustimmst.',
     allow: 'Liveansicht erlauben',
     decline: 'Lieber nicht',
     close: 'Liveansicht schließen',
@@ -1260,7 +1295,7 @@ export const de = {
       'Die Liveansicht ist in diesem Browser nicht erlaubt. PostEulen fragt dich, bevor sie zum ersten Mal Bilder von einem fremden Server lädt.',
     revoke: 'Zustimmung widerrufen',
     revoked:
-      'Zustimmung widerrufen. Dieser Browser lädt keine Satellitenbilder mehr, bis du wieder zustimmst.',
+      'Zustimmung widerrufen. Dieser Browser lädt keine Satellitenbilder und Höhendaten mehr, bis du wieder zustimmst.',
   },
   /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
   maintenance: {
@@ -1783,6 +1818,11 @@ export const de = {
     edit: 'Bearbeiten',
     deleteEvent: 'Löschen',
     deleteEventConfirm: 'Dieses Event wirklich löschen?',
+    /** v3.1.0: only one of the four versions of the letter is filled in (SPEC 10.8). */
+    oneTextConfirm:
+      'Du hast nur eine der vier Fassungen ausgefüllt. Soll dieser Brief für alle vier Felder verwendet werden (Erstkontakt und Folgebrief, Deutsch und Englisch)? Ist ein funktionierender OpenAI-Key hinterlegt, wird er dabei für die andere Sprache automatisch übersetzt.',
+    oneTextUntranslated:
+      'Die automatische Übersetzung hat nicht geklappt – der Brief steht jetzt in allen vier Feldern in derselben Sprache.',
     plannedTitle: 'Geplante Events (chronologisch)',
     plannedNone: 'Keine geplanten Events.',
     summaryMove: 'Umzug',

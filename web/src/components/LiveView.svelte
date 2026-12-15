@@ -8,6 +8,12 @@
    * leaves the area of the mosaic; in the background it pauses completely. v3.0.1: one opening
    * lasts at most 5 minutes, and an account watches at most 60 minutes per UTC day in this
    * browser – shown once as a calm line, never as a countdown.
+   *
+   * v3.1.0: the same flight in 3D – the satellite picture draped over the terrain, seen over the
+   * owl's shoulder (three.js, loaded only here). The heights come from a second provider and need
+   * a consent of their own; the flat view (2D) stays available at any time and takes over by
+   * itself without WebGL, on slow devices, without heights or after an error. Closing, hiding or
+   * leaving the view stops every request and frame and gives back the graphics card.
    */
   import { onMount } from 'svelte';
   import { LIVE } from '@posteulen/shared/constants.ts';
@@ -23,10 +29,22 @@
   import { currentContext } from '../lib/context.ts';
   import { duration, time } from '../lib/format.ts';
   import { coveredAt, liveTimeChanged, loadCoverage } from '../lib/live/availability.svelte.ts';
-  import { consentUntil, grantConsent } from '../lib/live/consent.ts';
+  import {
+    consentUntil,
+    grantConsent,
+    preferredMode,
+    rememberMode,
+    type LiveMode,
+  } from '../lib/live/consent.ts';
   import { LiveEngine, type EngineState, type Frame } from '../lib/live/engine.ts';
   import { fetchPicture } from '../lib/live/fetch-picture.ts';
   import { spendWatchTime, watchTimeLeft } from '../lib/live/watch-time.ts';
+  import { LIVE_3D } from '@posteulen/shared/constants.ts';
+  import { viewGeometry, type ViewGeometry } from '@posteulen/shared/live/camera.ts';
+  import { fetchTerrainTile, loadHeights, TerrainCache } from '../lib/live/terrain-loader.ts';
+  import { LOWEST_LEVEL, PerfGovernor } from '../lib/live/perf.ts';
+  import type { Renderer3d } from '../lib/live/renderer3d.ts';
+  import { TERRAIN_SOURCES_URL } from '@posteulen/shared/live/terrain-credits.ts';
 
   let {
     owl,
@@ -36,9 +54,25 @@
   }: { owl: string; species: string; track: LiveTrack; onclose: () => void } = $props();
 
   const accountId = currentContext()?.accountId ?? null;
-  let step = $state<'consent' | 'live'>(
+  let step = $state<'consent' | 'terrain' | 'live'>(
     accountId !== null && consentUntil(accountId) !== null ? 'live' : 'consent',
   );
+  /** v3.1.0: both consents and the choice of the player – and whether WebGL can draw it. */
+  function terrainAllowed(): boolean {
+    return accountId !== null && consentUntil(accountId, Date.now(), undefined, 'terrain') !== null;
+  }
+  let webgl: boolean | null = null;
+  async function canDraw3d(): Promise<boolean> {
+    if (webgl === null) webgl = (await import('../lib/live/renderer3d.ts')).webglAvailable();
+    return webgl;
+  }
+  let mode = $state<LiveMode>(
+    terrainAllowed() && accountId !== null && preferredMode(accountId) !== '2d' ? '3d' : '2d',
+  );
+  /** Why the view went back to 2D by itself (shown once, calmly). */
+  let fallbackNote = $state<string | null>(null);
+  /** A frame was drawn in 3D (the owl sits a little lower then). */
+  let showing3d = $state(false);
   let engineState = $state<EngineState>({ kind: 'loading', slow: false });
   let speed = $state<number | null>(null);
   /** Watching time left today when the view began (shown once, not counted down). */
@@ -46,6 +80,18 @@
   let bearing = $state(0);
   let stage = $state<HTMLDivElement>();
   let canvas = $state<HTMLCanvasElement>();
+  let canvas3d = $state<HTMLCanvasElement>();
+  let renderer: Renderer3d | null = null;
+  let rendererLoading = false;
+  /**
+   * A context given back stays lost on its canvas: every new drawing gets a canvas of its own
+   * (the old one goes with the context).
+   */
+  let canvasGeneration = $state(0);
+  /** Terrain tiles of this view – emptied when it closes or goes into the background. */
+  const terrainCache = new TerrainCache();
+  const governor = new PerfGovernor();
+  let view: ViewGeometry = viewGeometry(390, 844);
   let first = $state<HTMLButtonElement>();
   let bird = $state<HTMLDivElement>();
 
@@ -87,10 +133,112 @@
     return accountId === null ? LIVE.DAY_MS : watchTimeLeft(accountId);
   }
 
-  function allow(): void {
-    // Remembered for 28 days; if the browser refuses to store it, it holds for this view only.
-    if (accountId !== null) grantConsent(accountId);
+  /**
+   * Remembered for 28 days; if the browser refuses to store it, it holds for this view only.
+   * v3.1.0: "Allow in 3D" agrees to both providers, "Allow 2D only" to the BKG alone.
+   */
+  async function allow(withTerrain: boolean): Promise<void> {
+    if (accountId !== null) {
+      grantConsent(accountId);
+      if (withTerrain) grantConsent(accountId, Date.now(), undefined, 'terrain');
+      rememberMode(accountId, withTerrain ? '3d' : '2d');
+    }
+    // Without WebGL not a single request for heights: 2D from the start, with a calm note.
+    const three = withTerrain && (await canDraw3d());
+    mode = three ? '3d' : '2d';
+    if (withTerrain && !three) fallbackNote = t.live.fallbackNoWebgl;
     step = 'live';
+  }
+
+  /** v3.1.0: the heights asked for from inside the view (the time does not count meanwhile). */
+  async function allowTerrain(): Promise<void> {
+    if (accountId !== null) {
+      grantConsent(accountId, Date.now(), undefined, 'terrain');
+      rememberMode(accountId, '3d');
+    }
+    step = 'live';
+    await switchMode('3d');
+    resume();
+  }
+
+  function declineTerrain(): void {
+    step = 'live';
+    resume();
+  }
+
+  async function switchMode(next: LiveMode): Promise<void> {
+    fallbackNote = null;
+    if (next === '3d' && !(await canDraw3d())) {
+      fallback(t.live.fallbackNoWebgl);
+      return;
+    }
+    mode = next;
+    if (next === '2d') releaseRenderer();
+    measure();
+    engine?.refresh();
+  }
+
+  function toggle(): void {
+    if (mode === '3d') {
+      if (accountId !== null) rememberMode(accountId, '2d');
+      void switchMode('2d');
+    } else if (!terrainAllowed()) {
+      // Ask first – not a single request to the provider of heights before that.
+      engine?.stop();
+      step = 'terrain';
+    } else {
+      if (accountId !== null) rememberMode(accountId, '3d');
+      void switchMode('3d');
+    }
+  }
+
+  /** Back to the flat view by itself (no WebGL, too slow, no heights, an error). */
+  function fallback(note: string): void {
+    mode = '2d';
+    fallbackNote = note;
+    releaseRenderer();
+    engine?.refresh();
+  }
+
+  function releaseRenderer(): void {
+    if (renderer) {
+      renderer.dispose();
+      canvasGeneration += 1;
+    }
+    renderer = null;
+    showing3d = false;
+    governor.level = 0;
+  }
+
+  /** Creates the WebGL drawing lazily (three.js comes as a chunk of its own). */
+  function ensureRenderer(): void {
+    if (renderer || rendererLoading || !canvas3d || mode !== '3d') return;
+    rendererLoading = true;
+    void import('../lib/live/renderer3d.ts')
+      .then(({ createRenderer3d, webglAvailable }) => {
+        rendererLoading = false;
+        if (mode !== '3d' || !canvas3d || !engine) return;
+        webgl ??= webglAvailable();
+        if (!webgl) return fallback(t.live.fallbackNoWebgl);
+        try {
+          renderer = createRenderer3d(canvas3d, () => fallback(t.live.fallbackError));
+        } catch {
+          return fallback(t.live.fallbackError);
+        }
+        governor.grace(Date.now() + 2000);
+        measure();
+      })
+      .catch(() => {
+        rendererLoading = false;
+        fallback(t.live.fallbackError);
+      });
+  }
+
+  function pixelRatio3d(): number {
+    const device = Math.max(1, window.devicePixelRatio || 1);
+    const best = Math.min(LIVE_3D.MAX_PIXEL_RATIO, device);
+    const share = governor.level / LOWEST_LEVEL;
+    return best - (best - LIVE_3D.MIN_PIXEL_RATIO) * share;
   }
 
   function measure(): void {
@@ -100,16 +248,50 @@
     size = { width: rect.width, height: rect.height, ratio };
     canvas.width = Math.round(rect.width * ratio);
     canvas.height = Math.round(rect.height * ratio);
+    view = viewGeometry(rect.width, rect.height, governor.level);
+    renderer?.resize(rect.width, rect.height, pixelRatio3d());
+  }
+
+  /** v3.1.0: a frame in 3D; false if it has to be drawn flat (no renderer or heights yet). */
+  function draw3d(frame: Frame): boolean {
+    if (mode !== '3d') return false;
+    ensureRenderer();
+    if (!renderer || !frame.picture || !frame.tile || !frame.heights) return false;
+    try {
+      renderer.draw({
+        tile: frame.tile,
+        picture: frame.picture as unknown as ImageBitmap,
+        heights: frame.heights,
+        position: frame.position,
+        heading: frame.heading,
+        speed: frame.speed,
+        elapsed: frame.elapsed,
+        view,
+        lodBias: governor.level,
+      });
+    } catch {
+      fallback(t.live.fallbackError);
+      return false;
+    }
+    const verdict = governor.frame(frame.at);
+    if (verdict === 'lower') measure();
+    else if (verdict === 'fallback') fallback(t.live.fallbackSlow);
+    return true;
   }
 
   function draw(frame: Frame): void {
-    const g = canvas?.getContext('2d', { alpha: false });
+    const g = canvas?.getContext('2d');
     if (!canvas || !g) return;
     const { ratio } = size;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = '#26332b';
-    g.fillRect(0, 0, canvas.width, canvas.height);
-    if (frame.picture && frame.tile) {
+    const in3d = draw3d(frame);
+    if (in3d !== showing3d) showing3d = in3d;
+    if (in3d) g.clearRect(0, 0, canvas.width, canvas.height);
+    else {
+      g.fillStyle = '#26332b';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    if (!in3d && frame.picture && frame.tile) {
       const s = SCALE * ratio;
       const at = tilePixel(frame.tile, frame.position);
       g.translate(canvas.width / 2, canvas.height / 2);
@@ -176,6 +358,15 @@
       spend: (ms) => {
         if (accountId !== null) spendWatchTime(accountId, ms);
       },
+      // v3.1.0: heights only in 3D and only with the consent to them – asked every time.
+      terrain: {
+        active: () => mode === '3d' && webgl === true && terrainAllowed(),
+        load: (tile, signal) =>
+          loadHeights(tile, signal, { cache: terrainCache, fetchTile: fetchTerrainTile }),
+        ahead: () => view.ahead,
+        radius: () => view.radius,
+        onMissing: () => fallback(t.live.fallbackHeights),
+      },
     });
     if (document.visibilityState === 'visible') engine.start();
   }
@@ -183,15 +374,37 @@
   function visibility(): void {
     if (!engine) return;
     if (document.visibilityState === 'visible') {
+      if (step !== 'live') return;
       measure();
+      governor.grace(Date.now() + 2000);
       engine.start();
-    } else engine.stop();
+    } else pause();
+  }
+
+  /**
+   * In the background: no frames, timers or requests; the graphics card and the terrain tiles
+   * are given back (only the current piece stays for the return, so it needs no new request).
+   */
+  function pause(): void {
+    engine?.stop();
+    releaseRenderer();
+    terrainCache.clear();
+  }
+
+  function resume(): void {
+    if (!engine || document.visibilityState !== 'visible') return;
+    measure();
+    engine.start();
   }
 
   $effect(() => {
     if (step !== 'live' || !canvas) return;
     // The coverage is already there when the button showed; loaded here only to be sure.
-    void loadCoverage().then(begin);
+    void loadCoverage().then(async () => {
+      // 3D remembered from last time: only if this device can draw it (no request before).
+      if (mode === '3d' && !(await canDraw3d())) fallback(t.live.fallbackNoWebgl);
+      begin();
+    });
     const observer = new ResizeObserver(measure);
     if (stage) observer.observe(stage);
     return () => observer.disconnect();
@@ -208,21 +421,29 @@
       window.removeEventListener('pagehide', stopAll);
       engine?.destroy();
       engine = null;
+      releaseRenderer();
+      terrainCache.clear();
       liveTimeChanged();
       opener?.focus();
     };
   });
 
   function stopAll(): void {
-    engine?.stop();
+    pause();
   }
 
   function keydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
-      onclose();
+      if (step === 'terrain') declineTerrain();
+      else onclose();
     }
   }
+
+  let terrainFirst = $state<HTMLButtonElement>();
+  $effect(() => {
+    if (step === 'terrain') terrainFirst?.focus({ preventScroll: true });
+  });
 </script>
 
 <svelte:window onkeydown={keydown} />
@@ -235,6 +456,8 @@
   aria-labelledby="live-title"
   data-testid="live-view"
   data-state={step === 'consent' ? 'consent' : engineState.kind}
+  data-mode={mode}
+  data-drawn={showing3d ? '3d' : '2d'}
 >
   {#if step === 'consent'}
     <section class="consent card" data-testid="live-consent">
@@ -243,22 +466,41 @@
       <p>{t.live.consentProvider}</p>
       <p>{t.live.consentData}</p>
       <p>{t.live.consentNot}</p>
+      <p>{t.live.consentTerrain}</p>
       <p>{t.live.consentKeep}</p>
       <p class="choices">
-        <button bind:this={first} class="button" type="button" onclick={allow}>
-          {t.live.allow}
+        <button
+          bind:this={first}
+          class="button"
+          type="button"
+          data-testid="live-allow-3d"
+          onclick={() => void allow(true)}
+        >
+          {t.live.allow3d}
+        </button>
+        <button
+          class="button"
+          type="button"
+          data-testid="live-allow-2d"
+          onclick={() => void allow(false)}
+        >
+          {t.live.allow2d}
         </button>
         <button class="button" type="button" onclick={onclose}>{t.live.decline}</button>
       </p>
     </section>
   {:else}
-    <div class="stage" bind:this={stage}>
+    <div class="stage" class:three={showing3d} bind:this={stage}>
+      {#key canvasGeneration}
+        <canvas class="terrain" class:shown={showing3d} bind:this={canvas3d} aria-hidden="true"
+        ></canvas>
+      {/key}
       <canvas bind:this={canvas} aria-hidden="true"></canvas>
       <div
         bind:this={bird}
         class="owl"
         role="img"
-        aria-label={fill(t.live.owlAlt, { owl })}
+        aria-label={fill(showing3d ? t.live.owlAlt3d : t.live.owlAlt, { owl })}
         data-testid="live-owl"
         data-species={species}
       >
@@ -283,6 +525,18 @@
         >
           <span aria-hidden="true">✕</span>
         </button>
+        {#if !ended}
+          <!-- v3.1.0: flat or 3D, at any time (3D asks for the heights first). -->
+          <button
+            class="mode"
+            type="button"
+            onclick={toggle}
+            aria-label={mode === '3d' ? t.live.switchTo2d : t.live.switchTo3d}
+            data-testid="live-mode"
+          >
+            {mode === '3d' ? '2D' : '3D'}
+          </button>
+        {/if}
         {#if speed !== null && !ended}
           <p class="motion" data-testid="live-motion">
             {fill(t.live.flying, {
@@ -305,6 +559,34 @@
       {:else if engineState.kind === 'running' && engineState.slow}
         <p class="notice-box slow" role="status" data-testid="live-slow">{t.live.slow}</p>
       {/if}
+      {#if fallbackNote && !ended}
+        <p class="notice-box slow" role="status" data-testid="live-fallback">{fallbackNote}</p>
+      {/if}
+      {#if step === 'terrain'}
+        <div
+          class="terrain-ask card"
+          role="alertdialog"
+          aria-labelledby="live-terrain-title"
+          data-testid="live-terrain-consent"
+        >
+          <h3 id="live-terrain-title">{t.live.terrainTitle}</h3>
+          <p>{t.live.consentTerrain}</p>
+          <p>{t.live.terrainKeep}</p>
+          <p class="choices">
+            <button
+              bind:this={terrainFirst}
+              class="button"
+              type="button"
+              onclick={() => void allowTerrain()}
+            >
+              {t.live.allowTerrain}
+            </button>
+            <button class="button" type="button" onclick={declineTerrain}>
+              {t.live.decline}
+            </button>
+          </p>
+        </div>
+      {/if}
       {#if ended}
         <div class="ended card" role="alert" data-testid="live-ended" data-reason={ended}>
           <p>{endText}</p>
@@ -314,6 +596,12 @@
       <p class="credit" data-testid="live-credit">
         {fill(t.live.credit, { year })} · {t.live.creditBy}
         <a href="https://www.bkg.bund.de" target="_blank" rel="noopener noreferrer external">BKG</a>
+        {#if mode === '3d'}
+          <br />{t.live.creditTerrain}
+          <a href={TERRAIN_SOURCES_URL} target="_blank" rel="noopener noreferrer external">
+            {t.live.creditTerrainLink}
+          </a>
+        {/if}
       </p>
     </div>
   {/if}
@@ -371,6 +659,49 @@
     inset: 0;
     width: 100%;
     height: 100%;
+  }
+
+  /* v3.1.0: the WebGL picture lies below the flat canvas (which then carries only the compass). */
+  canvas.terrain {
+    visibility: hidden;
+  }
+
+  canvas.terrain.shown {
+    visibility: visible;
+  }
+
+  /* Over the shoulder: the owl a little below the middle. */
+  .three .owl {
+    top: 58%;
+  }
+
+  .mode {
+    position: absolute;
+    top: calc(max(0.5rem, env(safe-area-inset-top)) + 3.25rem);
+    right: max(0.5rem, env(safe-area-inset-right));
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 2px solid var(--paper);
+    border-radius: 50%;
+    color: var(--paper);
+    font-weight: 700;
+    background: rgb(20 14 8 / 60%);
+    cursor: pointer;
+  }
+
+  .mode:focus-visible {
+    outline: 3px solid var(--paper);
+    outline-offset: 2px;
+  }
+
+  .terrain-ask {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(32rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    overflow: auto;
+    transform: translate(-50%, -50%);
   }
 
   .owl {
