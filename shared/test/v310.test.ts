@@ -317,14 +317,15 @@ describe('the camera over the owl’s shoulder', () => {
     expect(sightDistance(100, 0)).toBeGreaterThanOrEqual(6000);
   });
 
-  it('35° tilt, the owl a little below the middle, the top edge at the sight distance', () => {
+  it('40° tilt (v3.1.1), the owl a little below the middle, the top edge at the sight distance', () => {
     for (const [width, height] of [
       [390, 844],
       [1920, 1080],
       [800, 800],
     ] as const) {
       const view = viewGeometry(width, height);
-      expect(view.tilt).toBeCloseTo((35 * Math.PI) / 180, 12);
+      expect(view.tilt).toBeCloseTo((40 * Math.PI) / 180, 12);
+      expect(LIVE_3D.CAMERA_TILT_DEG).toBe(40);
       // The owl's ray: 58 % down the screen.
       const offset = Math.tan(view.tilt - view.rayTilt) / Math.tan(view.fov / 2);
       expect(0.5 + offset / 2).toBeCloseTo(LIVE_3D.OWL_SCREEN_Y, 9);
@@ -462,7 +463,7 @@ function simulate(grid: HeightGrid, from: GridPoint, to: GridPoint, speed: numbe
   return out;
 }
 
-describe('simulated flights (heights drawn 1.3 times)', () => {
+describe('simulated flights (heights drawn 1.5 times, v3.1.1)', () => {
   const lookup = tilesOf(relief);
 
   it('over the Zugspitze: climbs in good time, never into the mountain, glides down after', () => {
@@ -490,9 +491,10 @@ describe('simulated flights (heights drawn 1.3 times)', () => {
     const foot = path.find((p) => p.s >= 5000)!;
     expect(foot.height - foot.ground).toBeCloseTo(LIVE_3D.OWL_CLEARANCE_M, -1);
     // … and climbs in good time before it gets steep: 5 km before the summit the ground has
-    // risen by only 400 m (drawn), the owl by far more.
+    // risen by only about 300 m (real), the owl by far more.
+    expect(LIVE_3D.EXAGGERATION).toBe(1.5);
     const early = path.find((p) => p.s >= 7000)!;
-    expect(early.ground - valley).toBeLessThan(450);
+    expect(early.ground - valley).toBeLessThan(350 * LIVE_3D.EXAGGERATION);
     expect(early.height - early.ground).toBeGreaterThan(LIVE_3D.OWL_CLEARANCE_M + 120);
     // Climbing at most about as fast as an owl can (drawn heights, metres per second).
     expect(Math.max(...path.map((p) => p.climb))).toBeLessThan(12);

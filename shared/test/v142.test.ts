@@ -85,6 +85,12 @@ describe('short picture descriptions (SPEC 14)', () => {
     texts.images.placeholderAlt,
     // v1.4.3
     texts.twoFactor.qrAlt,
+    // v3.1.1
+    texts.start.screenOverviewAlt,
+    texts.start.screenLettersAlt,
+    texts.start.screenMapAlt,
+    texts.start.screenLiveAlt,
+    texts.start.screenMenagerieAlt,
   ];
 
   it.each([

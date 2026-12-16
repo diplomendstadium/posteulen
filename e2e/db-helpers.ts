@@ -301,3 +301,14 @@ export function fallIll(name: string): string {
     return owl.name;
   });
 }
+
+/** v3.1.1: the stored home of an account (degrees, SPEC 7.3). */
+export function homeOf(name: string): { lat: number; lon: number } {
+  return withDb((db) => {
+    const row = db
+      .prepare('SELECT home_lat AS lat, home_lon AS lon FROM users WHERE name_display = ?')
+      .get(name) as { lat: number; lon: number } | undefined;
+    if (!row) throw new Error(`no account ${name}`);
+    return { lat: row.lat / 100, lon: row.lon / 100 };
+  });
+}
