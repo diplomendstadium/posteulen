@@ -3,6 +3,32 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v3.1.1 – Ortskundige Eulen
+
+Wünsche des Auftraggebers (SPEC Anhang F, D-619 bis D-626).
+
+**Neu:**
+
+- **Wohnort per Ortsname:** Bei der Registrierung und beim Umzug steht über der Karte das Feld „Ort suchen“. Wer „Bamberg“, „Muenchen“ oder „Milano“ tippt, bekommt bis zu 8 Treffer mit Region und Land; ein Tipp (oder Enter) setzt den Pin mitten in den Ort und zentriert die Karte darauf. Grundlage ist eine eigene Ortsliste aus GeoNames (CC BY 4.0): rund 60.600 Orte ab 1.000 Einwohnern im Kartenausschnitt mit deutschem und englischem Namen, auf 0,01° gerundet und an Land gerückt (`shared/src/map/places-data.ts`, erzeugt mit `node tools/places/build.ts`). Die Liste lädt erst beim Tippen als eigener Chunk (etwa 0,6 MB komprimiert), gesucht wird nur im Browser – der Server erfährt wie bisher nur den Pin.
+- **Bilder aus der App auf der Startseite:** neue Box „So sieht PostEulen aus“ zwischen „Über PostEulen“ und „Über diese Instanz“ mit fünf Handy-Bildern (Übersicht, Briefwechsel, Karte, Liveansicht in 3D, Menagerie) in der Sprache der Seite; nachgeladen beim Scrollen, nicht im Service Worker.
+
+**Geändert:**
+
+- **Liveansicht in 3D:** Kamera 40° statt 35° geneigt – auf dem Handy rund 6,9 statt 8,6 km über Grund bei gleicher Sicht –, Höhen 1,5- statt 1,3-fach überhöht. Berge und Täler wirken deutlich plastischer.
+- **README:** fünf gleich große Bilder vom Handy in Deutsch und Englisch (neu: Übersicht, Liveansicht in 3D über dem Lauterbrunnental, Menagerie; die Eulenübersicht entfällt).
+- **Installer und Update:** Die Zeile mit Drehsymbol und Zeit wird auf die Breite des Terminals gekürzt. Bisher brach sie in schmalen Terminals um und erschien dann jede Sekunde neu, statt sich zu überschreiben.
+- **Abhängigkeiten aktualisiert – jetzt ab 3 Tagen Alter** (bisher 14; Stichtag 2026-12-13): `fastify` 5.12.9, `svelte` 5.61.0, `valibot` 1.6.0, `vite` 8.4.2, `@sveltejs/vite-plugin-svelte` 7.3.3, `svelte-check` 4.8.0, `eslint` 10.17.0, `typescript-eslint` 8.75.0, `prettier` 3.10.2, `@playwright/test` 1.66.0, `@types/node` 26.6.12, `@fontsource/*` 5.3.1; Override `minimatch` 11.0.13; Lockfile neu erzeugt; `npm audit` ohne Funde; Node.js 26.15.0.
+- Update-Nachricht, Hilfe (Wissen des Erklärbärs), README, SPEC und PROMPT auf Deutsch und Englisch aktualisiert; Rechtstexte unverändert (keine neuen Datenflüsse).
+
+**Tests:** `shared/test/v311.test.ts` (Normalisierung, Reihenfolge der Treffer, echte Ortsliste, Kamera), `backend/test/v311.test.ts` (Fortschrittszeile in 120 bis 10 Spalten, Terminalbreite), `e2e/v311.spec.ts` (Wohnort per Ortsname bei Registrierung und Umzug, auf Deutsch und Englisch); angepasst `shared/test/v310.test.ts`, `shared/test/v142.test.ts`, `e2e/readme.spec.ts`.
+
+### Hinweise für Betreiber
+
+- **Keine Migration**, keine neuen Jobs, Units oder Verbindungsziele; CSP unverändert.
+- Die Ortsliste wird mit der App ausgeliefert (etwa 1,8 MB, komprimiert etwa 0,6 MB) und nur geladen, wenn jemand einen Ort sucht. Der Quellenvermerk „GeoNames (CC BY 4.0)“ steht in der Suche und in der Hilfe.
+- **Abhängigkeiten:** neue npm-Versionen (siehe `DEPENDENCIES.md`); die Regel für neue Versionen ist jetzt „ab 3 Tagen Alter“. Updates auf dem Server selbst kommen wie bisher ohne Wartezeit, sobald eine signierte Version erscheint.
+- Update wie immer mit `sudo posteulen-update`.
+
 ## v3.1.0 – Über Berg und Tal
 
 Wünsche des Auftraggebers (SPEC Anhang F, D-605 bis D-618).
