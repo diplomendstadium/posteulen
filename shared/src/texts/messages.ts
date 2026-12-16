@@ -48,6 +48,17 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.1.1',
+    title: 'Ortskundige Eulen: Version 3.1.1',
+    paragraphs: [
+      'Die Eulen haben sich ein dickes Ortsverzeichnis unter den Flügel geklemmt:',
+      '• Wer umzieht, muss sein Dorf nicht mehr mit der Lupe auf der Karte suchen: Tipp in den Einstellungen beim Wohnort einfach den Namen deines Orts in „Ort suchen“, wähle ihn aus der Liste, und der Pin landet mitten im Ort. Rund 60.000 Städte und Dörfer stehen im Verzeichnis – gesucht wird nur auf deinem Gerät.',
+      '• In der Liveansicht in 3D fliegt die Kamera jetzt etwas tiefer und schaut flacher über die Schulter deiner Eule. Dazu sind Berge und Täler ein wenig kräftiger gezeichnet – die Alpen sehen jetzt so eindrucksvoll aus, wie sie sich von oben anfühlen.',
+      '• Auf der Startseite zeigen fünf Bilder, wie es bei PostEulen aussieht – praktisch, wenn du jemanden zum Briefeschreiben einladen möchtest.',
+      'Guten Flug und frohes Schreiben!',
+    ],
+  },
+  {
     version: '3.1.0',
     title: 'Über Berg und Tal: Version 3.1.0',
     paragraphs: [
@@ -645,6 +656,17 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.1.1',
+    title: 'Owls who know their way: version 3.1.1',
+    paragraphs: [
+      'The owls have tucked a thick gazetteer under their wing:',
+      '• If you move, you no longer need a magnifying glass to find your village on the map: in the settings, simply type the name of your place into “Search for a place”, pick it from the list, and the pin lands right in the middle of it. About 60,000 towns and villages are in the gazetteer – and the search happens only on your device.',
+      '• In the live view in 3D the camera now flies a little lower and looks over your owl’s shoulder at a flatter angle. Mountains and valleys are also drawn a bit bolder – the Alps now look as impressive as they feel from up there.',
+      '• On the start page five pictures show what PostEulen looks like – handy if you would like to invite someone to write letters.',
+      'Fair winds and happy writing!',
+    ],
+  },
   {
     version: '3.1.0',
     title: 'Over hill and dale: version 3.1.0',

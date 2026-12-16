@@ -112,13 +112,45 @@ step() {
   printf '\n%s %s\n' "${PE_BOLD}[${bar// /█}${rest// /░}] Schritt $PE_STEP von $total:${PE_RESET}" "$*"
 }
 
+# v3.1.1: Breite des Terminals in Spalten (stty, sonst COLUMNS, sonst 80).
+term_cols() {
+  local size=''
+  size=$(stty size 2>/dev/null </dev/tty) || size=''
+  size=${size#* }
+  [[ $size =~ ^[0-9]+$ ]] && ((size > 0)) || size=${COLUMNS:-}
+  [[ $size =~ ^[0-9]+$ ]] && ((size > 0)) || size=80
+  printf '%s' "$size"
+}
+
+# v3.1.1: eine Zeile des Drehsymbols: spin_line <Bild> <Text> <Sekunden> <Spalten>. Sie bleibt
+# immer schmaler als das Terminal – eine umbrochene Zeile ließe sich mit \r nicht mehr
+# überschreiben, und jede Sekunde käme eine neue dazu. Gekürzt wird nur der Text, die Zeit
+# bleibt sichtbar.
+spin_line() {
+  local LC_ALL=C.UTF-8
+  local frame=$1 text=$2 elapsed=$3 cols=$4 time room
+  printf -v time '%d:%02d' $((elapsed / 60)) $((elapsed % 60))
+  # „  | “ vorn, „ … m:ss“ hinten und eine freie Spalte, damit das Terminal nicht umbricht.
+  room=$((cols - 4 - 3 - ${#time} - 1))
+  if ((room < 1)); then
+    printf '%s' "$frame"
+    return
+  fi
+  # Gekürzt endet der Text am „…“ vor der Zeit.
+  if ((${#text} > room)); then
+    text=${text:0:room}
+    text=${text%"${text##*[! ]}"}
+  fi
+  printf '  %s %s … %s' "$frame" "$text" "$time"
+}
+
 # Drehsymbol mit verstrichener Zeit, bis busy es beendet oder das Skript nicht mehr läuft.
 spin() {
-  local text=$1 parent=$2 start=$SECONDS i=0 elapsed
+  local text=$1 parent=$2 start=$SECONDS i=0 line
   local -a frames=('|' '/' '-' "\\")
   while kill -0 "$parent" 2>/dev/null; do
-    elapsed=$((SECONDS - start))
-    printf '\r\e[K  %s %s … %d:%02d' "${frames[i % 4]}" "$text" $((elapsed / 60)) $((elapsed % 60))
+    line=$(spin_line "${frames[i % 4]}" "$text" $((SECONDS - start)) "$(term_cols)")
+    printf '\r\e[K%s' "$line"
     i=$((i + 1))
     sleep 1
   done

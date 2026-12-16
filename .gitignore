@@ -18,3 +18,4 @@ tools/map/.cache/
 .claude/
 tools/passwords/.cache/
 tools/live/.cache/
+tools/places/.cache/

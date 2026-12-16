@@ -559,6 +559,17 @@ export const MAP = {
   CITY_SMALL_FROM_ZOOM: 2.5,
 } as const;
 
+/** v3.1.1: the search for a home by the name of a place (SPEC 12.4). */
+export const PLACES = {
+  /** GeoNames places from this population (tools/places/build.ts). */
+  MIN_POPULATION: 1_000,
+  /** Hits shown at most, and letters typed before the search begins. */
+  RESULTS: 8,
+  MIN_QUERY: 2,
+  /** A chosen place is shown with this share of the width of the European section. */
+  FOCUS_WIDTH: 1 / 20,
+} as const;
+
 export const OPERATIONS = {
   ERROR_LOG_RETENTION_DAYS: 30,
   BACKUP_RETENTION_DAYS: 7,
@@ -685,10 +696,10 @@ export const LIVE_3D = {
   HEIGHT_SAMPLE_M: 40,
   HEIGHT_GRID_MAX: 512,
   /** Camera: tilt from the vertical, vertical field of view (degrees). */
-  CAMERA_TILT_DEG: 35,
+  CAMERA_TILT_DEG: 40,
   CAMERA_FOV_DEG: 50,
   /** Terrain heights are drawn this much higher (gentle exaggeration). */
-  EXAGGERATION: 1.3,
+  EXAGGERATION: 1.5,
   /** Sight distance ahead of the owl: 10 km on tall phone screens, 6 km on wide ones. */
   SIGHT_MIN_M: 6_000,
   SIGHT_MAX_M: 10_000,

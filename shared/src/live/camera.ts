@@ -1,6 +1,6 @@
 /**
  * v3.1.0: the camera of the 3D live view (SPEC 8.14) – pure functions with the time passed in.
- * The player looks over the owl's shoulder: tilted 35° from the vertical, the direction of flight
+ * The player looks over the owl's shoulder: tilted 40° from the vertical, the direction of flight
  * up, the owl a little below the middle of the screen. Only the picture changes – route, speed
  * and times of the flight stay exactly as the game computes them (`trackAt`, `motionAt`).
  *
@@ -192,7 +192,7 @@ export interface Pose {
 
 /**
  * Camera behind and above the owl on the ray through the owl's place on the screen, the axis
- * tilted by 35°. If the ground below the camera comes too close, the camera moves back along the
+ * tilted by 40°. If the ground below the camera comes too close, the camera moves back along the
  * same ray – the owl stays where it is on the screen.
  */
 export function cameraPose(

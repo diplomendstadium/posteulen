@@ -104,6 +104,18 @@ export const de = {
     deletionCancelled: 'Willkommen zurück! Die Löschung deines Kontos wurde abgebrochen.',
     /** v1.2.3: name of the info text box at the bottom of the start page (shared/texts/about.ts). */
     about: 'Über PostEulen',
+    /** v3.1.1: pictures of the app between "Über PostEulen" and "Über diese Instanz" (SPEC 8.1). */
+    screens: 'So sieht PostEulen aus',
+    screenOverview: 'Übersicht',
+    screenOverviewAlt: 'Übersicht mit allen Menüpunkten',
+    screenLetters: 'Briefwechsel',
+    screenLettersAlt: 'Briefwechsel zweier Menschen',
+    screenMap: 'Karte',
+    screenMapAlt: 'Karte mit reisender Eule',
+    screenLive: 'Liveansicht in 3D',
+    screenLiveAlt: 'Eule über dem Lauterbrunnental',
+    screenMenagerie: 'Menagerie',
+    screenMenagerieAlt: 'Eingang der Menagerie',
     /** v1.3.2: figures of this instance below "Über PostEulen" (SPEC 8.1). */
     instance: 'Über diese Instanz',
     instanceCreated: 'Konten insgesamt erstellt',
@@ -121,6 +133,17 @@ export const de = {
     instanceBots: 'Bots-Kontrollzentrum',
     instanceBotsOnion: 'Bots-Kontrollzentrum im Tor-Netz',
   },
+  /** v3.1.1: the search for a home by the name of a place (SPEC 12.4). */
+  places: {
+    label: 'Ort suchen',
+    placeholder: 'z. B. Bamberg',
+    loading: 'Die Ortsliste wird geladen …',
+    failed: 'Die Ortsliste lässt sich gerade nicht laden. Tippe stattdessen auf die Karte.',
+    results: 'Gefundene Orte',
+    hits: '{count} Treffer',
+    none: 'Kein Ort mit diesem Namen gefunden. Versuch es mit einem größeren Ort in der Nähe oder tippe auf die Karte.',
+    credit: 'Ortsliste:',
+  },
   register: {
     title: 'Konto erstellen',
     closed: 'Neue Konten können gerade nicht erstellt werden.',
@@ -136,14 +159,16 @@ export const de = {
     inviteCode: 'Einladungscode',
     home: 'Fiktiver Wohnort',
     homeHint:
-      'Tippe auf die Karte. Überlege sorgfältig, ob du deine echte Adresse wählen möchtest.',
+      'Such deinen Ort oder tippe auf die Karte. Überlege sorgfältig, ob du deine echte Adresse wählen möchtest.',
     homeChosen: 'Gewählt: {lat}° {ns}, {lon}° {ew}',
+    /** v3.1.1: chosen through the search for a place (SPEC 12.4). */
+    homeChosenPlace: 'Gewählt: {place} ({lat}° {ns}, {lon}° {ew})',
     north: 'N',
     south: 'S',
     east: 'O',
     west: 'W',
     homeWater: 'Dort ist Wasser. Eulen wohnen lieber an Land.',
-    homeMissing: 'Bitte wähle einen Wohnort auf der Karte.',
+    homeMissing: 'Bitte wähle einen Wohnort – über die Suche oder auf der Karte.',
     warning:
       'Ich habe verstanden: Wenn ich mein Passwort verliere, sind alle meine Daten unwiderruflich verloren. Das Passwort wird nicht auf dem Server gespeichert, und auch der Admin kann es nicht zurücksetzen.',
     submit: 'Konto erstellen',

@@ -9,7 +9,7 @@
     "@fastify/cookie": "11.1.5",
     "@serenity-kit/opaque": "1.1.0",
     "altcha-lib": "2.10.0",
-    "fastify": "5.12.8",
+    "fastify": "5.12.9",
     "sharp": "0.35.6",
     "web-push": "4.0.0"
   }
