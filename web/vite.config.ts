@@ -8,7 +8,8 @@ import { textsOf } from '@posteulen/shared/texts/en.ts';
 /**
  * Injects the list of app-shell files and a build id into the service worker (D-08).
  * Owl images are deliberately excluded: they are loaded on demand (SPEC 9.2.6). So is the 3D
- * library of the live view (v3.1, SPEC 8.14): only who opens the view in 3D loads it.
+ * library of the live view (v3.1, SPEC 8.14): only who opens the view in 3D loads it. And the list
+ * of places for the search of a home (v3.1.1, SPEC 12.4): only who searches loads it.
  */
 function serviceWorkerManifest(): Plugin {
   return {
@@ -22,6 +23,7 @@ function serviceWorkerManifest(): Plugin {
         )
         .filter((file) => !file.includes('owl-'))
         .filter((file) => !file.startsWith('assets/renderer3d-'))
+        .filter((file) => !file.startsWith('assets/places-data-'))
         .sort();
       const publicFiles = listFiles(path.resolve(import.meta.dirname, 'public')).filter(
         (file) => !path.basename(file).startsWith('.'),

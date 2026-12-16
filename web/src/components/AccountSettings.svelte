@@ -4,6 +4,7 @@
   import { isLand } from '@posteulen/shared/map/landmask.ts';
   import ErrorText from './ErrorText.svelte';
   import MapView from './MapView.svelte';
+  import PlaceSearch from './PlaceSearch.svelte';
   import PasswordInput from './PasswordInput.svelte';
   import TwoFactorInput from './TwoFactorInput.svelte';
   import { account, changeHome, changeName, deleteAccount } from '../lib/auth.svelte.ts';
@@ -18,6 +19,9 @@
   let home = $state<{ lat: number; lon: number } | null>(null);
   let homeError = $state<string | null>(null);
   let homeDone = $state(false);
+  /** v3.1.1: the name of a place chosen through the search, and where the map should go. */
+  let homePlace = $state<string | null>(null);
+  let focus = $state<{ lat: number; lon: number } | null>(null);
   let password = $state('');
   let code = $state('');
   const twoFactor = $derived(account.profile?.twoFactor?.active === true);
@@ -59,7 +63,10 @@
       (message) => (nameError = message),
     );
 
-  async function pick(position: { lat: number; lon: number }): Promise<void> {
+  async function pick(
+    position: { lat: number; lon: number },
+    place: string | null = null,
+  ): Promise<void> {
     homeDone = false;
     const rounded = {
       lat: Math.round(position.lat * 100) / 100,
@@ -68,10 +75,12 @@
     if (!isLand(await landMask(), rounded.lat, rounded.lon)) {
       homeError = t.errors.home_invalid;
       home = null;
+      homePlace = null;
       return;
     }
     homeError = null;
     home = rounded;
+    homePlace = place;
   }
 
   const saveHome = () =>
@@ -146,7 +155,13 @@
     </p>
   {:else}
     <p>{fill(t.settings.homeLeft, { count: profile?.homeChangesLeft ?? 0 })}</p>
-    <MapView region="europe" onpick={(position) => void pick(position)}>
+    <PlaceSearch
+      onchoose={(hit) => {
+        focus = { lat: hit.lat, lon: hit.lon };
+        void pick(hit, hit.name);
+      }}
+    />
+    <MapView region="europe" {focus} onpick={(position) => void pick(position)}>
       {#snippet markers(toSvg, scale)}
         {#if profile}
           {@const now = toSvg(profile.home.lat, profile.home.lon)}
@@ -166,7 +181,7 @@
     </MapView>
     {#if home}
       <p role="status">
-        {chosenHome(home.lat, home.lon)}
+        {chosenHome(home.lat, home.lon, homePlace)}
       </p>
     {/if}
     <ErrorText message={homeError} />

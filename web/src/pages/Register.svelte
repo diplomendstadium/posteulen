@@ -9,6 +9,7 @@
   import ErrorText from '../components/ErrorText.svelte';
   import PasswordInput from '../components/PasswordInput.svelte';
   import MapView from '../components/MapView.svelte';
+  import PlaceSearch from '../components/PlaceSearch.svelte';
   import { api } from '../lib/api.ts';
   import { register } from '../lib/auth.svelte.ts';
   import { landMask, preloadLandMask } from '../lib/map/map-data.ts';
@@ -24,6 +25,9 @@
   let confirmed = $state(false);
   let home = $state<{ lat: number; lon: number } | null>(null);
   let homeError = $state<string | null>(null);
+  /** v3.1.1: the name of a place chosen through the search, and where the map should go. */
+  let homePlace = $state<string | null>(null);
+  let focus = $state<{ lat: number; lon: number } | null>(null);
   let error = $state<string | null>(null);
   let busy = $state<string | null>(null);
   /** v1.5.3: drawn anew on every visit, in the language of the page (SPEC 8.2). */
@@ -37,7 +41,10 @@
       .catch((caught: unknown) => (error = errorMessage(caught)));
   });
 
-  async function pick(position: { lat: number; lon: number }): Promise<void> {
+  async function pick(
+    position: { lat: number; lon: number },
+    place: string | null = null,
+  ): Promise<void> {
     const rounded = {
       lat: Math.round(position.lat * 100) / 100,
       lon: Math.round(position.lon * 100) / 100,
@@ -45,11 +52,13 @@
     // Instant feedback from the land mask; the server checks again (SPEC 12.3).
     if (!isLand(await landMask(), rounded.lat, rounded.lon)) {
       home = null;
+      homePlace = null;
       homeError = t.register.homeWater;
       return;
     }
     homeError = null;
     home = rounded;
+    homePlace = place;
   }
 
   function localError(): string | null {
@@ -142,7 +151,13 @@
       <fieldset class="field">
         <legend>{t.register.home}</legend>
         <p class="hint">{t.register.homeHint}</p>
-        <MapView region="europe" onpick={(position) => void pick(position)}>
+        <PlaceSearch
+          onchoose={(hit) => {
+            focus = { lat: hit.lat, lon: hit.lon };
+            void pick(hit, hit.name);
+          }}
+        />
+        <MapView region="europe" {focus} onpick={(position) => void pick(position)}>
           {#snippet markers(toSvg, scale)}
             {#if home}
               {@const p = toSvg(home.lat, home.lon)}
@@ -152,7 +167,7 @@
         </MapView>
         {#if home}
           <p class="chosen" role="status">
-            {chosenHome(home.lat, home.lon)}
+            {chosenHome(home.lat, home.lon, homePlace)}
           </p>
         {/if}
         <ErrorText message={homeError} />

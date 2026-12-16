@@ -15,6 +15,7 @@
   import { groupAlt as groupAltOf } from '../lib/places.ts';
   import AboutText from '../components/AboutText.svelte';
   import InstanceStats from '../components/InstanceStats.svelte';
+  import Screens from '../components/Screens.svelte';
   import { onMount } from 'svelte';
   import { api } from '../lib/api.ts';
   import { autofocus } from '@posteulen/shared/autofocus.ts';
@@ -198,6 +199,7 @@
   </nav>
 
   <AboutText />
+  <Screens />
   <InstanceStats />
 </div>
 

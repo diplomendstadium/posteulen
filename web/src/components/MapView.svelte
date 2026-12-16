@@ -21,9 +21,9 @@
    * markers stay SVG. A gesture moves canvas and SVG together; a blurry backdrop of the
    * surroundings lies underneath, so zooming out never shows empty space.
    */
-  import { onMount, tick, type Snippet } from 'svelte';
+  import { onMount, tick, untrack, type Snippet } from 'svelte';
   import { i18n, t } from '../lib/i18n.svelte.ts';
-  import { MAP } from '@posteulen/shared/constants.ts';
+  import { MAP, PLACES } from '@posteulen/shared/constants.ts';
   import type { Language } from '@posteulen/shared/i18n.ts';
   import type { Texts } from '@posteulen/shared/texts/de.ts';
   import {
@@ -54,6 +54,7 @@
     nightAt = null,
     occupied,
     fit = null,
+    focus = null,
     region = 'world',
   }: {
     onpick?: (position: { lat: number; lon: number }) => void;
@@ -79,6 +80,11 @@
     fit?: readonly { lat: number; lon: number }[] | null;
     /** v0.7: 'europe' keeps zoom and panning inside the European section (pin picking). */
     region?: 'world' | 'europe';
+    /**
+     * v3.1.1: a place chosen through the search (SPEC 12.4) – every new object moves the view
+     * there, a twentieth of the European section wide.
+     */
+    focus?: { lat: number; lon: number } | null;
   } = $props();
 
   const words = $derived(texts ?? t.map);
@@ -377,6 +383,21 @@
     );
     view = clamped({ x: (minX + maxX) / 2 - w / 2, y: (minY + maxY) / 2 - w / 2, w, h: w });
     initial = view;
+  });
+
+  // v3.1.1: a place from the search – a new way to move the map, so it ends a gesture first.
+  // Each place once: resizing the window afterwards keeps the view the player has made since.
+  let focused: { lat: number; lon: number } | null = null;
+  $effect(() => {
+    const target = focus;
+    if (!target || target === focused || !data || pixelWidth === 0 || pixelHeight === 0) return;
+    focused = target;
+    untrack(() => {
+      const p = toSvg(target.lat, target.lon);
+      const w = side * PLACES.FOCUS_WIDTH;
+      endGesture();
+      setView({ x: p.x - w / 2, y: p.y - w / 2, w, h: w });
+    });
   });
 
   /** v1.5.3: the canvas of the background, the backdrop of gestures and the stage they move. */

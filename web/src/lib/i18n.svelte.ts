@@ -88,10 +88,14 @@ export function goldText(tenths: number): string {
   return fill(t.header.goldAmount, { amount: formatGold(tenths) });
 }
 
-/** "Gewählt: 52,52° N, 8,61° W" – compass letters instead of a minus sign (v0.6). */
-export function chosenHome(lat: number, lon: number): string {
+/**
+ * "Gewählt: 52,52° N, 8,61° W" – compass letters instead of a minus sign (v0.6); v3.1.1 with the
+ * name of the place when it was chosen through the search (SPEC 12.4).
+ */
+export function chosenHome(lat: number, lon: number, place: string | null = null): string {
   const r = t.register;
-  return fill(r.homeChosen, {
+  return fill(place === null ? r.homeChosen : r.homeChosenPlace, {
+    place: place ?? '',
     lat: decimal(Math.abs(lat), 2),
     ns: lat < 0 ? r.south : r.north,
     lon: decimal(Math.abs(lon), 2),
