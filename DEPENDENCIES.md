@@ -1,7 +1,7 @@
 # PostEulen.de – Abhängigkeiten
 
-> Stand: Version 3.1.1 (2026-12-16): **alle Abhängigkeiten aktualisiert** (Pflicht bei jeder Version, SPEC 0.2 Regel 0) – **neu nach der 3-Tage-Regel** (bisher 14 Tage, D-619; Stichtag 2026-12-13): `fastify` 5.12.9, `svelte` 5.61.0, `valibot` 1.6.0, `vite` 8.4.2, `@sveltejs/vite-plugin-svelte` 7.3.3, `svelte-check` 4.8.0, `eslint` 10.17.0, `typescript-eslint` 8.75.0, `prettier` 3.10.2, `@playwright/test` 1.66.0, `@types/node` 26.6.12, die `@fontsource`-Schriften 5.3.1; Override `minimatch` 11.0.13. Die indirekten durch ein neu erzeugtes Lockfile (`rm -rf package-lock.json node_modules */node_modules && npm install --before=2026-12-13T23:59:59Z`; u. a. `rolldown` 1.4.0, `set-cookie-parser` 4.1.0, `flatted` 3.6.1). Noch keine 3 Tage alt und ohne Sicherheitsbezug, daher beim nächsten Mal: `fastify` 5.12.10, `svelte` 5.61.1, `vite` 8.4.3/8.4.4, `prettier` 3.10.3, `svelte-check` 4.8.1, `typescript-eslint` 8.76.0. `three` bleibt 0.187.0 (die Paketversion 1.58.1 auf npm ist ein Überbleibsel von 2013), `typescript` bleibt bei 6.x (D-11). Node.js 26.15.0 ist weiterhin die neueste 26.x; tz-Datenbank 2026f und Natural Earth 5.1.2 sind aktuell. **Neu als Datenquelle:** die Ortsliste der Wohnortsuche aus GeoNames (CC BY 4.0, erzeugt mit `tools/places/build.ts`, siehe unten) – keine Abhängigkeit zur Laufzeit, der Browser lädt sie als eigenen Chunk vom eigenen Server. Die Liveansicht rechnet mit eigenem Code (LAEA-Projektion EPSG:3035 mit Umkehrung in `shared/src/live/laea.ts`, Abdeckungsmaske in `shared/src/live/coverage.ts`, Höhenraster und Kamera in `shared/src/live/terrain.ts` und `camera.ts`) und nutzt im Browser eingebaute Schnittstellen (`fetch`, `createImageBitmap`, Canvas, WebGL 2); `three` 0.187.0 zeichnet das Gelände in 3D (eigener Chunk). Ihre Satellitenbilder (Sentinel-2-Europamosaik des BKG, „Europäische Union, enthält veränderte Copernicus Sentinel-Daten“) und Höhendaten (Terrain Tiles im Open-Data-Angebot von AWS, Terrarium-PNG; Quellen u. a. EU-DEM, SRTM, GMTED2010, ETOPO1, 3DEP – vollständige Liste in `shared/src/live/terrain-credits.ts`) sind keine Abhängigkeit: Der Browser lädt sie erst nach Zustimmung zur Laufzeit. Alle Versionen sind im Lockfile exakt gepinnt (`package-lock.json`). Regel für die Versionswahl: die neueste Version, die mindestens **3 Tage** alt ist; Ausnahmen nur für Sicherheitskorrekturen. `sharp` ist auch Laufzeitabhängigkeit des Backends (Bilder); auf dem Server kommt das Debian-Paket `tor` für den Onion-Dienst dazu. Alle Lizenzen sind OSI-anerkannt bzw. für Schriften die SIL OFL 1.1.
-> `npm audit` vom 2026-12-16: **0 Funde** (Laufzeit- und Entwicklungs-Abhängigkeiten). Regel: Laufzeit 0 Funde Pflicht, Entwicklung blockiert ab „hoch“.
+> Stand: Version 3.2.0 (2026-12-19): **alle Abhängigkeiten aktualisiert** (Pflicht bei jeder Version, SPEC 0.2 Regel 0) nach der 3-Tage-Regel (D-619; Stichtag 2026-12-16): `fastify` 5.12.10, `@fastify/cookie` 11.1.6, `svelte` 5.61.1, `vite` 8.4.4, `svelte-check` 4.8.1, `typescript-eslint` 8.76.0, `prettier` 3.10.3, `fast-check` 5.0.0 (neue Hauptversion ohne Standard-Export: die Tests importieren mit `import * as fc`); Override `minimatch` bleibt 11.0.13. Die indirekten durch ein neu erzeugtes Lockfile (`rm -rf package-lock.json node_modules */node_modules && npm install --before=2026-12-16T23:59:59Z`; u. a. `rolldown` 1.5.1, `fast-json-stringify` 7.4.2, `@babel/parser` 7.29.20). `three` bleibt 0.187.0 (die Paketversion 1.58.1 auf npm ist ein Überbleibsel von 2013), `typescript` bleibt bei 6.x (D-11). Node.js 26.15.0 ist weiterhin die neueste 26.x; tz-Datenbank 2026f und Natural Earth 5.1.2 sind aktuell. **Neu als Datenquelle:** die Ortsliste der Wohnortsuche aus GeoNames (CC BY 4.0, erzeugt mit `tools/places/build.ts`, siehe unten) – keine Abhängigkeit zur Laufzeit, der Browser lädt sie als eigenen Chunk vom eigenen Server. Die Liveansicht rechnet mit eigenem Code (LAEA-Projektion EPSG:3035 mit Umkehrung in `shared/src/live/laea.ts`, Abdeckungsmaske in `shared/src/live/coverage.ts`, Höhenraster und Kamera in `shared/src/live/terrain.ts` und `camera.ts`) und nutzt im Browser eingebaute Schnittstellen (`fetch`, `createImageBitmap`, Canvas, WebGL 2); `three` 0.187.0 zeichnet das Gelände in 3D (eigener Chunk). Ihre Satellitenbilder (Sentinel-2-Europamosaik des BKG, „Europäische Union, enthält veränderte Copernicus Sentinel-Daten“) und Höhendaten (Terrain Tiles im Open-Data-Angebot von AWS, Terrarium-PNG; Quellen u. a. EU-DEM, SRTM, GMTED2010, ETOPO1, 3DEP – vollständige Liste in `shared/src/live/terrain-credits.ts`) sind keine Abhängigkeit: Der Browser lädt sie erst nach Zustimmung zur Laufzeit. Alle Versionen sind im Lockfile exakt gepinnt (`package-lock.json`). Regel für die Versionswahl: die neueste Version, die mindestens **3 Tage** alt ist; Ausnahmen nur für Sicherheitskorrekturen. `sharp` ist auch Laufzeitabhängigkeit des Backends (Bilder); auf dem Server kommt das Debian-Paket `tor` für den Onion-Dienst dazu. Alle Lizenzen sind OSI-anerkannt bzw. für Schriften die SIL OFL 1.1.
+> `npm audit` vom 2026-12-19: **0 Funde** (Laufzeit- und Entwicklungs-Abhängigkeiten). Regel: Laufzeit 0 Funde Pflicht, Entwicklung blockiert ab „hoch“.
 > Vollständige Liste aller indirekten Pakete mit Lizenz: `npm run deps:report` (Lizenzen MIT, Apache-2.0, ISC, BSD-2/3-Clause, MPL-2.0, LGPL-3.0-or-later (libvips in sharp, Build und seit v0.8 Bilder der Bots), BlueOak-1.0.0, 0BSD, OFL-1.1).
 
 ## Laufzeit – Backend
@@ -9,8 +9,8 @@
 | Paket | Version | Lizenz | Zweck |
 |---|---|---|---|
 | Node.js | 26.x LTS „Lithium“ (Entwicklung: 26.15.0, Sicherheitsversion) | MIT | Laufzeit; eingebaut genutzt: `node:sqlite`, `node:crypto`, WebCrypto, Type-Stripping |
-| `fastify` | 5.12.9 | MIT | HTTP-Server, Routing, Schema-Hooks |
-| `@fastify/cookie` | 11.1.5 | MIT | Cookies lesen und setzen |
+| `fastify` | 5.12.10 | MIT | HTTP-Server, Routing, Schema-Hooks |
+| `@fastify/cookie` | 11.1.6 | MIT | Cookies lesen und setzen |
 | `pino` | über Fastify | MIT | strukturiertes Logging mit Redaktion (keine eigene Abhängigkeit, kommt mit Fastify) |
 | `valibot` | 1.6.0 | MIT | Schema-Validierung, gemeinsam mit dem Browser (`shared/`, D-13) |
 | `@serenity-kit/opaque` | 1.1.0 | MIT | OPAQUE (RFC 9807; auf Basis von opaque-ke 4.0.0) |
@@ -28,7 +28,7 @@ Indirekte Laufzeit-Abhängigkeiten: rund 100 Pakete (vor allem Fastify und Pino)
 
 | Paket | Version | Lizenz | Zweck |
 |---|---|---|---|
-| `svelte` | 5.61.0 | MIT | UI-Framework (kompiliert, ohne SSR) |
+| `svelte` | 5.61.1 | MIT | UI-Framework (kompiliert, ohne SSR) |
 | `@serenity-kit/opaque`, `libsodium-wrappers-sumo`, `@hpke/*`, `valibot`, `suncalc` | wie oben | wie oben | Client-Kryptografie, Schemas, Kartenanzeige |
 | `three` | 0.187.0 | MIT | Liveansicht in 3D (SPEC 8.14): WebGL-Zeichnung des Geländes; nur `web/src/lib/live/renderer3d.ts` importiert es, per dynamischem Import als eigener Chunk, nicht im Service Worker vorgehalten |
 | `uqr` | 0.1.3 | MIT | QR-Code für Authenticator-Apps bei der Zwei-Faktor-Anmeldung (App, Adminpanel, Kontrollzentrum; `shared/src/qr.ts`, als SVG-Pfad gezeichnet), ohne Abhängigkeiten |
@@ -43,18 +43,18 @@ Indirekte Laufzeit-Abhängigkeiten: rund 100 Pakete (vor allem Fastify und Pino)
 
 | Paket | Version | Lizenz | Zweck |
 |---|---|---|---|
-| `vite` | 8.4.2 | MIT | Build von `web/` und `admin/` (Rolldown, vorkompilierte Binärdateien) |
+| `vite` | 8.4.4 | MIT | Build von `web/`, `admin/` und `bots/` (Rolldown, vorkompilierte Binärdateien) |
 | `@sveltejs/vite-plugin-svelte` | 7.3.3 | MIT | Svelte in Vite |
 | `typescript` | 6.0.3 | Apache-2.0 | Typprüfung (`tsc --noEmit`). Nicht 7.x, weil typescript-eslint (auch 8.74.0) nur `typescript <6.1.0` unterstützt (D-11) |
-| `svelte-check` | 4.8.0 | MIT | Typprüfung der Svelte-Komponenten |
+| `svelte-check` | 4.8.1 | MIT | Typprüfung der Svelte-Komponenten |
 | `eslint` | 10.17.0 | MIT | Lint |
-| `typescript-eslint` | 8.75.0 | MIT | Lint-Regeln für TypeScript |
+| `typescript-eslint` | 8.76.0 | MIT | Lint-Regeln für TypeScript |
 | `eslint-plugin-svelte` | 3.24.1 | MIT | Lint für Svelte, u. a. `no-at-html-tags` als Fehler |
-| `prettier` | 3.10.2 | MIT | Formatierung |
+| `prettier` | 3.10.3 | MIT | Formatierung |
 | `prettier-plugin-svelte` | 4.2.0 | MIT | Formatierung von Svelte |
 | `vitest` | 5.1.2 | MIT | Unit- und Integrationstests |
 | `@vitest/coverage-v8` | 5.1.2 | MIT | Abdeckung |
-| `fast-check` | 4.11.0 | MIT | Property-based Tests |
+| `fast-check` | 5.0.0 | MIT | Property-based Tests |
 | `@playwright/test` | 1.66.0 | Apache-2.0 | Ende-zu-Ende-Tests, Screenshots (Browser werden nur auf dem Entwicklungsrechner geladen, nie auf dem Server) |
 | `@axe-core/playwright` (mit `axe-core` 4.14.1) | 4.14.1 | MPL-2.0 | Automatische Prüfung der Barrierefreiheit (WCAG 2.2 AA) in den E2E-Tests (D-93) |
 | `@types/node` | 26.6.12 | MIT | Typen für Node.js |
@@ -122,11 +122,11 @@ Beide Listen lädt der Browser nur auf der Seite „Konto erstellen“ und nur i
 | `shellcheck` 0.10.0 | Debian (nur Entwicklung und Test, D-36) | GPL-3.0 | Skriptprüfung |
 | `qemu-system-x86`, `xorriso` | Debian (nur Entwicklungsrechner) | GPL-2.0 | VM-Test (D-22) |
 
-## Bekannte Funde (`npm audit`, Stand 2026-12-16: keine offenen)
+## Bekannte Funde (`npm audit`, Stand 2026-12-19: keine offenen)
 
 | Paket | Schwere | Advisory | Weg | Bewertung |
 |---|---|---|---|---|
 | `minimatch` 10.2.6 | mittel | GHSA-g3hv-75wg-m249 (DoS bei Glob-Mustern) | eslint, typescript-eslint (nur Entwicklung) | **Behoben:** per `overrides` auf 11.0.4 (`package.json`) |
 | `minimatch` 11.0.4 | hoch | GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75 (Laufzeit beim Übersetzen langer Muster, `escape()`, Speicher des Muster-Caches) | eslint, typescript-eslint (nur Entwicklung) | **Behoben (v1.5.3):** `overrides` auf 11.0.9 (17 Tage alt; zieht `@isaacs/nonrecursive-glob-match` 1.1.0 nach) |
-| `minimatch` 11.0.9 | niedrig | GHSA-3924-r96c-gp9w (Schlüssel wie `__proto__` umgehen die Gewichtung im gemeinsamen Muster-Cache) | eslint, typescript-eslint (nur Entwicklung) | **Behoben (v2.0.2):** `overrides` auf 11.0.10 (Sicherheitsausnahme, 9 Tage alt) |
+| `minimatch` 11.0.9 | niedrig | GHSA-3924-r96c-gp9w (Schlüssel wie `__proto__` umgehen die Gewichtung im gemeinsamen Muster-Cache) | eslint, typescript-eslint (nur Entwicklung) | **Behoben (v2.0.2):** `overrides` auf 11.0.10 (Sicherheitsausnahme, 9 Tage alt); heute `overrides` auf 11.0.13 |
 | `@serenity-kit/opaque` 1.1.0 | – (kein Advisory) | Changelog 1.1.1 (noch nicht veröffentlicht): Speicherleck im WASM bei Aufrufen mit falsch geformten Parametern; nach einigen tausend Aufrufen bricht die Instanz | Laufzeit | Abgefangen: Jede Eingabe wird vor dem Aufruf strikt per Schema geprüft (Typ, Base64url, exakte Länge); was die Bibliothek trotzdem nicht lesen kann (z. B. kein gültiger Punkt), ergibt seit v0.6.1 `400` statt `500` (`backend/src/auth/opaque-guard.ts`). Gemessen (D-178): 60 000 solche Aufrufe → etwa 20 MB mehr Speicher, die Instanz bleibt funktionsfähig. Auf 1.1.1 wechseln, sobald veröffentlicht (Stand 2026-11-08: neueste Version 1.1.0) |

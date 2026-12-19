@@ -3,6 +3,64 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v3.2.0 – Von außen geprüft
+
+Antwort auf das erste externe Audit (16.12.2026, geprüft wurde v3.1.1; Bericht in `audits/`, Zusammenfassung im README unter „Von außen geprüft“; D-627 bis D-641). Befunde S-01 bis S-19, B-01 bis B-14 und D-01 bis D-25 sind behoben, bis auf die volle Prozesstrennung (S-01, Restrisiko in SPEC 3) und die Verschlüsselung der Bot-Briefe auf dem Server (S-10, D-637).
+
+**Sicherheit im Browser:**
+
+- **Lokale Kopie der Schlüssel (S-04, D-628):** Jeder Browser hält eine verschlüsselte Kopie der Tresor-Einträge seines Kontos in IndexedDB und vergleicht sie mit dem, was der Server liefert. Fehlt ein Eintrag auf dem Server, ist er älter oder nicht lesbar, gilt das wie ein geänderter Schlüssel: Warnung und Versandsperre, kein stilles Neu-Vertrauen. Beim Abmelden wird die Kopie gelöscht. Ein zweites Gerät, das einen Kontakt noch nicht kennt, kann dadurch einmal zu viel warnen – das ist gewollt.
+- **Klartext nur von Bots (S-03, D-629):** Unverschlüsselte Briefe zeigt die App nur noch von Bots und als Systemnachricht. Ein unverschlüsselter Brief eines Menschen gilt als unlesbar (Grund `unsealed` im Fehlerprotokoll).
+
+**Grenzen auf dem Server:**
+
+- **Unix-Sockets statt offener Ports (S-12, D-630):** Backend, Adminpanel und Kontrollzentrum lauschen unter `/run/posteulen` auf Sockets, die nur Caddy öffnen kann (Gruppe `posteulen-web`); `trustProxy` gilt nur dort. Caddys eigene Verwaltung lauscht auf `/run/caddy/admin.sock` statt auf `localhost:2019` (S-02). Ohne Sockets (Entwicklung) bleibt es bei TCP auf 127.0.0.1.
+- **Statusdateien gehören root (S-06, D-631):** Ergebnisse von Update-, osv.dev-, Blocklisten- und Einbruchsprüfung liegen in `/var/lib/posteulen-status` (root, für den Dienst nur lesbar). Die Schalter des Adminpanels schreibt weiter der Dienst, die Root-Helfer lesen sie nur nach Prüfung.
+- **Root-Helfer gehärtet (S-05, D-632):** Backup, Check, osv.dev, Blocklisten, Einbruchsprüfung, „Ist in Ordnung“ und Wartungssicherung laufen mit `ProtectSystem=strict`, eigenen Schreibpfaden, `NoNewPrivileges` und eingeschränkten Adressfamilien; die Auslöser über Dateien (Tor, Wartungssicherung, „Ist in Ordnung“) haben eine Obergrenze. Der nächtliche Auto-Update bleibt ungehärtet, weil er Debian aktualisiert.
+- **Einbruchsprüfung (S-07, D-633):** Der erste Grundzustand entsteht schon bei der Installation; Autostarts werden über eine genaue Liste eigener Dateien statt über Namensmuster erkannt; jedes „Ist in Ordnung“ steht im Journal.
+- **SSH-Härtung wirkt sicher (S-08, D-634):** `/etc/ssh/sshd_config.d/00-posteulen.conf` statt `50-…`, geprüft mit `sshd -T`.
+- **Momentaufnahmen außerhalb der Dienstdaten (S-19, D-635):** `/var/backups/posteulen/snapshots`, nur root; Dateien des Dienstes entstehen mit Umask 077, die Datenbank mit 0600.
+- **Updates (S-17, S-18, D-640):** Als neueste Version gilt nur das neueste Tag mit gültiger Signatur, auch bei `--check`, das die Hinweise einer Version erst nach der Signaturprüfung zeigt. Zugangsdaten in Repository-Adressen erscheinen nie in Meldungen.
+- **Geheimnis-Datei (S-14):** Der Dienst startet nur, wenn `secrets.json` eine echte Datei ist, für andere nicht lesbar und für die Gruppe weder beschreibbar noch ausführbar (0640 oder 0600); `configure.sh` setzt `0640 root:posteulen`.
+
+**Konten und Verwaltung:**
+
+- **Passwörter der Verwaltung (S-09):** Adminpanel und Kontrollzentrum prüfen neue Passwörter wie die App (Allerwelts-Passwörter, Muster, Wiederholungen).
+- **Sitzungen (S-13, S-16, D-641):** Eine neue Anmeldung im Adminpanel oder Kontrollzentrum beendet die anderen Sitzungen dort; Live-Verbindungen der App prüfen ihre Sitzung bei jedem Herzschlag und enden mit ihr. Ein Passwortwechsel löscht alle Push-Abos des Kontos.
+- **Notfallcodes (S-15):** Ein Notfallcode ohne Trennstrich wird nicht mehr als Code der App gelesen.
+- **Löschen (B-06):** Mit einem Konto gehen auch alle Briefe mit seinem Erklärbär, seine Aufträge und geplanten Ereignisse (Trigger `bots_letters_gone`); Reste früherer Löschungen räumt die Migration weg.
+
+**Spiel und Betrieb:**
+
+- **Wartungsmodus (S-11, B-02, B-03, B-13, D-636):** keine Dauerlast mehr (die Warteschlange schläft während der Wartung, statt im 0-ms-Takt zu prüfen); auch KI-Antworten, Bot-Briefe, Push-Wiederholungen und alles, was Spieler nach einem Start sehen (Update-Nachricht, Abzeichen, Jubiläen, Feiertage), warten bis zum Ende. Beginn und Ende schreibt die Datenbank in einem Zug.
+- **Tagesaufgaben (B-04):** Beim Aufholen nach einem Ausfall läuft eine Tagesaufgabe erst, wenn ihre Stunde erreicht ist.
+- **Eulenbasar (B-01, B-10):** Eine getauschte Eule trägt unterwegs keinen alten Namen mehr; ein verschwundenes Gegenangebot bricht einen Tausch sauber ab. Jede Eule steht höchstens einmal im Basar (eindeutiger Index).
+- **Bots (B-07, B-08, B-09, B-11, D-637, D-638):** Die Karte des Kontrollzentrums zeigt rastende Eulen nur auf 1° genau; eine Bot-Antwort entsteht auch nach einem neuen OpenAI-Key nur einmal; ein reines Geschenk blockiert keine spontane Antwort mehr; Hilfe, README und Erklärbär sagen klar, dass Briefe an Bots unverschlüsselt gespeichert und samt Filter an OpenAI gehen.
+- **Briefe (B-05):** Doppelte Brief-Kennungen in einer Anfrage ergeben `400` statt `500`; das Token einer Lieferung gilt erst nach der Prüfung als verbraucht.
+- **Fehlerprotokoll (B-14, D-639):** Technische Fehlermeldungen kommen nur noch als Kennung und Stelle ins Log, nie mit Inhalt.
+
+**Dokumentation (D-01 bis D-25, D-627):**
+
+- Die SPEC beschreibt nur noch den Ist-Zustand: keine Versionsvermerke, kein Änderungsanhang (Anhang F entfällt, Änderungen stehen nur hier), Tests in Abschnitt 17 nach Themen, der Stufenplan steht in `PROMPT.md`. Neu in SPEC 3: „Grenzen und Restrisiken“.
+- Korrigiert u. a.: `bots-import` über `/var/tmp`, Größe der Bildquellen (rund 2,6 GB), 21 statt 50 Eulen beim Sonderstatus, 20 statt 200 Gold je Eule in der Hilfe, Beutel nach Sorten, Fortschrittsbeispiel „Schritt 5 von 12“, Bots-Kontrollzentrum in der lokalen Entwicklung (Port 8082), Startseitentext zu den Brieffreunden, keine Versionsgeschichte in Hilfe und Erklärbär, toter Wert `RELEASES_KEPT`.
+- Neuer Ordner `audits/` für alle externen Prüfberichte; der Bauauftrag regelt, wie mit ihnen umzugehen ist („Externe Audits“).
+- **Abhängigkeiten aktualisiert** (Stichtag 2026-12-16): `fastify` 5.12.10, `@fastify/cookie` 11.1.6, `svelte` 5.61.1, `vite` 8.4.4, `svelte-check` 4.8.1, `typescript-eslint` 8.76.0, `prettier` 3.10.3, `fast-check` 5.0.0; Lockfile neu erzeugt; `npm audit` ohne Funde; Node.js 26.15.0.
+- Update-Nachricht, Hilfe (Wissen des Erklärbärs), Startseite, Datenschutzerklärung (lokale Kopie der Kontaktschlüssel im Browser), README, SPEC, PROMPT und Entscheidungsprotokoll auf Deutsch und Englisch aktualisiert.
+
+**Tests:** `backend/test/v320.test.ts` (jeder Befund mit Gegenprobe: Warteschlange in der Wartung, Aufholen der Tagesaufgaben, Löschung, Basar, Sockets und `trustProxy`, Caddyfile, Sitzungen, Push-Abos, Notfallcodes, Geheimnis-Datei, Log, Deploy-Skripte), `web/test/v320.test.ts` und `web/test/vault.test.ts` (lokale Kopie, fehlende und ältere Einträge, Klartext nur von Bots), `shared/test/docs.test.ts` (SPEC ohne Versionsgeschichte, Texte für Spieler ohne Versionen, eine Versionsnummer überall, jedes Audit in beiden READMEs); VM-Test mit Sockets, Caddy-Verwaltung, Statusdateien, SSH und gehärteten Units.
+
+### Hinweise für Betreiber
+
+- **Migration 0036** läuft beim Update von selbst: eindeutiger Index für Angebote im Eulenbasar (doppelte Angebote derselben Eule fallen weg, das neueste bleibt), Trigger für Bot-Briefe, Aufräumen verwaister Bot-Briefe, alte Eulennamen auf laufenden Tauschflügen werden geleert.
+- **Caddy wird einmal neu gestartet** (nicht nur neu geladen): Das Update legt die Gruppe `posteulen-web` an und `/etc/systemd/system/caddy.service.d/posteulen.conf` (Gruppe, Verwaltungs-Socket `/run/caddy/admin.sock`, Reload über den Socket). Wer Caddy selbst per API steuert, nutzt künftig diesen Socket.
+- **Sockets statt Ports:** Das Backend lauscht unter `/run/posteulen` (angelegt von systemd). Eigene Caddy-Snippets in `/etc/posteulen/local/`, die direkt `127.0.0.1:3001` bis `3009` ansprechen, auf die Sockets umstellen.
+- **Statusdateien umgezogen:** `server-info`, `auto-update`, `osv`, `blocklists` und `ioc` wandern von `/var/lib/posteulen` nach `/var/lib/posteulen-status`; das Update zieht sie selbst um. `server-load` bleibt, wo es ist.
+- **Momentaufnahmen umgezogen:** neue nach `/var/backups/posteulen/snapshots` (nur root). Alte in `/var/lib/posteulen/snapshots` bleiben für einen Rückfall lesbar und verschwinden nach 7 Tagen. Wer Sicherungen mit `rsync` abholt, nimmt `--exclude snapshots/` dazu (siehe README).
+- **SSH:** Wer die Härtung bei der Installation gewählt hat, findet sie jetzt in `/etc/ssh/sshd_config.d/00-posteulen.conf`; `50-posteulen.conf` wird entfernt. Die Einbruchsprüfung meldet das einmal als geänderte SSH-Konfiguration – mit „Ist in Ordnung“ übernehmen. Dasselbe gilt für die neuen und geänderten systemd-Units dieser Version.
+- **Geheimnis-Datei:** `/etc/posteulen/secrets.json` bekommt `0640 root:posteulen`. Wer sie von Hand anders gesetzt hat: Der Dienst startet nicht mit einer Datei, die andere lesen oder die Gruppe beschreiben darf.
+- **Root-Helfer gehärtet:** Wer eigene Drop-ins für `posteulen-*.service` pflegt, prüft, ob sie Pfade brauchen, die jetzt schreibgeschützt sind.
+- Update wie immer mit `sudo posteulen-update`.
+
 ## v3.1.1 – Ortskundige Eulen
 
 Wünsche des Auftraggebers (SPEC Anhang F, D-619 bis D-626).
