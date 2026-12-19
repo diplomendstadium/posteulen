@@ -1,5 +1,6 @@
 /** Online state and app updates (SPEC 15, 16.3). */
 import { navigate } from './router.svelte.ts';
+import { watchUpdates } from './sw-updates.ts';
 
 export const status = $state({ online: navigator.onLine, updateReady: false });
 
@@ -49,35 +50,9 @@ export async function registerServiceWorker(): Promise<void> {
     return;
   }
   if (!registration) return;
-  // v0.5: a page that has just been loaded already runs the new version (pages always come
-  // from the network). If a new service worker is still waiting – e.g. because an installed
-  // Android app never closes all its windows – it is activated at once, without reloading;
-  // before, the "please reload" banner came back after every reload.
-  let silent = false;
-  if (registration.waiting && navigator.serviceWorker.controller) {
-    silent = true;
-    registration.waiting.postMessage({ type: 'skip-waiting' });
-  }
-  const markWaiting = (): void => {
-    if (registration.waiting && navigator.serviceWorker.controller && !silent)
-      status.updateReady = true;
-  };
-  markWaiting();
-  registration.addEventListener('updatefound', () => {
-    registration.installing?.addEventListener('statechange', markWaiting);
-  });
-  // Reload only when a new version takes over, never on the very first installation
-  // (that would wipe forms the user is filling in).
-  const hadController = navigator.serviceWorker.controller !== null;
-  let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (silent) {
-      silent = false;
-      return;
-    }
-    if (reloading || !hadController) return;
-    reloading = true;
-    location.reload();
+  watchUpdates(navigator.serviceWorker, registration, {
+    reload: () => location.reload(),
+    updateReady: () => (status.updateReady = true),
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void registration.update();
