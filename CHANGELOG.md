@@ -29,6 +29,7 @@ Antwort auf das erste externe Audit (16.12.2026, geprüft wurde v3.1.1; Bericht 
 - **Sitzungen (S-13, S-16, D-641):** Eine neue Anmeldung im Adminpanel oder Kontrollzentrum beendet die anderen Sitzungen dort; Live-Verbindungen der App prüfen ihre Sitzung bei jedem Herzschlag und enden mit ihr. Ein Passwortwechsel löscht alle Push-Abos des Kontos.
 - **Notfallcodes (S-15):** Ein Notfallcode ohne Trennstrich wird nicht mehr als Code der App gelesen.
 - **Löschen (B-06):** Mit einem Konto gehen auch alle Briefe mit seinem Erklärbär, seine Aufträge und geplanten Ereignisse (Trigger `bots_letters_gone`); Reste früherer Löschungen räumt die Migration weg.
+- **Passwortwechsel:** Die App meldet sich nach einem Passwortwechsel nicht mehr selbst ab, wenn eine Anfrage noch mit der alten Sitzung unterwegs war (etwa das Nachladen für die Systemnachricht „Passwort geändert“); sie wird mit der neuen Sitzung wiederholt.
 
 **Spiel und Betrieb:**
 
@@ -38,6 +39,7 @@ Antwort auf das erste externe Audit (16.12.2026, geprüft wurde v3.1.1; Bericht 
 - **Bots (B-07, B-08, B-09, B-11, D-637, D-638):** Die Karte des Kontrollzentrums zeigt rastende Eulen nur auf 1° genau; eine Bot-Antwort entsteht auch nach einem neuen OpenAI-Key nur einmal; ein reines Geschenk blockiert keine spontane Antwort mehr; Hilfe, README und Erklärbär sagen klar, dass Briefe an Bots unverschlüsselt gespeichert und samt Filter an OpenAI gehen.
 - **Briefe (B-05):** Doppelte Brief-Kennungen in einer Anfrage ergeben `400` statt `500`; das Token einer Lieferung gilt erst nach der Prüfung als verbraucht.
 - **Fehlerprotokoll (B-14, D-639):** Technische Fehlermeldungen kommen nur noch als Kennung und Stelle ins Log, nie mit Inhalt.
+- **Erster Besuch:** Die Seite lädt nicht mehr neu, wenn der Service Worker sie übernimmt, während man schon ein Formular ausfüllt (vorher konnte in Safari ein angefangenes Konto-Formular leer werden).
 
 **Dokumentation (D-01 bis D-25, D-627):**
 
@@ -47,7 +49,7 @@ Antwort auf das erste externe Audit (16.12.2026, geprüft wurde v3.1.1; Bericht 
 - **Abhängigkeiten aktualisiert** (Stichtag 2026-12-16): `fastify` 5.12.10, `@fastify/cookie` 11.1.6, `svelte` 5.61.1, `vite` 8.4.4, `svelte-check` 4.8.1, `typescript-eslint` 8.76.0, `prettier` 3.10.3, `fast-check` 5.0.0; Lockfile neu erzeugt; `npm audit` ohne Funde; Node.js 26.15.0.
 - Update-Nachricht, Hilfe (Wissen des Erklärbärs), Startseite, Datenschutzerklärung (lokale Kopie der Kontaktschlüssel im Browser), README, SPEC, PROMPT und Entscheidungsprotokoll auf Deutsch und Englisch aktualisiert.
 
-**Tests:** `backend/test/v320.test.ts` (jeder Befund mit Gegenprobe: Warteschlange in der Wartung, Aufholen der Tagesaufgaben, Löschung, Basar, Sockets und `trustProxy`, Caddyfile, Sitzungen, Push-Abos, Notfallcodes, Geheimnis-Datei, Log, Deploy-Skripte), `web/test/v320.test.ts` und `web/test/vault.test.ts` (lokale Kopie, fehlende und ältere Einträge, Klartext nur von Bots), `shared/test/docs.test.ts` (SPEC ohne Versionsgeschichte, Texte für Spieler ohne Versionen, eine Versionsnummer überall, jedes Audit in beiden READMEs); VM-Test mit Sockets, Caddy-Verwaltung, Statusdateien, SSH und gehärteten Units.
+**Tests:** `backend/test/v320.test.ts` (jeder Befund mit Gegenprobe: Warteschlange in der Wartung, Aufholen der Tagesaufgaben, Löschung, Basar, Sockets und `trustProxy`, Caddyfile, Sitzungen, Push-Abos, Notfallcodes, Geheimnis-Datei, Log, Deploy-Skripte), `web/test/v320.test.ts` und `web/test/vault.test.ts` (lokale Kopie, fehlende und ältere Einträge, Klartext nur von Bots), `web/test/sw-updates.test.ts` (kein Neuladen, wenn der erste Service Worker eine Seite übernimmt), `web/test/api.test.ts` (Anfragen während des Passwortwechsels), `shared/test/docs.test.ts` (SPEC ohne Versionsgeschichte, Texte für Spieler ohne Versionen, eine Versionsnummer überall, jedes Audit in beiden READMEs); VM-Test mit Sockets, Caddy-Verwaltung, Statusdateien, SSH und gehärteten Units. E2E: Im WebKit-Profil warten Erwartungen bis zu 15 und Tests bis zu 90 Sekunden (WebKit hält im vollen Lauf beim ersten Zeichnen einer Seite einige Sekunden an); der Test „Die Eule landet“ rechnet die Landung von der Uhr der Seite statt von einem festen Zeitpunkt.
 
 ### Hinweise für Betreiber
 
