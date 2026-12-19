@@ -12,7 +12,8 @@ vi.mock('../src/lib/maintenance.svelte.ts', () => ({
   maintenance: { phase: 'none', startsAt: null, endsAt: null },
 }));
 
-const { api, onAccountMismatch, onUnauthorized, StaleApiError } = await import('../src/lib/api.ts');
+const { api, onAccountMismatch, onUnauthorized, renewingSession, StaleApiError } =
+  await import('../src/lib/api.ts');
 const { beginContext, endContext, resetContextsForTests } = await import('../src/lib/context.ts');
 
 interface Pending {
@@ -132,5 +133,74 @@ describe('api with account contexts', () => {
     expect(signedOut).toEqual([]);
     stopMismatch();
     stopUnauthorized();
+  });
+});
+
+describe('api while the password change replaces the session (SPEC 5.6)', () => {
+  it('a request sent meanwhile with the old cookie is sent again instead of signing out', async () => {
+    const signedOut: string[] = [];
+    const stop = onUnauthorized((context) => signedOut.push(context.accountId));
+    beginContext('A');
+    const change = renewingSession(() => api('POST', '/api/password/finish', {}));
+    await tick();
+    // The live connection announces the system message: the refresh leaves with the old cookie.
+    const refresh = api('GET', '/api/system-messages');
+    await tick();
+    pending[1]?.answer(401, { code: 'unauthorized', reason: 'no_session' });
+    await tick();
+    expect(pending).toHaveLength(2);
+    pending[0]?.answer(200, { ok: true });
+    await change;
+    await tick();
+    expect(pending).toHaveLength(3);
+    expect(pending[2]?.path).toBe('/api/system-messages');
+    pending[2]?.answer(200, { messages: [] });
+    await expect(refresh).resolves.toEqual({ messages: [] });
+    expect(signedOut).toEqual([]);
+    stop();
+  });
+
+  it('also a request sent just before whose 401 arrives after the change', async () => {
+    const signedOut: string[] = [];
+    const stop = onUnauthorized((context) => signedOut.push(context.accountId));
+    beginContext('A');
+    const early = api('GET', '/api/chats');
+    await tick();
+    const change = renewingSession(() => api('POST', '/api/password/finish', {}));
+    await tick();
+    pending[1]?.answer(200, { ok: true });
+    await change;
+    pending[0]?.answer(401, { code: 'unauthorized', reason: 'no_session' });
+    await tick();
+    pending[2]?.answer(200, { chats: [] });
+    await expect(early).resolves.toEqual({ chats: [] });
+    expect(signedOut).toEqual([]);
+    stop();
+  });
+
+  it('a second 401 after the repetition still signs out; so does any 401 outside a change', async () => {
+    const signedOut: string[] = [];
+    const stop = onUnauthorized((context) => signedOut.push(context.accountId));
+    beginContext('A');
+    const change = renewingSession(() => api('POST', '/api/password/finish', {}));
+    await tick();
+    const refresh = api('GET', '/api/chats');
+    await tick();
+    pending[0]?.answer(200, { ok: true });
+    await change;
+    pending[1]?.answer(401, { code: 'unauthorized', reason: 'no_session' });
+    await tick();
+    pending[2]?.answer(401, { code: 'unauthorized', reason: 'no_session' });
+    await expect(refresh).rejects.toMatchObject({ status: 401 });
+    expect(signedOut).toEqual(['A']);
+
+    beginContext('A');
+    const later = api('GET', '/api/chats');
+    await tick();
+    pending[3]?.answer(401, { code: 'unauthorized', reason: 'session_expired' });
+    await expect(later).rejects.toMatchObject({ status: 401 });
+    expect(pending).toHaveLength(4);
+    expect(signedOut).toEqual(['A', 'A']);
+    stop();
   });
 });

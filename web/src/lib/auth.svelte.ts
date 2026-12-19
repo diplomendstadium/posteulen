@@ -4,7 +4,7 @@
  */
 import { revokeConsent } from './live/consent.ts';
 import { forgetWatchTime } from './live/watch-time.ts';
-import { api, ApiError, onAccountMismatch, onUnauthorized } from './api.ts';
+import { api, ApiError, onAccountMismatch, onUnauthorized, renewingSession } from './api.ts';
 import { clearKeys, loadKeys, saveKeys, type LocalKeys } from './crypto/keystore.ts';
 import {
   beginContext,
@@ -610,10 +610,12 @@ export async function changePassword(
     result.exportKey,
     finish.exportKey,
   );
-  await api('POST', '/api/password/finish', {
-    token: reauth.token,
-    registrationRecord: finish.record,
-    keyPackage,
-  });
+  await renewingSession(() =>
+    api('POST', '/api/password/finish', {
+      token: reauth.token,
+      registrationRecord: finish.record,
+      keyPackage,
+    }),
+  );
   return 'ok';
 }

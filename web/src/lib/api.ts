@@ -55,12 +55,35 @@ export function onAccountMismatch(listener: (context: AccountContext) => void): 
   return () => mismatchListeners.delete(listener);
 }
 
+/**
+ * The password change replaces the session of this very context (SPEC 5.6 step 4): the server
+ * deletes the old one and sets a new cookie with its answer. A request sent meanwhile – e.g. the
+ * refresh after the system message „Passwort geändert“, which the live connection announces
+ * before the answer has arrived – still carries the old cookie. Its 401 must not sign out; it
+ * is sent once more with the new cookie.
+ */
+let renewing: Promise<unknown> | null = null;
+let renewals = 0;
+
+export async function renewingSession<T>(work: () => Promise<T>): Promise<T> {
+  const done = work();
+  renewing = done;
+  try {
+    return await done;
+  } finally {
+    if (renewing === done) renewing = null;
+    renewals++;
+  }
+}
+
 export interface ApiOptions {
   /**
    * The account context of the request. Default: the current one at the time of the call;
    * `null` for requests without an account (login, registration, session check).
    */
   readonly context?: AccountContext | null;
+  /** Internal: the repetition of a request sent while the session was being replaced. */
+  readonly retried?: boolean;
 }
 
 export async function api<T>(
@@ -71,6 +94,7 @@ export async function api<T>(
 ): Promise<T> {
   const context = options.context === undefined ? currentContext() : options.context;
   if (context && !isCurrent(context)) throw new StaleApiError();
+  const renewalsAtStart = renewing ? -1 : renewals;
   const headers: Record<string, string> = {
     'x-posteulen': '1',
     'x-posteulen-client-version': __POSTEULEN_VERSION__,
@@ -115,6 +139,11 @@ export async function api<T>(
       throw new StaleApiError();
     }
     if (context && response.status === 401 && data['code'] === 'unauthorized') {
+      if (renewing || renewalsAtStart !== renewals) {
+        // Sent with the session being replaced: once more with the new cookie.
+        await renewing?.catch(() => undefined);
+        if (!options.retried) return api<T>(method, path, body, { ...options, retried: true });
+      }
       for (const listener of unauthorizedListeners) listener(context, String(data['reason'] ?? ''));
     }
     throw new ApiError(response.status, data);
