@@ -95,7 +95,7 @@ secrets_permissions() { [[ $(stat -c '%a %U %G' /etc/posteulen/secrets.json) == 
 no_tcp_listener() {
   local pid
   pid=$(systemctl show --property MainPID --value posteulen.service)
-  [[ $pid != 0 ]] && ! ss -Hltnp | grep -q "pid=$pid,"
+  [[ $pid != 0 ]] && ! grep -q "pid=$pid," <<<"$(ss -Hltnp)"
 }
 sockets_only_for_caddy() {
   [[ $(stat -c '%U:%G %a' /run/posteulen) == 'posteulen:posteulen-web 2750' ]] &&
@@ -108,13 +108,16 @@ sockets_only_for_caddy() {
 }
 # v3.2.0 (Audit S-02): Caddys Admin-API nur als Socket (Verzeichnis 0700 caddy), nicht auf :2019.
 caddy_admin_socket_only() {
-  ! ss -Hltn | grep -q ':2019 ' && [[ -S /run/caddy/admin.sock ]] &&
+  ! grep -q ':2019 ' <<<"$(ss -Hltn)" && [[ -S /run/caddy/admin.sock ]] &&
     [[ $(stat -c '%U %a' /run/caddy) == 'caddy 700' ]] && systemctl reload caddy
 }
 # v3.2.0 (Audit S-08): die Härtung steht vor allen anderen Dateien und wirkt laut sshd -T.
 ssh_hardening_works() {
+  local effective
+  # Erst einlesen: „sshd -T | grep -q“ bricht sshd mit SIGPIPE ab, sobald grep fündig wird (pipefail).
+  effective=$(sshd -T) || return 1
   [[ -f /etc/ssh/sshd_config.d/00-posteulen.conf && ! -e /etc/ssh/sshd_config.d/50-posteulen.conf ]] &&
-    sshd -T | grep -qx 'passwordauthentication no' && sshd -T | grep -qx 'kbdinteractiveauthentication no'
+    grep -qx 'passwordauthentication no' <<<"$effective" && grep -qx 'kbdinteractiveauthentication no' <<<"$effective"
 }
 no_access_log() { ! grep -Eq '^\s*log\s*$' /etc/caddy/Caddyfile; }
 firewall_active() { ufw status | grep -q 'Status: active'; }
