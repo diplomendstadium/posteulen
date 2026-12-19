@@ -115,11 +115,16 @@ export class EventQueue {
     tools: { after(work: () => void): void },
   ): void {
     const now = Math.max(this.now(), event.logicalAt);
-    const today = utcDay(now);
-    // Days from the scheduled one up to today (catch-up after downtime, SPEC 4.5).
+    // Days from the scheduled one up to the last one whose hour has come (catch-up after
+    // downtime, SPEC 4.5): today only once the job's hour is reached – never ahead of time.
     const days: string[] = [];
-    for (let at = event.logicalAt; utcDay(at) <= today; at += TIME.DAY) days.push(utcDay(at));
-    const toRun = job.catchUpEveryDay ? days : [today];
+    for (let at = event.logicalAt; ; at += TIME.DAY) {
+      const day = utcDay(at);
+      if (day !== utcDay(event.logicalAt) && dayStart(day) + job.hourUtc * TIME.HOUR > now) break;
+      days.push(day);
+    }
+    const last = days[days.length - 1] ?? utcDay(event.logicalAt);
+    const toRun = job.catchUpEveryDay ? days : [last];
     for (const day of days) {
       const inserted = this.db.run(
         'INSERT OR IGNORE INTO daily_job_runs (job, day) VALUES (?, ?)',
@@ -136,7 +141,7 @@ export class EventQueue {
         );
       }
     }
-    const next = nextRun(job.hourUtc, dayStart(today) + job.hourUtc * TIME.HOUR + 1);
+    const next = nextRun(job.hourUtc, dayStart(last) + job.hourUtc * TIME.HOUR + 1);
     this.db.run(
       'INSERT INTO scheduled_events (due_at, logical_at, type, ref) VALUES (?, ?, ?, ?)',
       next,
@@ -237,7 +242,11 @@ export class EventQueue {
     const next = this.db.get<{ due_at: number }>(
       'SELECT MIN(due_at) AS due_at FROM scheduled_events',
     );
-    const due = next?.due_at ?? Number.POSITIVE_INFINITY;
+    // While the gate is closed (a maintenance runs), due events must not re-arm a 0 ms timer
+    // (a busy loop at 100 % CPU): the queue sleeps, and the end of the maintenance wakes it.
+    const due = this.gate?.()
+      ? this.now() + OPERATIONS.WORKER_MAX_SLEEP_MS
+      : (next?.due_at ?? Number.POSITIVE_INFINITY);
     if (this.timer) clearTimeout(this.timer);
     this.nextWake = due;
     const delay = Math.max(0, Math.min(OPERATIONS.WORKER_MAX_SLEEP_MS, due - this.now()));

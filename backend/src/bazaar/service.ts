@@ -302,6 +302,19 @@ function handOver(ctx: Context, owl: OwlRow, to: string, now: number, after: Aft
 }
 
 /**
+ * An offer that cannot be taken any more (409). It carries whose offers need tidying up, which
+ * must happen outside the failed transaction – never in the answer to the visitor.
+ */
+export class OfferGone extends HttpError {
+  readonly partner: string;
+
+  constructor(partner: string) {
+    super(409, 'bazaar_offer_gone');
+    this.partner = partner;
+  }
+}
+
+/**
  * The swap (SPEC 9.13): the visitor gives one of their owls that fulfils the wish and gets the
  * offered owl. Both count as a gift (9.1.5); both get a system message, the one who offered also
  * a push. Returns the ID of the owl the visitor gets (it waits for its name).
@@ -327,8 +340,8 @@ export function swap(
     !owlTradeable(ctx, theirs, now)
   ) {
     // Something changed meanwhile: the offer goes (the visitor learns only that it is gone).
-    pruneOffers(ctx, partner, now, after);
-    throw new HttpError(409, 'bazaar_offer_gone');
+    // The clean-up runs after this transaction is rolled back (`OfferGone`).
+    throw new OfferGone(partner);
   }
   const mine = ctx.db.get<OwlRow>(
     'SELECT * FROM owls WHERE id = ? AND owner_id = ?',

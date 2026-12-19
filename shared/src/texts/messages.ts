@@ -48,6 +48,19 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.2.0',
+    title: 'Der Eulenturm wurde begutachtet: Version 3.2.0',
+    paragraphs: [
+      'Diesmal hat ein fremder Gutachter mit Lupe und Laterne jeden Winkel des Eulenturms abgeleuchtet – jede Treppe, jedes Schloss, jeden Riegel. Sein Urteil: sorgfältig gebaut. Ein paar Fensterläden klapperten trotzdem, und die haben wir festgezurrt:',
+      '• Dein Gerät merkt sich die Schlüssel deiner Kontakte jetzt selbst. Würde jemand sie heimlich austauschen oder verschwinden lassen – ganz gleich wo –, schlägt es Alarm und hält deine Eule am Boden, bis ihr die Sicherheitsnummer verglichen habt.',
+      '• Briefe ohne Siegel nimmt dein Gerät nur noch von den Bots an. Von Menschen kommt nichts Unversiegeltes mehr durch.',
+      '• Ehrlich gesagt: Briefe an die Bots sind nicht verschlüsselt, und damit sie antworten können, liest eine KI bei OpenAI sie mit – ohne deinen Namen. Wer das nicht möchte, entfernt die Bots in den Einstellungen. Löschst du dein Konto, verschwinden diese Briefe jetzt restlos mit.',
+      '• Im Eulenbasar verrät eine getauschte Eule unterwegs nicht mehr, wie sie bei ihrem alten Halter hieß.',
+      '• Wird der Eulenturm gewartet, ruht wirklich alles – kein Bot und keine Benachrichtigung schleicht sich mehr vorbei.',
+      'Den ganzen Bericht des Gutachters gibt es übrigens offen zum Nachlesen – auf der Seite des Projekts im Ordner „audits“. Guten Flug und frohes Schreiben!',
+    ],
+  },
+  {
     version: '3.1.1',
     title: 'Ortskundige Eulen: Version 3.1.1',
     paragraphs: [
@@ -656,6 +669,19 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.2.0',
+    title: 'The owl tower has been inspected: version 3.2.0',
+    paragraphs: [
+      'This time an outside inspector went through every corner of the owl tower with a magnifying glass and a lantern – every staircase, every lock, every bolt. The verdict: carefully built. A few shutters rattled all the same, and we have tied them down:',
+      '• Your device now remembers your contacts’ keys itself. If someone secretly swapped them or made them disappear – wherever that happened – it raises the alarm and keeps your owl on the ground until you have compared the safety number.',
+      '• Your device now accepts unsealed letters only from the bots. Nothing unsealed gets through from people any more.',
+      '• To be honest: letters to the bots are not encrypted, and so that the bots can reply, an AI at OpenAI reads them too – without your name. If you do not want that, remove the bots in the settings. If you delete your account, these letters now disappear completely along with it.',
+      '• In the owl bazaar, a swapped owl no longer gives away on the way what it was called by its former keeper.',
+      '• When the owl tower is being maintained, everything really rests – no bot and no notification sneaks past any more.',
+      'By the way, the inspector’s full report is open for anyone to read – on the project’s page in the folder “audits”. Fair winds and happy writing!',
+    ],
+  },
   {
     version: '3.1.1',
     title: 'Owls who know their way: version 3.1.1',

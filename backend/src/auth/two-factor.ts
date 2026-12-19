@@ -170,7 +170,9 @@ export async function checkSecondFactor(
   const found = row(ctx.db, subject);
   if (!found) return null;
   const trimmed = code.trim().replace(/\s/g, '');
-  if (/^\d+$/.test(trimmed)) {
+  // A code of the app has exactly DIGITS digits; everything else is a backup code – also one
+  // that happens to consist of digits only and was typed without its dash.
+  if (trimmed.length === TWO_FACTOR.DIGITS && /^\d+$/.test(trimmed)) {
     const secret = await unseal(ctx, subject, found.secret);
     if (!secret) return null;
     const step = matchTotp(secret, trimmed, now, found.last_step);

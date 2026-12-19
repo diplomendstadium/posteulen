@@ -28,6 +28,10 @@ export function loggerOptions(level: string): NonNullable<FastifyServerOptions['
         '*.body',
         '*.password',
         '*.token',
+        // Messages of errors can carry what a client sent: never logged (only `errorTrace`).
+        'err.message',
+        'err.stack',
+        '*.err.message',
       ],
       remove: true,
     },

@@ -5,7 +5,7 @@
  * positions of bot owls on their way.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { ACCOUNT, CENTRAL_BOTS, TIME } from '@posteulen/shared/constants.ts';
+import { ACCOUNT, BOTS, CENTRAL_BOTS, TIME } from '@posteulen/shared/constants.ts';
 import { Id } from '@posteulen/shared/schemas/common.ts';
 import {
   AiTest,
@@ -139,7 +139,10 @@ export function registerBotsCentreRoutes(app: FastifyInstance, ctx: Context): vo
     };
   });
 
-  /** Bot owls out right now – positions only, no names of players (SPEC 10.12). */
+  /**
+   * Bot owls out right now – no names of players and only coarse positions (SPEC 10.12): an owl
+   * resting with a player would otherwise show where that player lives.
+   */
   app.get('/api/owls', { preHandler: authenticated }, async () => {
     const now = ctx.now();
     const flights = ctx.db.all<FlightRow & { bot_name: string }>(
@@ -162,8 +165,8 @@ export function registerBotsCentreRoutes(app: FastifyInstance, ctx: Context): vo
             botName: flight.bot_name,
             owl: flight.owl_name,
             species: flight.owl_species,
-            lat: Math.round(position.lat * 100) / 100,
-            lon: Math.round(position.lon * 100) / 100,
+            lat: onGrid(position.lat),
+            lon: onGrid(position.lon),
             state: resting ? 'resting' : delivered ? 'returning' : 'flying',
             sleeping: !resting && info?.phase === 'sleep',
           },
@@ -410,4 +413,10 @@ export function registerBotsCentreRoutes(app: FastifyInstance, ctx: Context): vo
     ctx.centralBots.kick();
     return plan;
   });
+}
+
+/** The middle of the grid cell of a coordinate (SPEC 10.12, `BOTS.CENTRE_MAP_GRID_DEG`). */
+export function onGrid(value: number): number {
+  const grid = BOTS.CENTRE_MAP_GRID_DEG;
+  return Math.floor(value / grid) * grid + grid / 2;
 }

@@ -173,6 +173,21 @@ export function resolveSession(
   return { id: row.user_id, nameDisplay: row.name_display, tokenHash: hash, renewed };
 }
 
+/**
+ * Whether a session still exists and has not expired (for the live connection, which outlasts
+ * the request that opened it, SPEC 11.6). Records no activity.
+ */
+export function sessionAlive(ctx: Context, tokenHash: Buffer): boolean {
+  const row = ctx.db.get<{ last_used_at: number }>(
+    `SELECT s.last_used_at FROM sessions s JOIN users u ON u.id = s.user_id
+      WHERE s.token_hash = ? AND u.state != 'deleting'`,
+    tokenHash,
+  );
+  return (
+    row !== undefined && ctx.now() - row.last_used_at <= ACCOUNT.USER_SESSION_IDLE_DAYS * TIME.DAY
+  );
+}
+
 /** Resolves the session or answers 401 with a reason the client acts on (SPEC 5.5). */
 export function requireUser(
   ctx: Context,

@@ -5,7 +5,7 @@ import { SECURITY } from '@posteulen/shared/constants.ts';
 import type { Context } from '../context.ts';
 import { HttpError, parse, emptyBody } from '../http/errors.ts';
 import { accountClientKey, clientKey } from '../security/ip.ts';
-import { userCookieSpec, requireUser, userOf } from '../auth/sessions.ts';
+import { userCookieSpec, requireUser, sessionAlive, userOf } from '../auth/sessions.ts';
 import { checkEndpointUrl, EndpointError } from './transport.ts';
 
 export function registerPushRoutes(app: FastifyInstance, ctx: Context): void {
@@ -194,6 +194,7 @@ export function registerPushRoutes(app: FastifyInstance, ctx: Context): void {
       connection: 'keep-alive',
     });
     reply.raw.write('retry: 5000\n\n');
-    ctx.hub.add(me, reply.raw);
+    const { tokenHash } = userOf(request);
+    ctx.hub.add(me, reply.raw, () => sessionAlive(ctx, tokenHash));
   });
 }

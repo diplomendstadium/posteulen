@@ -242,14 +242,14 @@ osv_post() {
 }
 
 # Fragt osv.dev nach den npm-Paketen der installierten Version (ohne Entwicklungswerkzeuge) und
-# schreibt das Ergebnis nach $PE_DATA/osv. Abgeschaltet im Adminpanel: „state=off“ („nicht
+# schreibt das Ergebnis nach $PE_STATUS/osv. Abgeschaltet im Adminpanel: „state=off“ („nicht
 # geprüft“). Ein Fehler ist nie eine Entwarnung: „state=failed“ und ein Eintrag im
 # Fehlerprotokoll. Neue Funde (nicht schon beim letzten Abgleich gemeldet) kommen einzeln ins
 # Fehlerprotokoll. Die Argumente sind nur für Tests: $1 = Release (Standard: das aktive),
 # $2 = Adresse, $3 = bisheriges Ergebnis, $4 = Schalter.
 # shellcheck disable=SC2120 # Die Argumente sind optional (Tests).
 check_osv() {
-  local release=${1:-$PE_CURRENT} url=${2:-$OSV_URL} state=${3:-$PE_DATA/osv}
+  local release=${1:-$PE_CURRENT} url=${2:-$OSV_URL} state=${3:-$PE_STATUS/osv}
   local switch=${4:-$PE_OSV_SWITCH} tmp count line id name version
   local cli=$release/backend/src/ops/osv-cli.ts lock=$release/package-lock.json
   if [[ $(cat "$switch" 2>/dev/null || true) == off ]]; then
@@ -354,6 +354,30 @@ ioc_accounts() {
   return 0
 }
 
+# v3.2.0 (Audit S-07): Ist das eine unveränderte Datei von PostEulen? Nur genau die Units des
+# aktiven Releases (gleicher Inhalt), ihre Verknüpfungen in *.wants/ und die beiden Ergänzungen
+# für Tor und Caddy – nicht mehr jede Datei, deren Name „posteulen“ enthält.
+# $1 = Pfad, $2 = Release (Standard: das aktive).
+ioc_own_file() {
+  local file=$1 release=${2:-$PE_CURRENT} name
+  name=${file##*/}
+  case $file in
+    /etc/systemd/system/*.wants/*)
+      [[ -L $file && -f $release/deploy/systemd/$name && $(readlink "$file") == "/etc/systemd/system/$name" ]]
+      ;;
+    "/etc/systemd/system/$PE_TOR_UNIT.d/posteulen.conf")
+      cmp -s -- "$file" "$release/deploy/systemd/tor-posteulen.conf"
+      ;;
+    "$PE_CADDY_DROPIN")
+      cmp -s -- "$file" <(caddy_dropin_text)
+      ;;
+    /etc/systemd/system/posteulen*)
+      [[ ! -L $file && -f $release/deploy/systemd/$name ]] && cmp -s -- "$file" "$release/deploy/systemd/$name"
+      ;;
+    *) return 1 ;;
+  esac
+}
+
 # systemd-Units und Cronjobs, die weder aus einem Debian-Paket (die prüft dpkg --verify) noch
 # von PostEulen stammen.
 ioc_autostart() {
@@ -364,11 +388,12 @@ ioc_autostart() {
       /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /var/spool/cron/crontabs \
       -xdev \( -type f -o -type l \) 2>/dev/null
     for file in /etc/crontab /etc/rc.local; do [[ -e $file ]] && printf '%s\n' "$file"; done
-  } | grep -v posteulen | sort -u)
+  } | sort -u)
   ((${#paths[@]} > 0)) || return 0
   owned=$(dpkg-query -S -- "${paths[@]}" 2>/dev/null | sed -n 's/^[^:]*: //p' | sort -u || true)
   for file in "${paths[@]}"; do
     grep -qxF -- "$file" <<<"$owned" && continue
+    ioc_own_file "$file" && continue
     if [[ -L $file ]]; then
       printf 'autostart %s -> %s\n' "$(ioc_clean "$file")" "$(ioc_clean "$(readlink "$file")")"
     else
@@ -511,6 +536,9 @@ ioc_accept() {
     id=${line%% *}
     if grep -qxF "$id" "$tmp/ids"; then
       printf '%s\n' "${line#* }" >>"$dir/baseline"
+      # v3.2.0 (Audit S-06): jede Übernahme steht im Journal von root – auch eine, die ein
+      # übernommener Dienst ausgelöst hätte, bleibt so nachvollziehbar.
+      logger -t posteulen-ioc -- "Ist in Ordnung (Adminpanel): ${line#* }" 2>/dev/null || true
     else
       printf '%s\n' "$line" >>"$tmp/pending"
     fi
@@ -519,7 +547,7 @@ ioc_accept() {
   mv -f "$tmp/pending" "$dir/pending"
   rm -rf "$tmp"
   as_service rm -f "$accept"
-  ioc_write_state "$dir" "$(sed -n 's/^checked_at=//p' "$PE_DATA/ioc" 2>/dev/null || now)"
+  ioc_write_state "$dir" "$(sed -n 's/^checked_at=//p' "$PE_STATUS/ioc" 2>/dev/null || now)"
 }
 
 # Nur beim Aufruf, nicht beim Einlesen (die Tests lesen die Funktionen ein).

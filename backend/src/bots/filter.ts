@@ -17,8 +17,12 @@ const FILTER_TOKENS = 8000;
 /** The filter only removes: an answer clearly longer than the letter is not a filtered letter. */
 const FILTER_SLACK_CHARS = 20;
 
-/** The cleaned text, `'limit'` when the quota is used up, or why the AI failed. */
-export type Filtered = string | 'limit' | { error: string };
+/**
+ * The cleaned text, the used-up quota, or why the AI failed – told apart by their fields, so a
+ * letter that happens to read like a marker is never mistaken for one.
+ */
+export type Filtered =
+  { readonly text: string } | { readonly limit: true } | { readonly error: string };
 
 export interface FilterLetter {
   readonly id?: string;
@@ -74,15 +78,15 @@ export async function aiTextOf(
   letter: FilterLetter,
   pool: AiPool,
 ): Promise<Filtered> {
-  if (letter.ai_text !== undefined && letter.ai_text !== null) return letter.ai_text;
+  if (letter.ai_text !== undefined && letter.ai_text !== null) return { text: letter.ai_text };
   if (letter.id !== undefined) {
     const stored = ctx.db.get<{ ai_text: string | null }>(
       'SELECT ai_text FROM letters WHERE id = ?',
       letter.id,
     );
-    if (stored?.ai_text !== undefined && stored.ai_text !== null) return stored.ai_text;
+    if (stored?.ai_text !== undefined && stored.ai_text !== null) return { text: stored.ai_text };
   }
-  if (!reserveCall(ctx.db, ctx.now(), pool)) return 'limit';
+  if (!reserveCall(ctx.db, ctx.now(), pool)) return { limit: true };
   let text: string;
   try {
     text = await filterText(client, key, model, letter.plaintext ?? '');
@@ -91,5 +95,5 @@ export async function aiTextOf(
   }
   if (letter.id !== undefined)
     ctx.db.run('UPDATE letters SET ai_text = ? WHERE id = ?', text, letter.id);
-  return text;
+  return { text };
 }

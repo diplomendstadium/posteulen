@@ -32,7 +32,15 @@ restore() {
     [[ -f $snapshot ]] || die "Momentaufnahme $snapshot fehlt – automatischer Rückfall unmöglich." "Ein Backup nach README.md (Abschnitt Wiederherstellung) einspielen."
     # v1.0: als Dienstbenutzer – root folgt im Datenverzeichnis des Dienstes keinen Links.
     runuser -u "$PE_USER" -- rm -f "$PE_DATA/posteulen.sqlite-wal" "$PE_DATA/posteulen.sqlite-shm"
-    runuser -u "$PE_USER" -- install -m 0600 "$snapshot" "$PE_DATA/posteulen.sqlite"
+    if [[ $snapshot == "$PE_SNAPSHOTS_LEGACY"/* ]]; then
+      # Altbestand bis 3.1.1: die Momentaufnahme liegt beim Dienst.
+      runuser -u "$PE_USER" -- install -m 0600 "$snapshot" "$PE_DATA/posteulen.sqlite"
+    else
+      # v3.2.0 (Audit S-19): root liest die eigene Momentaufnahme, der Dienst schreibt.
+      # shellcheck disable=SC2016 # $1 wertet die innere Shell aus.
+      runuser -u "$PE_USER" -- sh -c 'umask 077 && cat >"$1.restore" && mv -f "$1.restore" "$1"' sh \
+        "$PE_DATA/posteulen.sqlite" <"$snapshot"
+    fi
   fi
   switch_symlink "$release" "$PE_CURRENT"
   # v0.9: Eine Version vor 0.9 kennt keinen Onion-Dienst – Tor ruht dann (Schlüssel bleiben

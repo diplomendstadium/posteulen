@@ -179,6 +179,8 @@ export class PushService {
       notificationId,
     );
     if (!row) return;
+    // During a maintenance nothing goes out; the end sends what waited (SPEC 13 item 17).
+    if (this.ctx.maintenance.active()) return;
     let result: SendResult;
     try {
       result = await this.sender(

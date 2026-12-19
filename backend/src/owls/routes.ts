@@ -551,7 +551,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     const body = parse(CoverSend, request.body);
     const me = userOf(request).id;
     const now = ctx.now();
-    const token = ctx.letterTokens.take(body.token, now);
+    const token = ctx.letterTokens.get(body.token, now);
     if (
       !token ||
       token.senderId !== me ||
@@ -562,6 +562,8 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
       throw new HttpError(410, 'letter_token_expired');
     }
     const letters = checkLetters(token, body.cover ? [body.cover] : []);
+    // Used up only once the request is well-formed (audit B-05).
+    ctx.letterTokens.delete(body.token);
     checkRecipients(ctx, me, token.recipients, now);
     const result = ctx.db.transaction(() => {
       if (token.chick === true) {
@@ -724,11 +726,13 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     const body = parse(CoverSend, request.body);
     const me = userOf(request).id;
     const now = ctx.now();
-    const token = ctx.letterTokens.take(body.token, now);
+    const token = ctx.letterTokens.get(body.token, now);
     if (!token || token.senderId !== me || !token.chick || token.clutchId !== clutchId) {
       throw new HttpError(410, 'letter_token_expired');
     }
     const letters = checkLetters(token, body.cover ? [body.cover] : []);
+    // Used up only once the request is well-formed (audit B-05).
+    ctx.letterTokens.delete(body.token);
     checkRecipients(ctx, me, token.recipients, now);
     const result = ctx.db.transaction(() => {
       const clutch = ctx.db.get<{ gift_all: number }>(

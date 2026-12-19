@@ -1459,7 +1459,7 @@ export const en: Texts = {
     /** v1.3.1: privileged players (SPEC 9.1.7, 13). */
     privilegedTitle: 'Special status for players',
     privilegedIntro:
-      'Players with the special status have unlimited gold and may give away gold and owls without the usual limits (no two-week rule, no minimum left, more than 50 owls). Their usual balance stays untouched and counts again afterwards. The player gets a system message when it is granted and when it ends.',
+      'Players with the special status have unlimited gold and may give away gold and owls without the usual limits (no two-week rule, no minimum left, no maximum of own owls when buying – otherwise as many as there are species, currently 21). Their usual balance stays untouched and counts again afterwards. The player gets a system message when it is granted and when it ends.',
     privilegedName: 'User name',
     privilegedDuration: 'Duration',
     privilegedForever: 'For good',
@@ -1646,7 +1646,7 @@ export const en: Texts = {
     back: '← All bots',
     mapTitle: 'Bot owls on their way',
     mapIntro:
-      'All owls of bots flying out, resting or flying back right now – without names of players.',
+      'All owls of bots flying out, resting or flying back right now – without names of players and only roughly placed, so that no home can be told.',
     legendTitle: 'Legend',
     legendHome: 'Home of a bot (diamond)',
     legendFlying: 'Bot owl flying out (blue circle)',

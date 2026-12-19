@@ -4,6 +4,7 @@ import {
   CACHE_REVALIDATE,
   commonHeaders,
 } from '@posteulen/shared/security/headers.ts';
+import { SOCKETS } from '../config.ts';
 
 export interface CaddyfileOptions {
   /** Empty for a Tor-only instance (v1.4.2). */
@@ -23,6 +24,16 @@ export interface CaddyfileOptions {
   readonly userPort: number;
   readonly adminPort: number;
   readonly botsPort: number;
+  /**
+   * v3.2.0 (SPEC 6, 16.2): the backend listens on Unix sockets in this directory instead of the
+   * ports (servers). Without it the ports on loopback are used (tests, local trials).
+   */
+  readonly socketDir?: string | undefined;
+  /**
+   * v3.2.0 (audit S-02): Caddy's admin API only on this Unix socket (directory 0700 of the user
+   * caddy) instead of localhost:2019, where every local process could change the configuration.
+   */
+  readonly adminSocket?: string | undefined;
   /**
    * v0.9: www.<domain> answers with a permanent redirect (308) to <domain> – only when the
    * scripts found a www record pointing to this server (or in test mode).
@@ -77,7 +88,8 @@ interface SiteOptions {
   /** Site address as Caddy expects it (host, or scheme://host:port). */
   readonly address: string;
   readonly root: string;
-  readonly port: number;
+  /** Where the API answers: `127.0.0.1:<port>` or `unix/<socket>` (v3.2.0). */
+  readonly upstream: string;
   readonly extraImport?: string | undefined;
   /** HTTPS site (HSTS); false only for the onion site. */
   readonly https: boolean;
@@ -106,7 +118,7 @@ ${headerBlock(commonHeaders({ hsts: options.https }), '\t\t')}
 	}
 
 	handle /api/* {
-		reverse_proxy 127.0.0.1:${options.port}
+		reverse_proxy ${options.upstream}
 	}
 
 	handle {
@@ -140,6 +152,9 @@ export function generateCaddyfile(options: CaddyfileOptions): string {
   for (const p of [options.webRoot, options.adminRoot, options.botsRoot, options.localDir]) {
     if (!PATH_PATTERN.test(p)) throw new Error(`invalid path: ${p}`);
   }
+  for (const p of [options.socketDir, options.adminSocket]) {
+    if (p !== undefined && !PATH_PATTERN.test(p)) throw new Error(`invalid path: ${p}`);
+  }
   const onion = options.onion;
   if (onion && !ONION_PATTERN.test(onion.host)) throw new Error('invalid onion address');
   for (const panel of [options.adminOnion, options.botsOnion]) {
@@ -154,7 +169,7 @@ export function generateCaddyfile(options: CaddyfileOptions): string {
   const global = `# Erzeugt von posteulen-cli caddyfile. Nicht von Hand ändern:
 # Eigene Anpassungen gehören nach ${options.localDir}/*.caddy (werden nie überschrieben).
 {
-${options.testMode && !torOnly ? '\tlocal_certs\n' : ''}${torOnly ? '\tauto_https off\n' : ''}	log default {
+${options.adminSocket ? `\tadmin unix/${options.adminSocket}\n` : ''}${options.testMode && !torOnly ? '\tlocal_certs\n' : ''}${torOnly ? '\tauto_https off\n' : ''}	log default {
 		output stderr
 		exclude http.log.access http.stdlib
 		format filter {
@@ -177,6 +192,13 @@ import ${options.localDir}/global-*.caddy
   return sites.join('\n');
 }
 
+/** The address of an API for Caddy: its Unix socket on servers, else its loopback port. */
+function upstream(options: CaddyfileOptions, port: number, socket: string): string {
+  return options.socketDir === undefined
+    ? `127.0.0.1:${port}`
+    : `unix/${options.socketDir}/${socket}`;
+}
+
 /** The sites on the web: the app, www (redirect), admin panel and bots control centre. */
 function addWebSites(
   sites: string[],
@@ -189,7 +211,7 @@ function addWebSites(
     site({
       address: options.domain,
       root: options.webRoot,
-      port: options.userPort,
+      upstream: upstream(options, options.userPort, SOCKETS.user),
       https: true,
       live: true,
       preamble: tls,
@@ -211,7 +233,7 @@ ${headerBlock(commonHeaders({ hsts: true }), '\t\t')}
     site({
       address: `admin.${options.domain}`,
       root: options.adminRoot,
-      port: options.adminPort,
+      upstream: upstream(options, options.adminPort, SOCKETS.admin),
       https: true,
       preamble: tls,
       extraImport: `${options.localDir}/admin-*.caddy`,
@@ -220,7 +242,7 @@ ${headerBlock(commonHeaders({ hsts: true }), '\t\t')}
     site({
       address: `bots.${options.domain}`,
       root: options.botsRoot,
-      port: options.botsPort,
+      upstream: upstream(options, options.botsPort, SOCKETS.bots),
       https: true,
       preamble: tls,
       extraImport: `${options.localDir}/bots-*.caddy`,
@@ -239,23 +261,23 @@ function addOnionSites(sites: string[], options: CaddyfileOptions): void {
       site({
         address: `http://${onion.host}:${onion.listenPort}`,
         root: options.webRoot,
-        port: onion.apiPort,
+        upstream: upstream(options, onion.apiPort, SOCKETS.userTor),
         https: false,
         preamble: '\tbind 127.0.0.1\n',
       }),
     );
     // v1.4: the admin panel and the bots control centre in the Tor network.
     const panels = [
-      [options.adminOnion, options.adminRoot, 'admin'],
-      [options.botsOnion, options.botsRoot, 'bots'],
+      [options.adminOnion, options.adminRoot, 'admin', SOCKETS.adminTor],
+      [options.botsOnion, options.botsRoot, 'bots', SOCKETS.botsTor],
     ] as const;
-    for (const [panel, root, local] of panels) {
+    for (const [panel, root, local, socket] of panels) {
       if (!panel) continue;
       sites.push(
         site({
           address: `http://${panel.host}:${panel.listenPort}`,
           root,
-          port: panel.apiPort,
+          upstream: upstream(options, panel.apiPort, socket),
           https: false,
           preamble: '\tbind 127.0.0.1\n',
           extraImport: `${options.localDir}/${local}-*.caddy`,

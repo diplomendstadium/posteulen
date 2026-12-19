@@ -1,10 +1,11 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import * as opaque from '@serenity-kit/opaque';
 import type { FastifyInstance } from 'fastify';
-import type { Config } from './config.ts';
+import { SOCKETS, type Config } from './config.ts';
 import { openDatabase, type Database } from './db/database.ts';
 import { loadMigrations, migrate, schemaState } from './db/migrate.ts';
-import { buildApi, listenTor } from './http/server.ts';
+import { buildApi, listenApi, listenTor, type ListenTarget } from './http/server.ts';
 import { loadSecrets, secretsFingerprint, type Secrets } from './secrets.ts';
 import { createContext, type Context, type ContextOptions } from './context.ts';
 import { registerUserRoutes } from './auth/user-routes.ts';
@@ -184,24 +185,26 @@ export async function createApp(config: Config, options: ContextOptions = {}): P
       ctx.now(),
     );
   }
-  // Accounts from before stage 5 get their Erklärbär once (D-82).
-  ensureBotsForAllUsers(ctx);
-  // v0.3: donation requests every five weeks, notes about an update for every account.
+  // Donation requests every five weeks, milestones and gift holidays: handlers first.
   registerDonationHandler(ctx);
   ensureDonationSchedules(ctx);
-  sendUpdateNotes(ctx);
-  // v1.2.4: the kilometres of the owls from the flights before the update, once.
-  backfillFlownKm(ctx);
-  // v1.3: the statistics and the day log from the stored letters and flights, once.
-  backfillStats(ctx, ctx.now());
-  // v1.3: owls that flew around the Earth before get their 🌍 announced once.
-  announceAllBadges(ctx, ctx.now());
-  // v1.5.0: milestones of letters between people – the highest one passed is celebrated once.
   registerMilestoneHandler(ctx);
-  initLetterMilestones(ctx);
-  // v2.0.2: the gift holidays (Christmas, Easter) are announced at their start (SPEC 9.1.5).
   registerGiftHolidayJob(ctx);
-  initGiftHoliday(ctx);
+  // The kilometres of the owls and the statistics from stored letters and flights, once.
+  backfillFlownKm(ctx);
+  backfillStats(ctx, ctx.now());
+  // What players see after a start (an Erklärbär for accounts without one – D-82 –, the note
+  // about an update, announced badges, milestones, a gift holiday): while a maintenance runs
+  // the world rests, so this waits for its end (SPEC 13 item 17).
+  const greet = (): void => {
+    ensureBotsForAllUsers(ctx);
+    sendUpdateNotes(ctx);
+    announceAllBadges(ctx, ctx.now());
+    initLetterMilestones(ctx);
+    initGiftHoliday(ctx);
+  };
+  if (ctx.maintenance.active()) ctx.maintenance.afterEnd(greet);
+  else greet();
   // v1.4.2: a Tor-only instance cannot switch Tor off – also not with a restored backup of an
   // instance that had it switched off (SPEC 16.6).
   if (config.torOnly) keepTorOn(ctx);
@@ -261,16 +264,22 @@ export function startWorkers(app: App): void {
 }
 
 export async function listen(app: App): Promise<void> {
-  await app.userApi.listen({ host: app.config.host, port: app.config.userPort });
-  if (app.config.torOrigin !== undefined) {
-    await listenTor(app.userApi, app.config.host, app.config.torPort);
+  const config = app.config;
+  // v3.2.0 (SPEC 6, 16.2): on servers Unix sockets only Caddy can open, else TCP on loopback.
+  const at = (port: number, socket: string): ListenTarget =>
+    config.socketDir === undefined
+      ? { host: config.host, port }
+      : { path: path.join(config.socketDir, socket) };
+  await listenApi(app.userApi, at(config.userPort, SOCKETS.user));
+  if (config.torOrigin !== undefined) {
+    await listenTor(app.userApi, at(config.torPort, SOCKETS.userTor));
   }
-  await app.adminApi.listen({ host: app.config.host, port: app.config.adminPort });
-  if (app.config.adminTorOrigin !== undefined) {
-    await listenTor(app.adminApi, app.config.host, app.config.adminTorPort);
+  await listenApi(app.adminApi, at(config.adminPort, SOCKETS.admin));
+  if (config.adminTorOrigin !== undefined) {
+    await listenTor(app.adminApi, at(config.adminTorPort, SOCKETS.adminTor));
   }
-  await app.botsApi.listen({ host: app.config.host, port: app.config.botsPort });
-  if (app.config.botsTorOrigin !== undefined) {
-    await listenTor(app.botsApi, app.config.host, app.config.botsTorPort);
+  await listenApi(app.botsApi, at(config.botsPort, SOCKETS.bots));
+  if (config.botsTorOrigin !== undefined) {
+    await listenTor(app.botsApi, at(config.botsTorPort, SOCKETS.botsTor));
   }
 }

@@ -7,5 +7,10 @@ Description=PostEulen: Beginn einer Wartung beobachten
 PathModified=/var/lib/posteulen/maintenance-backup
 Unit=posteulen-maintenance-backup.service
 
+# v3.2.0 (Audit S-06): höchstens fünf Auslösungen in zehn Sekunden – ein übernommener Dienst
+# kann den Helfer nicht in einer Schleife laufen lassen.
+TriggerLimitIntervalSec=10s
+TriggerLimitBurst=5
+
 [Install]
 WantedBy=multi-user.target

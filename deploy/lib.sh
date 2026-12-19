@@ -16,7 +16,22 @@ readonly PE_STAGING=$PE_OPT/staging
 readonly PE_CURRENT=$PE_OPT/current
 readonly PE_STATE=$PE_OPT/state
 readonly PE_DATA=/var/lib/posteulen
-readonly PE_SNAPSHOTS=$PE_DATA/snapshots
+# Bis 3.1.1 lagen die Momentaufnahmen vor Updates im Datenverzeichnis (Altbestand, wird noch
+# gelesen und nach 7 Tagen gelöscht).
+readonly PE_SNAPSHOTS_LEGACY=$PE_DATA/snapshots
+# v3.2.0 (Audit S-19): Momentaufnahmen vor Updates gehören root – der Dienst kann sie weder
+# austauschen noch über einen Link etwas anderes zurückspielen lassen.
+readonly PE_SNAPSHOTS=/var/backups/posteulen/snapshots
+# v3.2.0 (Audit S-06): Ergebnisse der Root-Helfer (server-info, auto-update, blocklists, osv,
+# ioc) – root gehörend, für den Dienst nur lesbar. So kann ein übernommener Dienst keine
+# Entwarnung vortäuschen.
+readonly PE_STATUS=/var/lib/posteulen-status
+# v3.2.0 (Audit S-12): Unix-Sockets des Backends; nur Caddy (Gruppe posteulen-web) darf sie
+# öffnen. Caddys Admin-API liegt als Socket in /run/caddy (nur root und caddy, Audit S-02).
+readonly PE_RUN=/run/posteulen
+readonly PE_WEB_GROUP=posteulen-web
+readonly PE_CADDY_ADMIN_SOCKET=/run/caddy/admin.sock
+readonly PE_CADDY_DROPIN=/etc/systemd/system/caddy.service.d/posteulen.conf
 readonly PE_ETC=/etc/posteulen
 readonly PE_SECRETS=$PE_ETC/secrets.json
 readonly PE_CONF=$PE_ETC/posteulen.conf
@@ -246,12 +261,18 @@ valid_domain() {
 
 # Führt einen Befehl als Dienstbenutzer aus, mit der Umgebung des Dienstes.
 as_service() {
-  local -a env=(POSTEULEN_ENV=production "POSTEULEN_DATA_DIR=$PE_DATA" "POSTEULEN_SECRETS_FILE=$PE_SECRETS")
+  local -a env=(POSTEULEN_ENV=production "POSTEULEN_DATA_DIR=$PE_DATA" "POSTEULEN_SECRETS_FILE=$PE_SECRETS"
+    "POSTEULEN_STATUS_DIR=$PE_STATUS")
   if [[ -f $PE_SERVICE_ENV ]]; then
     local line
     while IFS= read -r line; do [[ $line =~ ^POSTEULEN_[A-Z_]+=.*$ ]] && env+=("$line"); done <"$PE_SERVICE_ENV"
   fi
-  runuser -u "$PE_USER" -- env -i PATH=/usr/bin:/bin HOME="$PE_DATA" "${env[@]}" "$@"
+  # v3.2.0 (Audit S-19): Dateien des Dienstes entstehen nur für ihn lesbar – wie im Dienst selbst
+  # (UMask=0077), auch wenn der Aufrufer eine weitere Umask hat.
+  (
+    umask 077
+    runuser -u "$PE_USER" -- env -i PATH=/usr/bin:/bin HOME="$PE_DATA" "${env[@]}" "$@"
+  )
 }
 
 # Atomares Umschalten eines Symlinks.
@@ -414,10 +435,104 @@ ops_report() {
 # dort nichts selbst an (SPEC 16.3). $1 = Dateiname.
 write_state() {
   local name=$1 tmp
-  tmp=$(runuser -u "$PE_USER" -- mktemp "$PE_DATA/.$name.XXXXXX")
-  runuser -u "$PE_USER" -- tee "$tmp" >/dev/null
-  runuser -u "$PE_USER" -- chmod 0640 "$tmp"
-  runuser -u "$PE_USER" -- mv -T "$tmp" "$PE_DATA/$name"
+  # v3.2.0 (Audit S-06): als root ins Statusverzeichnis, der Dienst darf nur lesen.
+  install -d -m 0750 -o root -g "$PE_USER" "$PE_STATUS"
+  tmp=$(mktemp "$PE_STATUS/.$name.XXXXXX")
+  cat >"$tmp"
+  chgrp "$PE_USER" "$tmp"
+  chmod 0640 "$tmp"
+  mv -T "$tmp" "$PE_STATUS/$name"
+}
+
+# v3.2.0: Statusverzeichnis anlegen; Ergebnisse älterer Versionen aus dem Datenverzeichnis werden
+# einmalig übernommen – gelesen als Dienstbenutzer (root folgt dort keinem Link), danach entfernt.
+ensure_status_dir() {
+  local name
+  install -d -m 0750 -o root -g "$PE_USER" "$PE_STATUS"
+  for name in server-info auto-update blocklists osv ioc; do
+    [[ -f $PE_DATA/$name ]] || continue
+    [[ -e $PE_STATUS/$name ]] || runuser -u "$PE_USER" -- head -c 65536 "$PE_DATA/$name" | write_state "$name"
+    runuser -u "$PE_USER" -- rm -f "$PE_DATA/$name"
+  done
+}
+
+# Die Ergänzung für caddy.service (auch die Prüfung auf Einbruchsspuren vergleicht mit ihr).
+caddy_dropin_text() {
+  cat <<EOF_DROPIN
+# Von PostEulen (v3.2.0, SPEC 6, 16.2). Wird bei jeder Konfiguration neu geschrieben.
+[Service]
+SupplementaryGroups=$PE_WEB_GROUP
+RuntimeDirectory=caddy
+RuntimeDirectoryMode=0700
+ExecReload=
+ExecReload=/bin/sh -c 'caddy reload --config /etc/caddy/Caddyfile --force --address unix/$PE_CADDY_ADMIN_SOCKET || caddy reload --config /etc/caddy/Caddyfile --force --address localhost:2019'
+EOF_DROPIN
+}
+
+# v3.2.0 (Audit S-02, S-12): Caddy erreicht die Sockets des Backends über die Gruppe
+# posteulen-web und hat seine Admin-API nur als Socket in /run/caddy (0700, Benutzer caddy).
+# Das Neuladen versucht zuerst den Socket und dann die alte Adresse localhost:2019 – so klappt
+# es auch nach einem Rückfall auf eine ältere Version, deren Caddyfile den Socket nicht kennt.
+# Gibt 0 zurück, wenn sich die Einstellungen von Caddy geändert haben (dann Neustart nötig).
+ensure_caddy_isolation() {
+  local new
+  getent group "$PE_WEB_GROUP" >/dev/null || groupadd --system "$PE_WEB_GROUP"
+  install -d -m 0755 "${PE_CADDY_DROPIN%/*}"
+  new=$(mktemp)
+  caddy_dropin_text >"$new"
+  if cmp -s "$new" "$PE_CADDY_DROPIN"; then
+    rm -f "$new"
+    return 1
+  fi
+  install -m 0644 "$new" "$PE_CADDY_DROPIN"
+  rm -f "$new"
+  systemctl daemon-reload
+  return 0
+}
+
+# v3.2.0 (Audit S-08): Bei sshd gilt der erste Wert – eine Datei wie 50-cloud-init.conf ging der
+# alten 50-posteulen.conf voraus und ließ Passwörter weiter zu. Die Härtung heißt deshalb
+# 00-posteulen.conf (vor allen anderen), und ihre Wirkung wird mit „sshd -T“ geprüft.
+readonly PE_SSHD_CONF=/etc/ssh/sshd_config.d/00-posteulen.conf
+readonly PE_SSHD_CONF_LEGACY=/etc/ssh/sshd_config.d/50-posteulen.conf
+
+ssh_hardening_text() {
+  printf '# Von PostEulen: SSH nur mit Schlüssel (SPEC 16.1).\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n'
+}
+
+# Wirkt die Härtung? (Ausgabe von „sshd -T“: Kleinbuchstaben.)
+ssh_hardening_effective() {
+  local effective
+  effective=$(sshd -T 2>/dev/null) || return 1
+  grep -qx 'passwordauthentication no' <<<"$effective" &&
+    grep -qx 'kbdinteractiveauthentication no' <<<"$effective" &&
+    grep -Eqx 'permitrootlogin (prohibit-password|without-password|no)' <<<"$effective"
+}
+
+# Schreibt die Härtung (oder zieht die alte Datei um), prüft sie und lädt sshd neu. Hinweis, wenn
+# eine andere Einstellung sie trotzdem aushebelt.
+apply_ssh_hardening() {
+  [[ -f $PE_SSHD_CONF_LEGACY ]] && rm -f "$PE_SSHD_CONF_LEGACY"
+  ssh_hardening_text >"$PE_SSHD_CONF"
+  chmod 0644 "$PE_SSHD_CONF"
+  if ! sshd -t 2>/dev/null; then
+    rm -f "$PE_SSHD_CONF"
+    warn "SSH-Konfiguration ungültig – Änderung zurückgenommen."
+    return 1
+  fi
+  systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || true
+  if ! ssh_hardening_effective; then
+    notice "SSH nimmt trotz Härtung noch Passwörter an." \
+      "Eine Einstellung in /etc/ssh/sshd_config oder einem Match-Block hebt $PE_SSHD_CONF auf." \
+      "Mit „sudo sshd -T | grep -i -e password -e kbdinteractive -e permitroot“ prüfen und die Stelle entfernen."
+    return 1
+  fi
+  return 0
+}
+
+# v3.2.0 (Audit S-17): eine Adresse ohne Zugangsdaten (https://nutzer:token@host → https://***@host).
+redact_url() {
+  sed -E 's#(://)[^/@]*@#\1***@#' <<<"$1"
 }
 
 # v0.9: Soll www.<Domain> per Weiterleitung bedient werden? Ja im Testmodus; sonst nur, wenn
@@ -555,6 +670,21 @@ temp_repo() {
 
 # v1.4.1: Neueste Version (Tag) der Quelle, ohne etwas herunterzuladen (Sortierung wie newest_tag).
 # $1 = vorübergehendes Repository.
+# v3.2.0 (Audit S-18): die neueste Version (von höchstens zehn), deren Tag eine gültige Signatur
+# hat. $1 = vorübergehendes Repository, $2 = Datei der erlaubten Signaturschlüssel.
+newest_signed_tag() {
+  local repo=$1 signers=$2 tag
+  while IFS= read -r tag; do
+    [[ $tag =~ ^v[0-9A-Za-z._-]+$ ]] || continue
+    fetch_release "$repo" "$tag" light 2>/dev/null || continue
+    verify_release_tag "$repo" "$tag" "$signers" >/dev/null 2>&1 || continue
+    printf '%s\n' "$tag"
+    return 0
+  done < <(git -C "$repo" -c versionsort.suffix=- ls-remote --quiet --tags --refs --sort=-v:refname origin 'refs/tags/v*' |
+    sed -n 's#^[0-9a-f]*[[:space:]]*refs/tags/##p' | head -n 10)
+  return 1
+}
+
 newest_remote_tag() {
   git -C "$1" -c versionsort.suffix=- ls-remote --quiet --tags --refs --sort=-v:refname origin 'refs/tags/v*' |
     sed -n '1s#^[0-9a-f]*[[:space:]]*refs/tags/##p'
@@ -652,14 +782,15 @@ release_built() {
 }
 
 # v1.4.1: Entfernt aus einem fertig gebauten Release, was nur der Build brauchte: die Bildquellen
-# (images/, rund 1,8 GB) und die daraus erzeugten Zwischenbilder (web/src/generated/owl-images/).
+# (images/, rund 2,6 GB) und die daraus erzeugten Zwischenbilder (web/src/generated/owl-images/),
+# dazu die Berichte externer Audits (audits/), die nur ins Repository gehören.
 # Die WebP-Bilder für die Website liegen danach nur noch in web/dist. Backend, Migrationen, Shared,
 # Produktionsabhängigkeiten und die drei dist-Verzeichnisse bleiben. Ein nicht fertig gebautes
 # Verzeichnis bleibt unangetastet (es braucht die Quellen noch).
 trim_release() {
   local dir=$1
   release_built "$dir" || return 0
-  rm -rf "$dir/images" "$dir/web/src/generated/owl-images"
+  rm -rf "$dir/images" "$dir/web/src/generated/owl-images" "$dir/audits"
 }
 
 # v1.4.1: Räumt vor und nach einem Build auf (SPEC 16.3): Es bleiben nur das aktive und das

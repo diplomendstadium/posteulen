@@ -13,6 +13,12 @@ export interface Config {
   /** v0.8: bots control centre (bots.<domain>, SPEC 10.12). */
   readonly botsOrigin: string;
   readonly host: '127.0.0.1';
+  /**
+   * v3.2.0 (SPEC 6, 16.2): on servers all listeners are Unix sockets in this directory, which
+   * only Caddy may open (group `posteulen-web`). No other local process reaches the APIs or can
+   * claim another client address. Undefined: TCP on loopback (development, preview, tests).
+   */
+  readonly socketDir: string | undefined;
   readonly userPort: number;
   readonly adminPort: number;
   readonly botsPort: number;
@@ -35,6 +41,12 @@ export interface Config {
   readonly torSwitchFile: string;
   /** v1.2.1: measurements of posteulen-stats.timer for the server dashboard (SPEC 13 item 13). */
   readonly serverLoadFile: string;
+  /**
+   * v3.2.0 (audit S-06): the directory of the results of the root helpers (server-info,
+   * auto-update, blocklists, osv, ioc). On servers it belongs to root and the service may only
+   * read it – a taken-over service cannot fake the „all clear“ of these checks.
+   */
+  readonly statusDir: string;
   /** v1.4.3: what the root helpers found for „Server der Instanz“ (SPEC 13 item 13). */
   readonly serverInfoFile: string;
   readonly blocklistFile: string;
@@ -80,6 +92,23 @@ function readDomain(value: string | undefined): string | undefined {
   return value;
 }
 
+function readSocketDir(value: string | undefined): string | undefined {
+  if (value === undefined || value === '') return undefined;
+  if (!/^\/[A-Za-z0-9._/-]{1,80}$/.test(value) || value.includes('..'))
+    throw new Error(`POSTEULEN_SOCKET_DIR ungültig: ${value}`);
+  return value.replace(/\/+$/, '');
+}
+
+/** The socket files of the listeners (v3.2.0, SPEC 16.2) – also used by the Caddyfile. */
+export const SOCKETS = {
+  user: 'user.sock',
+  admin: 'admin.sock',
+  bots: 'bots.sock',
+  userTor: 'user-tor.sock',
+  adminTor: 'admin-tor.sock',
+  botsTor: 'bots-tor.sock',
+} as const;
+
 /** A v3 onion address: 56 base32 characters (SPEC 16.5). */
 export const ONION_PATTERN = /^[a-z2-7]{56}\.onion$/;
 
@@ -93,6 +122,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const environment = readEnvironment(env['POSTEULEN_ENV']);
   const dataDir = path.resolve(env['POSTEULEN_DATA_DIR'] ?? '/var/lib/posteulen');
   const torOnly = env['POSTEULEN_TOR_ONLY'] === '1';
+  const statusDir = path.resolve(env['POSTEULEN_STATUS_DIR'] ?? dataDir);
   // v1.4.2: without a domain the regular listeners keep running on loopback, but nothing routes
   // to them – their origins are addresses that can never occur (RFC 6761).
   const given = readDomain(env['POSTEULEN_DOMAIN']);
@@ -124,6 +154,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminOrigin: new URL(adminOrigin).origin,
     botsOrigin: new URL(botsOrigin).origin,
     host: '127.0.0.1',
+    socketDir: readSocketDir(env['POSTEULEN_SOCKET_DIR']),
     userPort: readPort(env['POSTEULEN_USER_PORT'], 3001),
     adminPort: readPort(env['POSTEULEN_ADMIN_PORT'], 3002),
     botsPort: readPort(env['POSTEULEN_BOTS_PORT'], 3003),
@@ -133,15 +164,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminTorPort: readPort(env['POSTEULEN_ADMIN_TOR_PORT'], 3008),
     botsTorOrigin: botsTorOrigin === undefined ? undefined : new URL(botsTorOrigin).origin,
     botsTorPort: readPort(env['POSTEULEN_BOTS_TOR_PORT'], 3009),
+    statusDir,
     torSwitchFile: path.join(dataDir, 'tor-switch'),
     serverLoadFile: path.join(dataDir, 'server-load'),
-    serverInfoFile: path.join(dataDir, 'server-info'),
-    blocklistFile: path.join(dataDir, 'blocklists'),
-    autoUpdateFile: path.join(dataDir, 'auto-update'),
+    serverInfoFile: path.join(statusDir, 'server-info'),
+    blocklistFile: path.join(statusDir, 'blocklists'),
+    autoUpdateFile: path.join(statusDir, 'auto-update'),
     autoUpdateSwitchFile: path.join(dataDir, 'auto-update-switch'),
-    osvFile: path.join(dataDir, 'osv'),
+    osvFile: path.join(statusDir, 'osv'),
     osvSwitchFile: path.join(dataDir, 'osv-switch'),
-    iocFile: path.join(dataDir, 'ioc'),
+    iocFile: path.join(statusDir, 'ioc'),
     iocAcceptFile: path.join(dataDir, 'ioc-accept'),
     // v2.0.2: the backend asks the root helper for a backup at the start of a maintenance.
     maintenanceBackupFile: path.join(dataDir, 'maintenance-backup'),

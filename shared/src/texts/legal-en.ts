@@ -40,7 +40,7 @@ export const PRIVACY_SECTIONS_EN: readonly HelpSection[] = [
     blocks: [
       'Letters between people, including cover letters for gold, owls and chicks, are encrypted and signed on your device. Neither the operator nor anyone with a copy of the database can read them.',
       'Limits: the server sees the metadata – who writes to whom and when, contact relations, parchment size, delivery and read status, fictional homes and game states. And anyone holding your unlocked device can read your letters.',
-      'Decrypted letters are only kept in your device’s memory, never permanently. To keep you signed in, the browser additionally stores your keys encrypted in its database (IndexedDB); they are deleted when you sign out.',
+      'Decrypted letters are only kept in your device’s memory, never permanently. To keep you signed in, the browser additionally stores your keys encrypted in its database (IndexedDB), together with an encrypted copy of your contacts’ keys that lets it notice tampering on the server; both are deleted when you sign out.',
     ],
   },
   {

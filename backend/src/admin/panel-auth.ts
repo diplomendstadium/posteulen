@@ -233,7 +233,9 @@ export function registerPanelAuth(app: FastifyInstance, ctx: Context, panel: Pan
     ctx.guards.ips.succeed(ipKey);
     const token = randomToken();
     ctx.db.transaction(() => {
-      ctx.db.run(`DELETE FROM ${panel.sessions} WHERE last_used_at < ?`, now - panel.idleMs);
+      // One session per panel: a new login ends every other one (a stolen cookie stops working
+      // as soon as the admin signs in again, SPEC 13).
+      ctx.db.run(`DELETE FROM ${panel.sessions}`);
       ctx.db.run(
         `INSERT INTO ${panel.sessions} (token_hash, created_at, last_used_at) VALUES (?, ?, ?)`,
         sha256(token),

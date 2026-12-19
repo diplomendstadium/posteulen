@@ -422,6 +422,11 @@ export const SECURITY = {
 } as const;
 
 export const BOTS = {
+  /**
+   * The map of the control centre shows bot owls only on a grid of this many degrees (the
+   * middle of the cell): never where a player lives, also not while an owl rests there (10.12).
+   */
+  CENTRE_MAP_GRID_DEG: 1,
   /** The Erklärbär (SPEC 10.2): hard-coded, one per account. */
   EXPLAINER_SPEED_KMH: 200,
   EXPLAINER_HOME: { lat: 52.52, lon: 13.405 },
@@ -573,7 +578,6 @@ export const PLACES = {
 export const OPERATIONS = {
   ERROR_LOG_RETENTION_DAYS: 30,
   BACKUP_RETENTION_DAYS: 7,
-  RELEASES_KEPT: 3,
   FOREGROUND_POLL_SECONDS: 60,
   /** The event worker never sleeps longer than this (SPEC 4.5). */
   WORKER_MAX_SLEEP_MS: HOUR,

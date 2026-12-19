@@ -295,9 +295,13 @@ export function scheduleSpontaneous(ctx: Context, botId: string, userId: string,
     botId,
     at + CENTRAL_BOTS.SPONTANEOUS_WINDOW_DAYS * TIME.DAY,
   );
-  // A letter of an event already waiting for this player answers, too.
+  // A letter already waiting for this player answers, too – a delivery with a gift only does
+  // not (it would keep the bot silent).
   const waiting = ctx.db.get(
-    "SELECT 1 FROM central_bot_deliveries WHERE bot_id = ? AND user_id = ? AND state = 'pending'",
+    `SELECT 1 FROM central_bot_deliveries d
+      WHERE d.bot_id = ? AND d.user_id = ? AND d.state = 'pending'
+        AND (d.event_id IS NULL OR EXISTS
+          (SELECT 1 FROM central_bot_events e WHERE e.id = d.event_id AND e.has_letter = 1))`,
     botId,
     userId,
   );

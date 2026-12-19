@@ -661,6 +661,9 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Context): void {
       // The private keys must stay unchanged (SPEC 5.6 step 5).
       if (updated.changes !== 1) throw new HttpError(400, 'bad_request');
       ctx.db.run('DELETE FROM sessions WHERE user_id = ?', userId);
+      // The push subscription may belong to a device of an ended session: it goes, as at every
+      // login; notifications are switched on again in the settings (11.3).
+      ctx.db.run('DELETE FROM push_subscriptions WHERE user_id = ?', userId);
       addSystemMessage(ctx, userId, 'password_changed', {}, now);
       return createUserSession(ctx.db, userId, now);
     });

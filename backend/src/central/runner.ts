@@ -138,6 +138,8 @@ export class CentralRunner {
 
   private async loop(): Promise<void> {
     for (;;) {
+      // During a maintenance the world rests; its end kicks this runner again.
+      if (this.ctx.maintenance.active()) return;
       const now = this.ctx.now();
       const delivery = this.ctx.db.get<DeliveryRow>(
         `SELECT d.* FROM central_bot_deliveries d JOIN central_bots b ON b.id = d.bot_id
@@ -394,9 +396,10 @@ export class CentralRunner {
     const kept: ConversationLetter[] = [];
     const silent: string[] = [];
     for (const letter of letters) {
-      const text = await aiTextOf(ctx, this.client, key, model, letter, 'bots');
-      if (text === 'limit') return { problem: 'limit', detail: 'Tageslimit erreicht.' };
-      if (typeof text !== 'string') return { problem: 'error', detail: text.error };
+      const filtered = await aiTextOf(ctx, this.client, key, model, letter, 'bots');
+      if ('limit' in filtered) return { problem: 'limit', detail: 'Tageslimit erreicht.' };
+      if ('error' in filtered) return { problem: 'error', detail: filtered.error };
+      const text = filtered.text;
       if (text === '') silent.push(letter.id);
       else kept.push({ ...letter, plaintext: text });
     }
@@ -625,10 +628,10 @@ export class CentralRunner {
         history.push(item);
         continue;
       }
-      const text = await aiTextOf(ctx, this.client, key, model, item, 'bots');
-      if (text === 'limit') return { problem: 'limit', detail: 'Tageslimit erreicht.' };
-      if (typeof text !== 'string') return { problem: 'error', detail: text.error };
-      if (text !== '') history.push({ ...item, plaintext: text });
+      const filtered = await aiTextOf(ctx, this.client, key, model, item, 'bots');
+      if ('limit' in filtered) return { problem: 'limit', detail: 'Tageslimit erreicht.' };
+      if ('error' in filtered) return { problem: 'error', detail: filtered.error };
+      if (filtered.text !== '') history.push({ ...item, plaintext: filtered.text });
     }
     if (history.length > BOTS.CENTRAL_CONTEXT_LETTERS) {
       const older = history.slice(0, history.length - BOTS.CENTRAL_CONTEXT_LETTERS);
@@ -687,7 +690,8 @@ export class CentralRunner {
         delivery.id,
       );
       const current = centralBot(ctx, bot.id);
-      if (!fresh || current?.state !== 'active') return;
+      // A maintenance that began during the AI call: the delivery stays pending.
+      if (!fresh || current?.state !== 'active' || ctx.maintenance.active()) return;
       if (!playerEligible(ctx, bot.id, delivery.user_id)) {
         ctx.db.run("UPDATE central_bot_deliveries SET state = 'dropped' WHERE id = ?", delivery.id);
         return;

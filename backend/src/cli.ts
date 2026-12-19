@@ -211,6 +211,9 @@ async function main(argv: string[]): Promise<void> {
           'onion-bots': { type: 'string' },
           // v1.4.2: only the onion sites (SPEC 16.6).
           'tor-only': { type: 'boolean', default: false },
+          // v3.2.0: the backend's Unix sockets and Caddy's admin socket (SPEC 6, 16.2).
+          'socket-dir': { type: 'string', default: '/run/posteulen' },
+          'admin-socket': { type: 'string', default: '/run/caddy/admin.sock' },
         },
       });
       const torOnly = values['tor-only'];
@@ -238,6 +241,8 @@ async function main(argv: string[]): Promise<void> {
           userPort: 3001,
           adminPort: 3002,
           botsPort: 3003,
+          socketDir: values['socket-dir'],
+          adminSocket: values['admin-socket'],
           www: values.www,
           onion,
           adminOnion,

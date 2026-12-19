@@ -75,7 +75,8 @@ function carrierOf(ctx: Context, letterId: string): CarrierOwl | null {
   return row ? { name: row.owl_name, species: row.owl_species, sex: row.owl_sex ?? null } : null;
 }
 
-type Outcome = 'done' | 'gone' | 'limit' | { error: string };
+/** paused: a maintenance began meanwhile – the job stays due and runs after it (SPEC 13 item 17). */
+type Outcome = 'done' | 'gone' | 'limit' | 'paused' | { error: string };
 
 export class BotReplies {
   private running = false;
@@ -117,6 +118,8 @@ export class BotReplies {
 
   private async loop(): Promise<void> {
     for (;;) {
+      // During a maintenance the world rests; its end kicks this runner again.
+      if (this.ctx.maintenance.active()) return;
       const now = this.ctx.now();
       const job = this.ctx.db.get<{ letter_id: string; bot_id: string; attempts: number }>(
         'SELECT letter_id, bot_id, attempts FROM bot_jobs WHERE due_at <= ? ORDER BY due_at LIMIT 1',
@@ -130,8 +133,10 @@ export class BotReplies {
         outcome = { error: 'Unerwarteter Fehler beim Erzeugen der Antwort.' };
       }
       const at = this.ctx.now();
+      if (outcome === 'paused') return;
       if (outcome === 'gone') {
         this.ctx.db.run('DELETE FROM bot_jobs WHERE letter_id = ?', job.letter_id);
+        this.ctx.queue.cancel('bot_reply', job.letter_id);
       } else if (outcome === 'limit') {
         // Daily limit reached: the reply moves to the next day (SPEC 10.5).
         const next = Date.parse(`${utcDay(at + TIME.DAY)}T00:01:00Z`);
@@ -162,7 +167,9 @@ export class BotReplies {
         attempts,
         letterId,
       );
-      // Wakes the worker at the new time (the handler only kicks this runner).
+      // Wakes the worker at the new time (the handler only kicks this runner); one wake-up per
+      // job – an earlier one would otherwise outlive the job.
+      this.ctx.queue.cancel('bot_reply', letterId);
       this.ctx.queue.schedule('bot_reply', letterId, dueAt);
     });
   }
@@ -181,13 +188,17 @@ export class BotReplies {
     const model = aiModel(ctx.db);
 
     // v1.4.3: the safety step – first the new letter alone, without any context (SPEC 10.5).
-    const filtered = await aiTextOf(ctx, this.client, key, model, letter, 'explainer');
-    if (typeof filtered !== 'string') return filtered;
+    const outcome = await aiTextOf(ctx, this.client, key, model, letter, 'explainer');
+    if ('limit' in outcome) return 'limit';
+    if ('error' in outcome) return { error: outcome.error };
+    const filtered = outcome.text;
+    if (ctx.maintenance.active()) return 'paused';
     if (filtered === '') {
       // Nothing left to answer: the letter counts as answered, the bot stays silent.
       ctx.db.transaction(() => {
         ctx.db.run('UPDATE letters SET read = 1 WHERE id = ?', letter.id);
         ctx.db.run('DELETE FROM bot_jobs WHERE letter_id = ?', letter.id);
+        ctx.queue.cancel('bot_reply', letter.id);
       });
       return 'done';
     }
@@ -206,9 +217,10 @@ export class BotReplies {
         history.push(item);
         continue;
       }
-      const text = await aiTextOf(ctx, this.client, key, model, item, 'explainer');
-      if (typeof text !== 'string') return text;
-      if (text !== '') history.push({ ...item, plaintext: text });
+      const filteredItem = await aiTextOf(ctx, this.client, key, model, item, 'explainer');
+      if ('limit' in filteredItem) return 'limit';
+      if ('error' in filteredItem) return { error: filteredItem.error };
+      if (filteredItem.text !== '') history.push({ ...item, plaintext: filteredItem.text });
     }
     if (history.length > BOTS.CONTEXT_LETTERS) {
       // Older letters go into the summary: one extra call (SPEC 10.5).
@@ -256,6 +268,7 @@ export class BotReplies {
     }
     const text = finishReply(raw);
     if (text === '') return { error: 'OpenAI lieferte eine leere Antwort.' };
+    if (ctx.maintenance.active()) return 'paused';
     const now = ctx.now();
     const after: (() => void)[] = [];
     ctx.db.transaction(() => {
@@ -264,6 +277,8 @@ export class BotReplies {
       ctx.db.run('UPDATE letters SET read = 1 WHERE id = ?', letter.id);
       dispatchBotLetter(ctx, bot, text, now);
       ctx.db.run('DELETE FROM bot_jobs WHERE letter_id = ?', letter.id);
+      // A wake-up planned for this job (a postponed reply) must not bring it back later.
+      ctx.queue.cancel('bot_reply', letter.id);
       after.push(() => ctx.hub.notify(bot.owner_id, 'chats'));
     });
     for (const work of after) work();
@@ -316,8 +331,10 @@ export class BotReplies {
 
 export function registerReplyHandler(ctx: Context): void {
   ctx.queue.on('bot_reply', (event, tools) => {
+    // Idempotent: only a delivered letter the bot has not answered yet becomes a job – a late
+    // wake-up of an answered letter must never cause a second reply.
     const letter = ctx.db.get<{ recipient_id: string }>(
-      'SELECT recipient_id FROM letters WHERE id = ?',
+      "SELECT recipient_id FROM letters WHERE id = ? AND status = 'delivered' AND read = 0",
       event.ref,
     );
     if (letter && botById(ctx, letter.recipient_id)) {

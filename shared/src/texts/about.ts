@@ -26,7 +26,7 @@ Du kannst dir Eulen in der Menagerie kaufen oder leihst sie dir im Eulenpostamt.
 
 ![menagerie](right)
 
-Gold gibt es jeden Tag automatisch, und ein paar optionale Brieffreunde sind auch mit von der Partie: ein geduldiger Erklärbär, der dir PostEulen erklärt, ein Eulenforscher, der von seinen Reisen berichtet, und eine entfernte Tante, die ab und zu etwas Gold schickt. Sie wohnen irgendwo auf der Welt, schreiben allen zu besonderen Momenten, legen manchmal Bilder oder ein kleines Geschenk bei und gehen in ihrem nächsten Brief persönlich auf deine Antwort ein.
+Gold gibt es jeden Tag automatisch, und ein paar optionale Brieffreunde sind auch mit von der Partie: ein geduldiger Erklärbär, der dir PostEulen erklärt, und Figuren, die sich die Betreiber ihrer Instanz ausdenken – zum Beispiel ein Eulenforscher, der von seinen Reisen berichtet, und eine entfernte Tante, die ab und zu etwas Gold schickt. Sie wohnen irgendwo auf der Welt, schreiben allen zu besonderen Momenten, legen manchmal Bilder oder ein kleines Geschenk bei und gehen in ihrem nächsten Brief persönlich auf deine Antwort ein.
 
 ![post](left)
 
@@ -79,7 +79,7 @@ You can buy owls in the Menagerie or borrow them at the owl post office. You can
 
 ![menagerie](right)
 
-You get gold every day automatically, and a few optional pen friends join in, too: a patient Explainer Bear who explains PostEulen to you, an owl researcher who tells you about his travels, and a distant aunt who sends a little gold now and then. They live somewhere in the world, write to everyone at special moments, sometimes add pictures or a small gift and take up your reply personally in their next letter.
+You get gold every day automatically, and a few optional pen friends join in, too: a patient Explainer Bear who explains PostEulen to you, and characters thought up by the people who run the instance – for example, an owl researcher who tells you about his travels and a distant aunt who sends a little gold now and then. They live somewhere in the world, write to everyone at special moments, sometimes add pictures or a small gift and take up your reply personally in their next letter.
 
 ![post](left)
 

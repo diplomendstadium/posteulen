@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import http from 'node:http';
 import Fastify, { LogController, type FastifyInstance, type FastifyError } from 'fastify';
 import cookie from '@fastify/cookie';
@@ -49,21 +50,66 @@ type MarkedRequest = http.IncomingMessage & { [VIA_TOR]?: true };
 /** The extra Tor listener of a user API (v0.9), started by listenTor(). */
 const torServers = new WeakMap<FastifyInstance, http.Server>();
 
-/** Starts the Tor listener of a user API on the loopback interface (v0.9, SPEC 16.5). */
-export async function listenTor(app: FastifyInstance, host: string, port: number): Promise<number> {
-  const server = torServers.get(app);
-  if (!server) throw new Error('this API has no Tor listener');
-  // Routes and hooks are compiled only once the instance is ready.
-  await app.ready();
+/** Where a listener waits: TCP on loopback, or (v3.2.0, servers) a Unix socket. */
+export type ListenTarget =
+  { readonly host: string; readonly port: number } | { readonly path: string };
+
+/**
+ * v3.2.0 (SPEC 6, 16.2): a socket file only Caddy may open. A file left over from a crash is
+ * removed first; the socket gets mode 0660 – its group is the group of the directory
+ * (`posteulen-web`, set-group-ID), which only Caddy belongs to besides the service.
+ */
+async function listenOn(server: http.Server, target: ListenTarget): Promise<number> {
+  if ('path' in target) fs.rmSync(target.path, { force: true });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
-    server.listen({ host, port }, () => {
+    server.listen('path' in target ? { path: target.path } : target, () => {
       server.off('error', reject);
       resolve();
     });
   });
+  if ('path' in target) {
+    fs.chmodSync(target.path, 0o660);
+    return 0;
+  }
   const address = server.address();
-  return typeof address === 'object' && address !== null ? address.port : port;
+  return typeof address === 'object' && address !== null ? address.port : target.port;
+}
+
+/** Starts the regular listener of an API (TCP on loopback or a Unix socket). */
+export async function listenApi(app: FastifyInstance, target: ListenTarget): Promise<void> {
+  if ('path' in target) {
+    fs.rmSync(target.path, { force: true });
+    await app.listen({ path: target.path });
+    fs.chmodSync(target.path, 0o660);
+    return;
+  }
+  await app.listen({ host: target.host, port: target.port });
+}
+
+/** Starts the Tor listener of an API (v0.9, SPEC 16.5) – on loopback or a Unix socket. */
+export async function listenTor(
+  app: FastifyInstance,
+  hostOrTarget: string | ListenTarget,
+  port = 0,
+): Promise<number> {
+  const server = torServers.get(app);
+  if (!server) throw new Error('this API has no Tor listener');
+  // Routes and hooks are compiled only once the instance is ready.
+  await app.ready();
+  return listenOn(
+    server,
+    typeof hostOrTarget === 'string' ? { host: hostOrTarget, port } : hostOrTarget,
+  );
+}
+
+/**
+ * v3.2.0 (audit S-12): only the first hop is trusted – the connection Caddy opens. On servers
+ * that is a Unix socket (no address; only Caddy may open it), in development the loopback
+ * interface. An address in X-Forwarded-For beyond that is never believed.
+ */
+export function trustedProxy(address: string | undefined, hop: number): boolean {
+  return hop === 0 && (address === undefined || address === '127.0.0.1' || address === '::1');
 }
 
 const STATE_CHANGING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -122,7 +168,7 @@ export function buildApi(options: ApiOptions): FastifyInstance {
     logger: options.logLevel === undefined ? false : loggerOptions(options.logLevel),
     logController: new LogController({ disableRequestLogging: true }),
     bodyLimit: SECURITY.MAX_REQUEST_BYTES,
-    trustProxy: ['127.0.0.1', '::1'],
+    trustProxy: trustedProxy,
     return503OnClosing: true,
     exposeHeadRoutes: false,
     routerOptions: { ignoreTrailingSlash: false, caseSensitive: true },
@@ -196,7 +242,8 @@ export function buildApi(options: ApiOptions): FastifyInstance {
     }
     const mapped = mapFastifyError(error);
     if (mapped.status >= 500) {
-      request.log.error({ err: { code: error.code, message: error.message } }, 'request failed');
+      // Only where it happened, never the message: it could carry what a client sent (SPEC 2.2).
+      request.log.error({ err: errorTrace(error) }, 'request failed');
       try {
         logError(
           options.db,
@@ -243,4 +290,19 @@ export function buildApi(options: ApiOptions): FastifyInstance {
   }));
 
   return app;
+}
+
+/** Name, code and the first stack frames of an error – without its message (SPEC 2.2, 6). */
+export function errorTrace(error: unknown): { name: string; code?: string; at: string[] } {
+  const value = error instanceof Error ? error : new Error('non-error thrown');
+  const code = (value as { code?: unknown }).code;
+  return {
+    name: value.name,
+    ...(typeof code === 'string' ? { code } : {}),
+    at: (value.stack ?? '')
+      .split('\n')
+      .filter((line) => line.trimStart().startsWith('at '))
+      .slice(0, 5)
+      .map((line) => line.trim()),
+  };
 }

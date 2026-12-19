@@ -46,7 +46,7 @@ export const PRIVACY_SECTIONS: readonly HelpSection[] = [
     blocks: [
       'Briefe zwischen Menschen, auch Begleitbriefe zu Gold, Eulen und Küken, werden auf deinem Gerät verschlüsselt und signiert. Weder der Betreiber noch jemand mit einer Kopie der Datenbank kann sie lesen.',
       'Grenzen: Der Server sieht die Metadaten – wer wem wann schreibt, Kontaktbeziehungen, Pergamentgröße, Zustell- und Lesestatus, fiktive Wohnorte und Spielstände. Und wer dein entsperrtes Gerät in der Hand hat, kann deine Briefe lesen.',
-      'Entschlüsselte Briefe liegen nur im Arbeitsspeicher deines Geräts, nie dauerhaft. Für „angemeldet bleiben“ speichert der Browser deine Schlüssel zusätzlich verschlüsselt in seiner Datenbank (IndexedDB); beim Abmelden werden sie gelöscht.',
+      'Entschlüsselte Briefe liegen nur im Arbeitsspeicher deines Geräts, nie dauerhaft. Für „angemeldet bleiben“ speichert der Browser deine Schlüssel zusätzlich verschlüsselt in seiner Datenbank (IndexedDB), dazu eine verschlüsselte Kopie der Schlüssel deiner Kontakte, mit der er Manipulationen am Server erkennt; beim Abmelden wird beides gelöscht.',
     ],
   },
   {

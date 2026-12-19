@@ -48,6 +48,22 @@ install -d -m 0755 "$PE_LOCAL"
 # v0.8.2: Firewall auch für IPv6 (eine später hinzugefügte IPv6-Adresse funktioniert dann sofort).
 ensure_firewall
 
+# v3.2.0 (Audit S-14): Die Geheimnisse liest nur der Dienst – zu weite Rechte älterer
+# Installationen werden hier enger gestellt (das Backend startet sonst nicht).
+if [[ -f $PE_SECRETS && ! -L $PE_SECRETS ]]; then
+  chown root:"$PE_USER" "$PE_SECRETS"
+  chmod 0640 "$PE_SECRETS"
+fi
+# v3.2.0 (Audit S-08): eine bestehende SSH-Härtung zieht nach 00-posteulen.conf um und wird geprüft.
+if [[ -f $PE_SSHD_CONF || -f $PE_SSHD_CONF_LEGACY ]]; then
+  apply_ssh_hardening || true
+fi
+# v3.2.0 (Audit S-06): Ergebnisse der Root-Helfer in ein Verzeichnis, das root gehört.
+ensure_status_dir
+# v3.2.0 (Audit S-02, S-12): Gruppe für die Sockets des Backends und Ergänzung für Caddy.
+caddy_restart=0
+ensure_caddy_isolation && caddy_restart=1
+
 # systemd-Units
 # v1.2.1: posteulen-stats sammelt die Messwerte für das Server-Dashboard im Adminpanel.
 # v1.4.3: posteulen-check (stündlich: Laufzeit, wartende Updates), posteulen-blocklists (täglich)
@@ -106,6 +122,9 @@ cmp -s "$caddyfile.new" "$caddyfile" && caddy_changed=0
 mv "$caddyfile.new" "$caddyfile"
 if ! systemctl is-active --quiet caddy; then
   systemctl enable --now caddy
+elif [[ $caddy_restart -eq 1 || ! -S $PE_CADDY_ADMIN_SOCKET ]]; then
+  # v3.2.0: Neue Gruppe oder Admin-API noch auf localhost:2019 – das geht nur mit einem Neustart.
+  systemctl restart caddy
 elif [[ $reload_if_changed -eq 0 || $caddy_changed -eq 1 ]]; then
   systemctl reload caddy
 fi

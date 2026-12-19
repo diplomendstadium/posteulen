@@ -26,16 +26,44 @@ const HEARTBEAT_MS = 25_000;
 
 export class EventHub {
   private readonly streams = new Map<string, Set<ServerResponse>>();
+  /** Whether the session a stream was opened with is still valid. */
+  private readonly alive = new WeakMap<ServerResponse, () => boolean>();
   private readonly heartbeat: NodeJS.Timeout;
 
   constructor() {
-    this.heartbeat = setInterval(() => {
-      for (const set of this.streams.values()) for (const stream of set) stream.write(': ping\n\n');
-    }, HEARTBEAT_MS);
+    this.heartbeat = setInterval(() => this.beat(), HEARTBEAT_MS);
     this.heartbeat.unref?.();
   }
 
-  add(userId: string, stream: ServerResponse): void {
+  /**
+   * Keeps streams open and ends those whose session has gone meanwhile (expired, deleted with
+   * the account, ended by another login) – a stream never outlives its session for long.
+   */
+  beat(): void {
+    for (const [userId, set] of this.streams) {
+      for (const stream of set) {
+        if (this.isAlive(stream)) {
+          stream.write(': ping\n\n');
+        } else {
+          stream.end();
+          set.delete(stream);
+        }
+      }
+      if (set.size === 0) this.streams.delete(userId);
+    }
+  }
+
+  /** A stream without a check stays; a check that fails counts as a gone session. */
+  private isAlive(stream: ServerResponse): boolean {
+    try {
+      return this.alive.get(stream)?.() ?? true;
+    } catch {
+      return false;
+    }
+  }
+
+  add(userId: string, stream: ServerResponse, alive?: () => boolean): void {
+    if (alive) this.alive.set(stream, alive);
     const set = this.streams.get(userId) ?? new Set<ServerResponse>();
     if (set.size >= MAX_PER_USER) {
       const oldest = set.values().next().value;

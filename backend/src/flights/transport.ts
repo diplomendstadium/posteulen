@@ -282,7 +282,13 @@ export function checkLetters(
   items: readonly EncryptedItem[],
 ): CheckedLetter[] {
   const expected = new Map(token.letters.map((letter) => [letter.letterId, letter]));
-  if (items.length !== expected.size || items.some((item) => !expected.has(item.letterId))) {
+  // Each prepared letter exactly once: a repeated ID must be a 400, never a failed INSERT.
+  const ids = new Set(items.map((item) => item.letterId));
+  if (
+    items.length !== expected.size ||
+    ids.size !== items.length ||
+    items.some((item) => !expected.has(item.letterId))
+  ) {
     throw new HttpError(400, 'bad_request');
   }
   const checked = items.map((item) => {

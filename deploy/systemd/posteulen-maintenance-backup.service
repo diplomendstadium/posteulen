@@ -14,4 +14,18 @@ TimeoutStartSec=30min
 Nice=10
 PrivateTmp=yes
 ProtectHome=yes
+# v3.2.0 (Audit S-05): auch Helfer mit root-Rechten nur so weit wie nötig – kein Laden von
+# Kernelmodulen, keine Kernel-Parameter, keine neuen Namensräume, keine Uhr, kein SUID.
 NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+ProtectSystem=full

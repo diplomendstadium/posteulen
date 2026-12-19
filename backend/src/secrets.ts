@@ -92,9 +92,10 @@ export function loadSecrets(file: string): Secrets {
       `Geheimnis-Datei fehlt: ${file}. Erzeugen mit „posteulen-cli setup“ – oder die gesicherte Datei zurückspielen.`,
     );
   }
-  if ((stat.mode & 0o007) !== 0) {
+  // Neither readable by others nor writable or executable by the group: 0640 or 0600.
+  if ((stat.mode & 0o137) !== 0 || !stat.isFile()) {
     throw new SecretsError(
-      `Geheimnis-Datei ${file} ist für alle lesbar. Bitte „chmod 0640“ setzen.`,
+      `Geheimnis-Datei ${file} ist für alle lesbar oder für die Gruppe beschreibbar (${(stat.mode & 0o777).toString(8)}). Bitte „chmod 0640“ setzen.`,
     );
   }
   let parsed: unknown;

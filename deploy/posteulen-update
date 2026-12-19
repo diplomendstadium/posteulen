@@ -83,7 +83,14 @@ meta=$(temp_repo "$url")
 progress_init 3
 [[ $check -eq 1 ]] || step "Suche nach der neuesten Version …"
 if [[ -z $target ]]; then
-  target=$(newest_remote_tag "$meta") || die "Repository $url nicht erreichbar." "Netzwerk und Zugang prüfen."
+  # v3.2.0 (Audit S-18): die neueste Version mit gültiger Signatur – ein untergeschobenes,
+  # unsigniertes Tag mit hoher Nummer blockiert so keine Updates.
+  if [[ $verify -eq 1 ]]; then
+    target=$(newest_signed_tag "$meta" "$current_release/deploy/allowed_signers") ||
+      die "Keine Version mit gültiger Signatur gefunden (oder Repository $(redact_url "$url") nicht erreichbar)." "Netzwerk, Zugang und Herkunft prüfen."
+  else
+    target=$(newest_remote_tag "$meta") || die "Repository $(redact_url "$url") nicht erreichbar." "Netzwerk und Zugang prüfen."
+  fi
 fi
 [[ -n $target ]] || die "Keine Version gefunden."
 fetch_release "$meta" "$target" light ||
@@ -92,7 +99,13 @@ commit=$(release_commit "$meta" "$target" 2>/dev/null) || die "Version „$targe
 
 if [[ $check -eq 1 ]]; then
   printf 'Installiert: %s (%s)\nVerfügbar:   %s (%s)\n\n' "$current_version" "$(basename "$current_release")" "$target" "$commit"
-  git -C "$meta" show "$commit:CHANGELOG.md" 2>/dev/null | sed -n '1,60p' || true
+  # v3.2.0 (Audit S-18): Text aus dem Repository erst nach geprüfter Signatur – sonst könnte ein
+  # fremdes Tag dem Betreiber Anweisungen unterschieben.
+  if [[ $verify -eq 1 ]] && ! verify_release_tag "$meta" "$target" "$current_release/deploy/allowed_signers" >/dev/null; then
+    warn "Die Signatur von $target ist ungültig oder fehlt – die Hinweise dieser Version werden nicht angezeigt."
+    exit 1
+  fi
+  git -C "$meta" show "$commit:CHANGELOG.md" 2>/dev/null | sed -n '1,60p' | LC_ALL=C tr -d '\000-\010\013-\037\177' || true
   exit 0
 fi
 

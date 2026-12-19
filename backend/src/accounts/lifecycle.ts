@@ -83,6 +83,8 @@ export function beginFinalDeletion(ctx: Context, userId: string, now: number, af
   ctx.db.run("UPDATE users SET state = 'deleting' WHERE id = ?", userId);
   ctx.db.run('DELETE FROM sessions WHERE user_id = ?', userId);
   ctx.db.run('DELETE FROM push_subscriptions WHERE user_id = ?', userId);
+  // Open live connections end with the sessions (also on an automatic deletion).
+  after(() => ctx.hub.close(userId));
   ctx.db.run('DELETE FROM contact_requests WHERE from_id = ?', userId);
   // v2.0.0: offers in the bazaar go at once (SPEC 9.13).
   ctx.db.run('DELETE FROM bazaar_offers WHERE user_id = ?', userId);
@@ -135,12 +137,40 @@ export function purgeIfIdle(ctx: Context, userId: string): boolean {
     userId,
   );
   if (flying) return false;
-  // Own copies of letters go; what others received stays with them (7.7).
+  // Letters with bots (the Erklärbär and the bots of the control centre) are plain text and
+  // belong to nobody else: they go completely, also those still on their way, together with
+  // what waits for them (SPEC 7.7, 10.1). A bot's row vanishes with the account (CASCADE), so
+  // nothing later could still recognise them as bot letters.
+  ctx.db.run(
+    `DELETE FROM scheduled_events WHERE type = 'bot_reply' AND ref IN
+       (SELECT id FROM letters WHERE plaintext IS NOT NULL AND (sender_id = ? OR recipient_id = ?))`,
+    userId,
+    userId,
+  );
+  ctx.db.run(
+    "DELETE FROM scheduled_events WHERE type = 'bot_deliver' AND ref IN (SELECT id FROM bot_shipments WHERE user_id = ?)",
+    userId,
+  );
+  ctx.db.run(
+    "DELETE FROM scheduled_events WHERE type = 'bot_letter' AND substr(ref, 1, instr(ref, ':') - 1) IN (SELECT id FROM bots WHERE owner_id = ?)",
+    userId,
+  );
+  ctx.db.run(
+    "DELETE FROM scheduled_events WHERE type = 'cbot_kick' AND substr(ref, instr(ref, ':') + 1) = ?",
+    userId,
+  );
+  ctx.db.run(
+    'DELETE FROM letters WHERE plaintext IS NOT NULL AND (sender_id = ? OR recipient_id = ?)',
+    userId,
+    userId,
+  );
+  // Own copies of letters between people go; what others received stays with them (7.7).
   ctx.db.run('UPDATE letters SET sender_has = 0 WHERE sender_id = ?', userId);
   ctx.db.run('UPDATE letters SET recipient_has = 0 WHERE recipient_id = ?', userId);
   ctx.db.run('DELETE FROM letters WHERE sender_has = 0 AND recipient_has = 0');
   ctx.db.run(
-    "DELETE FROM scheduled_events WHERE ref = ? AND type IN ('account_delete', 'account_purge')",
+    `DELETE FROM scheduled_events WHERE ref = ? AND type IN
+       ('account_delete', 'account_purge', 'donation', 'privilege_end', 'admin_info_end')`,
     userId,
   );
   // v0.8: flights have no foreign key on the holder any more (bots fly, too).

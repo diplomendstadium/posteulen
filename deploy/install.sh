@@ -215,19 +215,11 @@ if [[ $tor_only -eq 1 ]]; then ok "Firewall aktiv: nur 22/tcp (SSH)."; else ok "
 # SSH nur mit Schlüssel – nur nach Rückfrage und wenn ein Schlüssel hinterlegt ist.
 login_user=${SUDO_USER:-root}
 login_home=$(getent passwd "$login_user" | cut -d: -f6)
-sshd_conf=/etc/ssh/sshd_config.d/50-posteulen.conf
-if [[ -f $sshd_conf ]]; then
-  ok "SSH ist bereits auf Schlüssel-Anmeldung umgestellt."
+if [[ -f $PE_SSHD_CONF || -f $PE_SSHD_CONF_LEGACY ]]; then
+  apply_ssh_hardening && ok "SSH ist auf Schlüssel-Anmeldung umgestellt (geprüft mit sshd -T)."
 elif [[ -s $login_home/.ssh/authorized_keys ]]; then
   if ask_yes_no "SSH-Anmeldung per Passwort abschalten (nur noch mit Schlüssel)?" ja "$ssh_hardening"; then
-    printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' >"$sshd_conf"
-    if sshd -t; then
-      systemctl reload ssh
-      ok "SSH nur noch mit Schlüssel."
-    else
-      rm -f "$sshd_conf"
-      warn "SSH-Konfiguration ungültig – Änderung zurückgenommen."
-    fi
+    apply_ssh_hardening && ok "SSH nur noch mit Schlüssel (geprüft mit sshd -T)."
   fi
 else
   warn "Für $login_user ist kein SSH-Schlüssel hinterlegt – SSH-Härtung übersprungen (Schutz vor Aussperren)."
@@ -284,12 +276,12 @@ if [[ -L $PE_CURRENT ]]; then
   ok "Vorhandenes Release bleibt: $release"
 else
   if [[ -z $ref ]]; then
-    ref=$(newest_remote_tag "$fetch_repo") || die "Repository $repo nicht erreichbar." "Adresse und Zugang (z. B. Deploy-Key) prüfen."
+    ref=$(newest_remote_tag "$fetch_repo") || die "Repository $(redact_url "$repo") nicht erreichbar." "Adresse und Zugang (z. B. Deploy-Key) prüfen."
     [[ -n $ref ]] || die "Im Repository gibt es noch keine Version (Tag)." "Mit „--ref <Commit>“ (vollständige Kennung, 40 Zeichen) eine Version angeben."
   fi
   info "Lade $ref …"
   fetch_release "$fetch_repo" "$ref" ||
-    die "Version „$ref“ nicht gefunden oder Repository $repo nicht erreichbar." "Adresse, Zugang und Versionsangabe (Tag, Branch oder vollständige Commit-Kennung) prüfen."
+    die "Version „$ref“ nicht gefunden oder Repository $(redact_url "$repo") nicht erreichbar." "Adresse, Zugang und Versionsangabe (Tag, Branch oder vollständige Commit-Kennung) prüfen."
   commit=$(release_commit "$fetch_repo" "$ref" 2>/dev/null) || die "Version „$ref“ nicht gefunden."
   if [[ $verify -eq 1 ]]; then
     signature=$(verify_release_tag "$fetch_repo" "$ref" "$SOURCE_CLONE/deploy/allowed_signers") ||
@@ -389,6 +381,10 @@ systemctl enable --quiet posteulen.service posteulen-backup.timer
 systemctl restart posteulen.service
 systemctl start posteulen-backup.timer
 busy --show 'Funktionsprüfung' health_check "$domain" "$test_mode" || die "Die Funktionsprüfung ist fehlgeschlagen." "„journalctl -u posteulen -u caddy -n 100“ ansehen."
+# v3.2.0 (Audit S-07): Den Grundzustand der Prüfung auf Einbruchsspuren gleich auf dem frisch
+# eingerichteten Server festhalten – nicht erst beim ersten Lauf des Zeitgebers Stunden später.
+# Sie wartet, bis die Installation die Sperre freigibt.
+[[ -f $PE_IOC_DIR/baseline ]] || systemctl start --no-block posteulen-ioc.service
 step "Prüfe die Onion-Adresse über das Tor-Netz – das kann einige Minuten dauern."
 busy --show 'Prüfung über das Tor-Netz' "$PE_CURRENT/deploy/tor.sh" check --network || true
 onion=$(onion_host)

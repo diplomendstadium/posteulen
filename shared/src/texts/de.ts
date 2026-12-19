@@ -1527,7 +1527,7 @@ export const de = {
     /** v1.3.1: privileged players (SPEC 9.1.7, 13). */
     privilegedTitle: 'Sonderstatus für Spieler',
     privilegedIntro:
-      'Spieler mit Sonderstatus haben unbegrenzt Gold und dürfen Gold und Eulen ohne die üblichen Grenzen verschenken (keine Zwei-Wochen-Regel, kein Mindestrest, mehr als 50 Eulen). Ihr gewohnter Kontostand bleibt unberührt und gilt nach dem Ende wieder. Der Spieler bekommt beim Erteilen und beim Ende eine Systemnachricht.',
+      'Spieler mit Sonderstatus haben unbegrenzt Gold und dürfen Gold und Eulen ohne die üblichen Grenzen verschenken (keine Zwei-Wochen-Regel, kein Mindestrest, beim Kaufen keine Höchstzahl eigener Eulen – sonst so viele, wie es Arten gibt, derzeit 21). Ihr gewohnter Kontostand bleibt unberührt und gilt nach dem Ende wieder. Der Spieler bekommt beim Erteilen und beim Ende eine Systemnachricht.',
     privilegedName: 'Nutzername',
     privilegedDuration: 'Dauer',
     privilegedForever: 'Dauerhaft',
@@ -1722,7 +1722,7 @@ export const de = {
     back: '← Alle Bots',
     mapTitle: 'Bot-Eulen unterwegs',
     mapIntro:
-      'Alle Eulen von Bots, die gerade hinfliegen, rasten oder zurückfliegen – ohne Namen der Spieler.',
+      'Alle Eulen von Bots, die gerade hinfliegen, rasten oder zurückfliegen – ohne Namen der Spieler und nur grob verortet, damit kein Wohnort zu erkennen ist.',
     /** v0.8.5: legend of the map. */
     legendTitle: 'Legende',
     legendHome: 'Wohnort eines Bots (Raute)',

@@ -116,6 +116,8 @@ const UNREADABLE_CAUSES: Readonly<Record<string, string>> = {
   missing: 'Chiffrat oder verpackter Schlüssel fehlen in der Antwort des Servers.',
   no_keys:
     'Für den Absender liegen im Kontakt-Tresor des Empfängers keine Schlüssel vor (Tresor leer, nicht geladen oder Kontakt nicht mehr verbunden).',
+  unsealed:
+    'Der Server lieferte einen unverschlüsselten Brief in einem Gespräch mit einer Person, deren Schlüssel im Kontakt-Tresor gebunden sind. Nur Bots schreiben unverschlüsselt – der Brief wurde nicht angezeigt (möglicher Eingriff am Server).',
   unknown: 'Unbekannte Ursache (ältere App-Version ohne Angabe des Grundes).',
 };
 
@@ -181,11 +183,13 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
       const body = parse(LetterSend, request.body);
       const me = userOf(request).id;
       const now = ctx.now();
-      const token = ctx.letterTokens.take(body.token, now);
+      const token = ctx.letterTokens.get(body.token, now);
       if (!token || token.senderId !== me || token.purpose !== 'letter') {
         throw new HttpError(410, 'letter_token_expired');
       }
       const letters = checkLetters(token, body.items);
+      // Used up only once the request is well-formed (audit B-05).
+      ctx.letterTokens.delete(body.token);
       checkRecipients(ctx, me, token.recipients, now);
       const afterCommit: (() => void)[] = [];
       const result = ctx.db.transaction(() => {

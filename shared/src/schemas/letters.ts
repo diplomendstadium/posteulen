@@ -61,6 +61,7 @@ export const UNREADABLE_REASONS = [
   'too_long',
   'missing',
   'no_keys',
+  'unsealed',
 ] as const;
 
 export const UnreadableReport = v.strictObject({

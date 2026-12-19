@@ -381,7 +381,6 @@ export function startTradeFlight(
   owl: {
     readonly id: string;
     readonly owner_id: string;
-    readonly name: string | null;
     readonly species: string;
     readonly motivation: number;
   },
@@ -394,7 +393,9 @@ export function startTradeFlight(
     owl: {
       id: owl.id,
       kind: 'own',
-      name: owl.name ?? '',
+      // Always without a name: the owl waits for the name of its new holder, and the one its
+      // former holder gave it must never reach the new one (map, homecoming – SPEC 9.13).
+      name: '',
       species: owl.species,
       energy,
       motivation: owl.motivation,

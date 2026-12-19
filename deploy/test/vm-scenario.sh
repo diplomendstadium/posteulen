@@ -30,15 +30,19 @@ stats_written() {
     grep -Eq '^[0-9]+ [0-9]+ [0-9]+ [0-9]+ [0-9]+$' /var/lib/posteulen/server-load
 }
 # v1.4.3: „Server der Instanz“ – stündliche Prüfung, Blocklisten, nächtliche Updates (SPEC 13 Punkt 13, 16.3).
+# v3.2.0 (Audit S-06): die Ergebnisse der Root-Helfer gehören root, der Dienst darf nur lesen.
 server_info_written() {
-  local file=/var/lib/posteulen/server-info
+  local file=/var/lib/posteulen-status/server-info
   systemctl start posteulen-check.service &&
-    [[ $(stat -c %U "$file") == posteulen ]] &&
+    [[ $(stat -c '%U:%G %a' "$file") == 'root:posteulen 640' ]] &&
+    [[ $(stat -c '%U:%G %a' /var/lib/posteulen-status) == 'root:posteulen 750' ]] &&
+    ! runuser -u posteulen -- sh -c ': >>/var/lib/posteulen-status/server-info' 2>/dev/null &&
+    runuser -u posteulen -- cat "$file" >/dev/null &&
     grep -Eq '^boot_at=[0-9]+$' "$file" && grep -Eq '^apt_ok=[01]$' "$file" &&
     grep -Eq '^posteulen_latest=v[0-9]' "$file"
 }
 blocklists_written() {
-  local file=/var/lib/posteulen/blocklists
+  local file=/var/lib/posteulen-status/blocklists
   systemctl start posteulen-blocklists.service &&
     grep -Eq '^checked_at=[0-9]+$' "$file" &&
     grep -Eq "^result dbl.spamhaus.org $DOMAIN (clean|listed|unknown)$" "$file" &&
@@ -47,7 +51,7 @@ blocklists_written() {
 # v1.5.3: der Abgleich mit osv.dev schreibt einen Zustand (ohne Netz der VM: failed, nie ok
 # ohne Antwort); abgeschaltet steht dort off.
 osv_written() {
-  local file=/var/lib/posteulen/osv
+  local file=/var/lib/posteulen-status/osv
   systemctl start posteulen-osv.service &&
     grep -Eq '^checked_at=[0-9]+$' "$file" && grep -Eq '^state=(ok|failed)$' "$file" &&
     runuser -u posteulen -- sh -c 'printf "off\n" >/var/lib/posteulen/osv-switch' &&
@@ -57,7 +61,7 @@ osv_written() {
 # v2.0.1: die Prüfung auf Einbruchsspuren hält beim ersten Lauf den Grundzustand fest, meldet
 # danach eine ausführbare Datei in /tmp und übernimmt sie nach „Ist in Ordnung“.
 ioc_works() {
-  local file=/var/lib/posteulen/ioc id
+  local file=/var/lib/posteulen-status/ioc id
   rm -rf /var/lib/posteulen-ioc
   systemctl start posteulen-ioc.service && grep -q '^state=ok$' "$file" &&
     grep -q '^findings=0$' "$file" && [[ $(stat -c %a /var/lib/posteulen-ioc) == 700 ]] || return 1
@@ -74,7 +78,7 @@ ioc_works() {
 auto_update_off() {
   runuser -u posteulen -- sh -c 'printf "off\n" >/var/lib/posteulen/auto-update-switch'
   systemctl start posteulen-autoupdate.service &&
-    grep -q '^result=off$' /var/lib/posteulen/auto-update
+    grep -q '^result=off$' /var/lib/posteulen-status/auto-update
 }
 report_written() {
   posteulen-cli report --component VM-Test --severity info --what Testeintrag --cause VM-Test --action nichts &&
@@ -86,7 +90,30 @@ runs_as_service_user() {
   [[ $pid != 0 && $(stat -c %U "/proc/$pid") == posteulen ]]
 }
 secrets_permissions() { [[ $(stat -c '%a %U %G' /etc/posteulen/secrets.json) == '640 root posteulen' ]]; }
-listens_on_localhost_only() { ! ss -Hltn | grep -E ':300[12] ' | grep -vq '127.0.0.1'; }
+# v3.2.0 (Audit S-12): Node lauscht auf keinem TCP-Port mehr, nur auf Unix-Sockets, die allein
+# Caddy (Gruppe posteulen-web) öffnen darf; ein anderer Benutzer kommt nicht hinein.
+no_tcp_listener() {
+  local pid
+  pid=$(systemctl show --property MainPID --value posteulen.service)
+  [[ $pid != 0 ]] && ! ss -Hltnp | grep -q "pid=$pid,"
+}
+sockets_only_for_caddy() {
+  [[ $(stat -c '%U:%G %a' /run/posteulen) == 'posteulen:posteulen-web 2750' ]] &&
+    [[ $(stat -c '%U:%G %a' /run/posteulen/user.sock) == 'posteulen:posteulen-web 660' ]] &&
+    id -nG caddy | grep -qw posteulen-web &&
+    ! runuser -u nobody -- curl -s --max-time 5 --unix-socket /run/posteulen/user.sock http://x/api/health 2>/dev/null | grep -q status &&
+    curl -s --max-time 5 --unix-socket /run/posteulen/user.sock http://x/api/health | grep -q '"status":"ok"'
+}
+# v3.2.0 (Audit S-02): Caddys Admin-API nur als Socket (Verzeichnis 0700 caddy), nicht auf :2019.
+caddy_admin_socket_only() {
+  ! ss -Hltn | grep -q ':2019 ' && [[ -S /run/caddy/admin.sock ]] &&
+    [[ $(stat -c '%U %a' /run/caddy) == 'caddy 700' ]] && systemctl reload caddy
+}
+# v3.2.0 (Audit S-08): die Härtung steht vor allen anderen Dateien und wirkt laut sshd -T.
+ssh_hardening_works() {
+  [[ -f /etc/ssh/sshd_config.d/00-posteulen.conf && ! -e /etc/ssh/sshd_config.d/50-posteulen.conf ]] &&
+    sshd -T | grep -qx 'passwordauthentication no' && sshd -T | grep -qx 'kbdinteractiveauthentication no'
+}
 no_access_log() { ! grep -Eq '^\s*log\s*$' /etc/caddy/Caddyfile; }
 firewall_active() { ufw status | grep -q 'Status: active'; }
 hardening_score() {
@@ -289,7 +316,9 @@ if has_letter_support; then
 fi
 check "Dienst läuft als posteulen" runs_as_service_user
 check "Geheimnis-Datei 0640 root:posteulen" secrets_permissions
-check "Node lauscht nur auf localhost" listens_on_localhost_only
+check "Node lauscht auf keinem TCP-Port" no_tcp_listener
+check "Sockets des Backends nur für Caddy" sockets_only_for_caddy
+check "Caddy-Admin-API nur als Socket, Neuladen klappt" caddy_admin_socket_only
 check "Kein Access-Log in Caddy" no_access_log
 check "Firewall aktiv" firewall_active
 # v0.8.2: Firewall auch für IPv6, jeder Hostname über jede eigene Adresse.
@@ -297,7 +326,7 @@ grep -q 'address_check' /opt/posteulen/current/deploy/lib.sh 2>/dev/null &&
   check "Firewall öffnet 443 auch für IPv6" bash -c "ufw status | grep -q '443/tcp (v6)'"
 grep -q 'address_check' /opt/posteulen/current/deploy/lib.sh 2>/dev/null &&
   check "Jeder Hostname über jede eigene Adresse" bash -c "source /opt/posteulen/current/deploy/lib.sh && address_check '$DOMAIN' 1 2>&1 | grep -q 'über alle ihre Adressen'"
-check "SSH nur mit Schlüssel" test -f /etc/ssh/sshd_config.d/50-posteulen.conf
+check "SSH nur mit Schlüssel (wirksam laut sshd -T)" ssh_hardening_works
 check "Backup-Timer aktiv" systemctl is-active --quiet posteulen-backup.timer
 # v1.2.1: Messwerte für das Server-Dashboard – eigener Zeitgeber als Dienstbenutzer.
 if [[ -f /etc/systemd/system/posteulen-stats.timer ]]; then

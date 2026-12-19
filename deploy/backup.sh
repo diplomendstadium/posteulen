@@ -4,8 +4,10 @@
 # v2.0.2: „wartung“ zu Beginn des Wartungsmodus (posteulen-maintenance-backup.path); das Ergebnis
 # steht danach im Adminpanel (posteulen-cli maintenance-backup ok|failed).
 # Bei --reason update bleibt zusätzlich eine unverschlüsselte Momentaufnahme in
-# /var/lib/posteulen/snapshots (nur für den automatischen Rückfall, D-29); auch sie wird nach
-# 7 Tagen gelöscht.
+# /var/backups/posteulen/snapshots (nur root, nur für den automatischen Rückfall, D-29); auch sie
+# wird nach 7 Tagen gelöscht. v3.2.0 (Audit S-19): Dateien aus dem Datenverzeichnis liest root
+# nur über den Dienstbenutzer (ein dort abgelegter Link führt so nirgendwohin, wo der Dienst
+# nicht ohnehin hinkommt), und die Momentaufnahmen liegen nicht mehr beim Dienst.
 set -euo pipefail
 SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=deploy/lib.sh
@@ -32,7 +34,8 @@ install -d -m 0700 -o root -g root "$PE_BACKUPS"
 # v1.0: Alles unterhalb des Datenverzeichnisses legt, verschiebt und löscht der Dienstbenutzer
 # selbst. Als root würden install, chown und rm einem Link folgen, den ein gekaperter Dienst dort
 # ablegt – und ihm so fremde Verzeichnisse oder Dateien übereignen.
-runuser -u "$PE_USER" -- install -d -m 0700 "$PE_DATA/tmp" "$PE_SNAPSHOTS"
+runuser -u "$PE_USER" -- install -d -m 0700 "$PE_DATA/tmp"
+install -d -m 0700 -o root -g root "$PE_SNAPSHOTS"
 
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 tmp=$(runuser -u "$PE_USER" -- mktemp -d "$PE_DATA/tmp/backup.XXXXXX")
@@ -43,14 +46,15 @@ plain="$tmp/posteulen.sqlite"
 as_service node "$RELEASE/backend/src/cli.ts" backup --out "$plain" >/dev/null
 
 target="$PE_BACKUPS/posteulen-$stamp-$reason.sqlite.age"
-age --encrypt --recipients-file "$PE_BACKUP_PUB" --output "$target.part" "$plain"
+(umask 077 && runuser -u "$PE_USER" -- cat -- "$plain" |
+  age --encrypt --recipients-file "$PE_BACKUP_PUB" --output "$target.part")
 chmod 0600 "$target.part"
 mv "$target.part" "$target"
 
 if [[ $reason == update ]]; then
   snapshot="$PE_SNAPSHOTS/vor-update-$stamp.sqlite"
-  runuser -u "$PE_USER" -- mv -T "$plain" "$snapshot"
-  runuser -u "$PE_USER" -- chmod 0600 "$snapshot"
+  (umask 077 && runuser -u "$PE_USER" -- cat -- "$plain" >"$snapshot.part")
+  mv -T "$snapshot.part" "$snapshot"
   install -d -m 0755 "$PE_STATE"
   printf '%s\n' "$snapshot" >"$PE_STATE/last-snapshot"
 fi
@@ -76,7 +80,8 @@ fi
 # (enthält keine Briefe von Spielern), SPEC Anhang S. Ein Fehler hier bricht die Sicherung nicht ab.
 bots_zip="$PE_BACKUPS/posteulen-bots-$stamp-$reason.zip"
 if as_service node "$RELEASE/backend/src/cli.ts" bots-export --out "$tmp/bots.zip" >/dev/null; then
-  install -m 0600 -o root -g root "$tmp/bots.zip" "$bots_zip"
+  (umask 077 && runuser -u "$PE_USER" -- cat -- "$tmp/bots.zip" >"$bots_zip.part")
+  mv -T "$bots_zip.part" "$bots_zip"
 else
   warn "Export der Bots fehlgeschlagen – die Datenbanksicherung ist trotzdem da."
 fi
@@ -85,7 +90,10 @@ fi
 find "$PE_BACKUPS" -maxdepth 1 -name 'posteulen-*.sqlite.age' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
 find "$PE_BACKUPS" -maxdepth 1 -name 'posteulen-bots-*.zip' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
 find "$PE_BACKUPS" -maxdepth 1 -name 'posteulen-onion-*.tar.age' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
-runuser -u "$PE_USER" -- find "$PE_SNAPSHOTS" -maxdepth 1 -name 'vor-update-*.sqlite' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
+find "$PE_SNAPSHOTS" -maxdepth 1 -name 'vor-update-*.sqlite' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
+# Altbestand bis 3.1.1: Momentaufnahmen im Datenverzeichnis (als Dienstbenutzer gelöscht).
+[[ -d $PE_SNAPSHOTS_LEGACY ]] &&
+  runuser -u "$PE_USER" -- find "$PE_SNAPSHOTS_LEGACY" -maxdepth 1 -name 'vor-update-*.sqlite' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
 
 # v2.0.2: die Sicherung zu Beginn einer Wartung meldet sich im Adminpanel (SPEC 13 Punkt 17).
 if [[ $reason == wartung ]]; then

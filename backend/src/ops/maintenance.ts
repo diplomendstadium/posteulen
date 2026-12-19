@@ -104,6 +104,8 @@ export class Maintenance {
   private row: Row | undefined;
   private timer: NodeJS.Timeout | undefined;
   private running = false;
+  /** Work that waits for the end of the running maintenance (start-up steps of the world). */
+  private waiting: (() => void)[] = [];
 
   constructor(ctx: Context) {
     this.ctx = ctx;
@@ -127,6 +129,12 @@ export class Maintenance {
   active(now: number = this.ctx.now()): boolean {
     this.sync(now);
     return this.row?.state === 'active';
+  }
+
+  /** Runs `work` once the running maintenance has ended (at once if none runs). */
+  afterEnd(work: () => void): void {
+    if (this.active()) this.waiting.push(work);
+    else work();
   }
 
   /** Requests to the user and bots APIs that are refused now. */
@@ -242,10 +250,12 @@ export class Maintenance {
 
   private begin(row: Row, now: number): void {
     const startedAt = Math.max(row.starts_at, Math.min(now, row.ends_at));
-    this.ctx.db.run(
-      "UPDATE maintenance SET state = 'active', started_at = ?, backup = 'requested', backup_at = ? WHERE id = 1",
-      startedAt,
-      now,
+    this.ctx.db.atomic(() =>
+      this.ctx.db.run(
+        "UPDATE maintenance SET state = 'active', started_at = ?, backup = 'requested', backup_at = ? WHERE id = 1 AND state = 'planned'",
+        startedAt,
+        now,
+      ),
     );
     this.row = readRow(this.ctx.db);
     // The apps learn it at once, then every live connection ends (the users are cut off).
@@ -282,16 +292,43 @@ export class Maintenance {
     const row = this.row;
     if (!row) return;
     const started = row.started_at ?? row.starts_at;
-    // No transaction of its own: this may run inside a request or a run of the queue; both
-    // steps can be repeated without harm (the end is recorded once).
-    const ended = this.ctx.db.run(
-      "UPDATE maintenance SET state = 'done', ended_at = ? WHERE id = 1 AND state = 'active'",
-      at,
-    ).changes;
-    if (ended === 1) countAsActive(this.ctx.db, started, at);
+    // The end and the active days in one step (inside the transaction of a request or of the
+    // queue if there is one, else in its own): a crash in between must not lose active days.
+    this.ctx.db.atomic(() => {
+      const ended = this.ctx.db.run(
+        "UPDATE maintenance SET state = 'done', ended_at = ? WHERE id = 1 AND state = 'active'",
+        at,
+      ).changes;
+      if (ended === 1) countAsActive(this.ctx.db, started, at);
+    });
     this.row = readRow(this.ctx.db);
-    // Everything that fell due meanwhile now runs, in order.
-    queueMicrotask(() => this.ctx.queue.wake());
+    // Everything that fell due meanwhile now runs, in order – the queue, the replies of the
+    // bots and the pushes that waited (SPEC 13 item 17).
+    const waiting = this.waiting;
+    this.waiting = [];
+    queueMicrotask(() => {
+      for (const work of waiting) {
+        try {
+          work();
+        } catch (error) {
+          logError(
+            this.ctx.db,
+            {
+              component: 'Wartungsmodus',
+              severity: 'error',
+              what: 'Ein Schritt nach dem Ende der Wartung ist fehlgeschlagen.',
+              cause: error instanceof Error ? error.message : 'Unerwarteter Fehler.',
+              action: 'Wird beim nächsten Start des Dienstes erneut versucht. Bitte melden.',
+            },
+            this.ctx.now(),
+          );
+        }
+      }
+      this.ctx.queue.wake();
+      this.ctx.botReplies.kick();
+      this.ctx.centralBots.kick();
+      this.ctx.push.resendPending(this.ctx.now());
+    });
     this.arm();
   }
 

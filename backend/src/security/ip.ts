@@ -4,7 +4,9 @@ import net from 'node:net';
  * Key for IP-based limits (SPEC 5.10): IPv4 as is, IPv6 per /64 prefix, IPv4-mapped IPv6 as
  * IPv4. Only ever kept in memory.
  */
-export function ipKey(ip: string): string {
+export function ipKey(ip: string | undefined): string {
+  // v3.2.0: a request over a Unix socket without the header of Caddy has no address.
+  if (ip === undefined) return 'unknown';
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
   if (mapped?.[1]) return mapped[1];
   if (net.isIPv4(ip)) return ip;

@@ -10,7 +10,7 @@ import type { Context } from '../context.ts';
 import { HttpError, emptyBody, parse } from '../http/errors.ts';
 import { accountClientKey } from '../security/ip.ts';
 import { requireUser, userCookieSpec, userOf } from '../auth/sessions.ts';
-import { bazaarView, removeOwnOffer, saveOffer, swap } from './service.ts';
+import { OfferGone, bazaarView, pruneOffers, removeOwnOffer, saveOffer, swap } from './service.ts';
 
 type Work = () => void;
 
@@ -79,7 +79,14 @@ export function registerBazaarRoutes(app: FastifyInstance, ctx: Context): void {
     const offerId = offerIdParam(request.params);
     const body = parse(BazaarAccept, request.body);
     const now = ctx.now();
-    const owlId = change((after) => swap(ctx, me, offerId, body.owlId, now, after));
-    return { owlId };
+    try {
+      const owlId = change((after) => swap(ctx, me, offerId, body.owlId, now, after));
+      return { owlId };
+    } catch (error) {
+      // The stale offer goes in a transaction of its own (the swap's was rolled back).
+      if (error instanceof OfferGone)
+        change((after) => pruneOffers(ctx, error.partner, now, after));
+      throw error;
+    }
   });
 }
