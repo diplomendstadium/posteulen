@@ -100,7 +100,9 @@ no_tcp_listener() {
 sockets_only_for_caddy() {
   [[ $(stat -c '%U:%G %a' /run/posteulen) == 'posteulen:posteulen-web 2750' ]] &&
     [[ $(stat -c '%U:%G %a' /run/posteulen/user.sock) == 'posteulen:posteulen-web 660' ]] &&
-    id -nG caddy | grep -qw posteulen-web &&
+    # Caddy erhält die Gruppe über SupplementaryGroups seines Drop-ins, nicht als Mitglied.
+    grep -Eq "^Groups:.*\\b$(getent group posteulen-web | cut -d: -f3)\\b" \
+      "/proc/$(systemctl show --property MainPID --value caddy.service)/status" &&
     ! runuser -u nobody -- curl -s --max-time 5 --unix-socket /run/posteulen/user.sock http://x/api/health 2>/dev/null | grep -q status &&
     curl -s --max-time 5 --unix-socket /run/posteulen/user.sock http://x/api/health | grep -q '"status":"ok"'
 }
