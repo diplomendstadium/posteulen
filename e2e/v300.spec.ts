@@ -190,13 +190,18 @@ test.describe('Version 3.0.0: Liveansicht', () => {
 
   test('Die Eule landet: die Liveansicht endet mit einem Hinweis', async ({ page, guard }) => {
     guard.allowLive = true;
-    await setup(page, { t1: MORNING + 20_000 });
+    await setup(page);
+    // The landing counts from the page's clock now, not from MORNING: registration and flight
+    // took more than 20 s of that clock in the full WebKit run, and the owl had landed already.
+    const now = await page.evaluate(() => Date.now());
+    await page.unroute('**/api/owls');
+    await flyFirstOwl(page, { from: HAMBURG, to: BERLIN, t0: now - 30 * MINUTE, t1: now + 30_000 });
     await servePictures(page);
     await page.goto('/app/eulen');
     await page.getByTestId('live-button').click();
     await page.getByRole('button', { name: 'Nur 2D erlauben' }).click();
     await expect(page.getByTestId('live-view')).toHaveAttribute('data-state', 'running');
-    await page.clock.runFor(25_000);
+    await page.clock.runFor(35_000);
     const ended = page.getByTestId('live-ended');
     await expect(ended).toHaveAttribute('data-reason', 'not_flying');
     await expect(ended).toContainText('Deine Eule ist gelandet');

@@ -61,7 +61,15 @@ export default defineConfig({
   // (iPhone). Chromium on the phone only for the screenshots and README pictures on request.
   projects: [
     { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'], ...desktop } },
-    { name: 'webkit-mobile', use: { ...devices['iPhone 15'], ...mobile, isMobile: true } },
+    {
+      name: 'webkit-mobile',
+      use: { ...devices['iPhone 15'], ...mobile, isMobile: true },
+      // In the full parallel run WebKit stops for 4 to 8 s while it first draws a page (measured:
+      // no events, no timers); the default of 5 s for an expectation was too short for that, and
+      // tests with many page loads took up to 40 s of their 60 s already under half the load.
+      expect: { timeout: 15_000 },
+      timeout: 90_000,
+    },
     ...(SHOTS ? [{ name: 'chromium-mobile', use: { ...devices['Pixel 7'], ...mobile } }] : []),
   ],
   webServer: [
