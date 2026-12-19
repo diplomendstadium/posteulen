@@ -324,11 +324,12 @@ describe('server scripts (v1.0, SPEC 16.3)', () => {
     const update = fs.readFileSync(path.join(ROOT, 'deploy/update.sh'), 'utf8');
     for (const line of [...backup.split('\n'), ...update.split('\n')]) {
       if (line.trimStart().startsWith('#')) continue;
-      // Creating, moving, owning or deleting inside $PE_DATA / $PE_SNAPSHOTS: only as the service.
+      // Creating, moving, owning or deleting inside $PE_DATA: only as the service. v3.2.0: the
+      // snapshots before updates belong to root now (audit S-19) – only the old ones in the data
+      // directory ($PE_SNAPSHOTS_LEGACY) are the service's.
       if (
-        /\b(chown|install|mv|rm|find)\b.*\$(PE_DATA|PE_SNAPSHOTS|plain|snapshot|tmp)\b/.test(line)
+        /\b(chown|install|mv|rm|find)\b.*\$(PE_DATA|PE_SNAPSHOTS_LEGACY|plain|tmp)\b/.test(line)
       ) {
-        if (/install -m 0600 -o root -g root "\$tmp\/bots\.zip"/.test(line)) continue; // reads only
         expect(line, line).toContain('runuser -u "$PE_USER"');
       }
     }

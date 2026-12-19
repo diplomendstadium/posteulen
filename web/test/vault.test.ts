@@ -110,8 +110,24 @@ const vaultKeys: Record<string, Uint8Array> = {
   B: new Uint8Array(32).fill(2),
 };
 
+type Sealed = import('../src/lib/crypto/keystore.ts').SealedVaultEntry;
+
+/** The local copy of the vault per account (stands in for IndexedDB, `keystore.ts`). */
+function memoryLocal() {
+  const copies = new Map<string, Sealed[]>();
+  return {
+    copies,
+    load: async (userId: string) => [...(copies.get(userId) ?? [])],
+    save: async (userId: string, entries: readonly Sealed[]) => {
+      copies.set(userId, [...entries]);
+      return true;
+    },
+  };
+}
+
 function setup() {
   const server = fakeServer();
+  const local = memoryLocal();
   const state: VaultState = { entries: {}, loaded: false, synced: false, changedKeys: [] };
   let signedIn: string | null = null;
   const vault = createVault({
@@ -121,6 +137,7 @@ function setup() {
     keysFor: (context) =>
       signedIn === context.accountId ? { userId: signedIn, vaultKey: vaultKeys[signedIn]! } : null,
     now: () => 1_000,
+    local,
   });
   const signIn = (id: string): AccountContext => {
     vault.reset();
@@ -132,7 +149,7 @@ function setup() {
     signedIn = null;
     vault.reset();
   };
-  return { server, state, vault, signIn, signOut };
+  return { server, local, state, vault, signIn, signOut };
 }
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
@@ -327,6 +344,7 @@ describe('delayed decryption', () => {
           ? { userId: signedIn, vaultKey: vaultKeys[signedIn]! }
           : null,
       now: () => 1_000,
+      local: memoryLocal(),
     });
     signedIn = 'A';
     const a = beginContext('A');
@@ -343,5 +361,104 @@ describe('delayed decryption', () => {
     releaseOpen();
     await expect(loading).rejects.toBeTruthy();
     expect(Object.keys(state.entries)).toEqual(['E']);
+  });
+});
+
+describe('local copy of the vault (SPEC 5.7, audit S-04)', () => {
+  async function bound() {
+    const env = setup();
+    const a = env.signIn('A');
+    await env.vault.syncVault(a, [{ userId: 'C' }, { userId: 'D' }]);
+    expect(env.state.entries['C']).toBeDefined();
+    return { ...env, a };
+  }
+
+  it('a deleted entry is not bound anew to the keys the server offers now', async () => {
+    const env = await bound();
+    // The server forgets C's entry and offers other keys for C.
+    env.server.vaults.get('A')!.delete('C');
+    env.server.keys['C'] = { ed25519: 'evil-sign', x25519: 'evil-box' };
+    env.signOut();
+    const a = env.signIn('A');
+    await env.vault.syncVault(a, [{ userId: 'C' }, { userId: 'D' }]);
+    // The binding comes from the local copy and is written back …
+    expect(env.vault.currentKeySet('C')?.ed25519).toBe('c-sign');
+    expect(env.server.vaults.get('A')!.get('C')).toBeDefined();
+    expect(env.state.changedKeys).toEqual([]);
+    // … and the swapped keys are refused before sending, with a key warning.
+    expect(await env.vault.keysMatch(a, 'C', env.server.keys['C']!)).toBe(false);
+    expect(env.server.warnings).toContain('A:C');
+  });
+
+  it('an entry rolled back to an older version is replaced by the local copy', async () => {
+    const env = await bound();
+    const a = env.a;
+    await env.vault.markCompared(a, 'C');
+    const old = { version: 1, blob: env.server.vaults.get('A')!.get('C')!.blob };
+    // An older state (e.g. from a backup): the server serves version 1 again.
+    const first = env.local.copies.get('A')!.find((item) => item.contactId === 'C')!;
+    expect(first.version).toBe(2);
+    env.server.vaults.get('A')!.set('C', { version: 1, blob: old.blob });
+    env.signOut();
+    const again = env.signIn('A');
+    await env.vault.syncVault(again, [{ userId: 'C' }, { userId: 'D' }]);
+    expect(env.state.entries['C']?.entry.compared).toBe(true);
+    expect(env.server.vaults.get('A')!.get('C')!.version).toBe(3);
+  });
+
+  it('an unreadable entry of the server does not replace the binding', async () => {
+    const env = await bound();
+    const entry = env.server.vaults.get('A')!.get('C')!;
+    env.server.vaults.get('A')!.set('C', { version: entry.version + 5, blob: 'AAAA' });
+    env.signOut();
+    const a = env.signIn('A');
+    await env.vault.syncVault(a, [{ userId: 'C' }, { userId: 'D' }]);
+    expect(env.vault.currentKeySet('C')?.ed25519).toBe('c-sign');
+    expect(env.server.vaults.get('A')!.get('C')!.version).toBe(entry.version + 6);
+  });
+
+  it('a newer entry written by another device of the account replaces the local copy', async () => {
+    const env = await bound();
+    const a = env.a;
+    // Another device marks C as compared: a valid entry with a higher version.
+    const entry = env.state.entries['C']!;
+    const blob = await vaultCrypto.sealVaultEntry(vaultKeys['A']!, 'A', entry.version + 1, {
+      ...entry.entry,
+      compared: true,
+    });
+    env.server.vaults.get('A')!.set('C', { version: entry.version + 1, blob });
+    env.signOut();
+    const again = env.signIn('A');
+    await env.vault.syncVault(again, [{ userId: 'C' }, { userId: 'D' }]);
+    expect(env.state.entries['C']?.entry.compared).toBe(true);
+    expect(env.local.copies.get('A')!.find((item) => item.contactId === 'C')!.version).toBe(
+      entry.version + 1,
+    );
+    void a;
+  });
+
+  it('the entry of a former contact whose chat was deleted does not come back', async () => {
+    const env = await bound();
+    env.server.vaults.get('A')!.delete('D');
+    env.signOut();
+    const a = env.signIn('A');
+    await env.vault.syncVault(a, [{ userId: 'C' }]);
+    expect(env.state.entries['D']).toBeUndefined();
+    expect(env.server.vaults.get('A')!.get('D')).toBeUndefined();
+    expect(env.local.copies.get('A')!.some((item) => item.contactId === 'D')).toBe(false);
+  });
+
+  it('the local copy of one account is never used for another', async () => {
+    const env = await bound();
+    env.signOut();
+    const b = env.signIn('B');
+    await env.vault.syncVault(b, [{ userId: 'C' }, { userId: 'E' }]);
+    expect(env.server.vaults.get('B')!.size).toBe(2);
+    expect(
+      env.local.copies
+        .get('B')!
+        .map((item) => item.contactId)
+        .sort(),
+    ).toEqual(['C', 'E']);
   });
 });
