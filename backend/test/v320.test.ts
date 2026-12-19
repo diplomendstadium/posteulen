@@ -523,6 +523,9 @@ describe('only Caddy reaches the backend (audit S-02, S-12)', () => {
     expect(unit).toMatch(/^Environment=POSTEULEN_SOCKET_DIR=\/run\/posteulen$/m);
     expect(unit).toMatch(/^Environment=POSTEULEN_STATUS_DIR=\/var\/lib\/posteulen-status$/m);
     expect(unit).toMatch(/^ExecStartPre=\+\/bin\/chmod 2750 \/run\/posteulen$/m);
+    expect(unit).toMatch(/^ReadWritePaths=.* -\/run\/posteulen$/m);
+    // systemd would reset owner and mode of a RuntimeDirectory before ExecStart (VM test).
+    expect(unit).not.toMatch(/^RuntimeDirectory/m);
     const dropin = shell('caddy_dropin_text');
     expect(dropin.stdout).toMatch(/^SupplementaryGroups=posteulen-web$/m);
     expect(dropin.stdout).toMatch(/^RuntimeDirectoryMode=0700$/m);

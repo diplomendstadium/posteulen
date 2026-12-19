@@ -16,10 +16,10 @@ Environment=POSTEULEN_SECRETS_FILE=/etc/posteulen/secrets.json
 Environment=POSTEULEN_STATUS_DIR=/var/lib/posteulen-status
 # v3.2.0 (Audit S-12): keine TCP-Ports mehr – nur Unix-Sockets, die allein Caddy öffnen darf.
 # /run/posteulen gehört der Gruppe posteulen-web (nur Caddy) mit Set-Group-ID: die Sockets darin
-# erben die Gruppe, das Backend gibt ihnen Modus 0660.
+# erben die Gruppe, das Backend gibt ihnen Modus 0660. Kein RuntimeDirectory=: systemd setzt dessen
+# Besitzer und Modus vor jedem Befehl der Unit neu und nähme Caddy damit den Zugang.
 Environment=POSTEULEN_SOCKET_DIR=/run/posteulen
-RuntimeDirectory=posteulen
-RuntimeDirectoryMode=0750
+ExecStartPre=+/usr/bin/install -d -m 2750 -o posteulen -g posteulen-web /run/posteulen
 ExecStartPre=+/bin/chgrp posteulen-web /run/posteulen
 ExecStartPre=+/bin/chmod 2750 /run/posteulen
 EnvironmentFile=/etc/posteulen/service.env
@@ -34,7 +34,8 @@ ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
-ReadWritePaths=/var/lib/posteulen
+# „-“: das Verzeichnis entsteht erst im ExecStartPre, der Namensraum wird schon davor aufgebaut.
+ReadWritePaths=/var/lib/posteulen -/run/posteulen
 CapabilityBoundingSet=
 AmbientCapabilities=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
