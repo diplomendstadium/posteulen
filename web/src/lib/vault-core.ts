@@ -12,9 +12,15 @@
  * - Synchronisations of one context run one after the other, never interleaved.
  * - A key warning is only reported after comparing the server's keys with a binding of the same
  *   valid context that was decrypted and authenticated from the vault.
+ * - The browser keeps a local copy of the sealed entries (`local`, SPEC 5.7). The server can
+ *   neither delete a binding nor roll it back: an entry that is missing on the server, older than
+ *   the local copy or unreadable is taken from the copy and written back. Only an entry that
+ *   decrypts with the vault key at the same or a newer version replaces the copy – nobody but
+ *   the account's own browsers can write such an entry.
  */
 import type { KeySet, VaultEntry } from '@posteulen/shared/crypto/vault.ts';
 import { ApiError } from './api.ts';
+import type { SealedVaultEntry } from './crypto/keystore.ts';
 import { assertCurrent, type AccountContext } from './context.ts';
 
 export interface StoredEntry {
@@ -39,6 +45,12 @@ type Api = <T>(
   options?: { context?: AccountContext | null },
 ) => Promise<T>;
 
+/** The local copy of the sealed vault entries of one account (IndexedDB, `keystore.ts`). */
+export interface LocalVault {
+  readonly load: (userId: string) => Promise<SealedVaultEntry[]>;
+  readonly save: (userId: string, entries: readonly SealedVaultEntry[]) => Promise<unknown>;
+}
+
 export interface VaultDeps {
   readonly state: VaultState;
   readonly api: Api;
@@ -48,6 +60,7 @@ export interface VaultDeps {
   /** The keys of exactly this context, or null (never those of another account). */
   readonly keysFor: (context: AccountContext) => { userId: string; vaultKey: Uint8Array } | null;
   readonly now: () => number;
+  readonly local: LocalVault;
 }
 
 interface Session {
@@ -58,6 +71,13 @@ interface Session {
   chain: Promise<void>;
   waiters: (() => void)[];
   checked: Set<string>;
+  /** The sealed entries as stored locally and on the server (contact → entry). */
+  copy: Map<string, SealedVaultEntry>;
+  /**
+   * Entries taken from the local copy because the server's was missing (null), older or
+   * unreadable (its version): written back on the next synchronisation.
+   */
+  restore: Map<string, number | null>;
 }
 
 export interface ServerKeys {
@@ -83,6 +103,8 @@ export function createVault(deps: VaultDeps) {
       chain: Promise.resolve(),
       waiters: [],
       checked: new Set(),
+      copy: new Map(),
+      restore: new Map(),
     };
     return session;
   }
@@ -108,28 +130,60 @@ export function createVault(deps: VaultDeps) {
     const { entries } = await deps.api<{
       entries: { contactId: string; version: number; blob: string }[];
     }>('GET', '/api/vault', undefined, { context: current.context });
-    const result: Record<string, StoredEntry> = {};
-    for (const item of entries) {
+    assertCurrent(current.context);
+    const local = await deps.local.load(current.userId);
+    assertCurrent(current.context);
+    const open = async (item: SealedVaultEntry): Promise<StoredEntry | null> => {
       try {
-        result[item.contactId] = {
-          entry: await openVaultEntry(
-            current.vaultKey,
-            current.userId,
-            item.contactId,
-            item.version,
-            item.blob,
-          ),
-          version: item.version,
-        };
+        const entry = await openVaultEntry(
+          current.vaultKey,
+          current.userId,
+          item.contactId,
+          item.version,
+          item.blob,
+        );
+        return { entry, version: item.version };
       } catch {
-        // A swapped or foreign entry is ignored – letters of this contact cannot be verified.
+        // A swapped, foreign or damaged entry is never used.
+        return null;
+      } finally {
+        // Decryption cannot be aborted: check after every step instead.
+        assertCurrent(current.context);
       }
-      // Decryption cannot be aborted: check after every step instead.
-      assertCurrent(current.context);
+    };
+    const result: Record<string, StoredEntry> = {};
+    const copy = new Map<string, SealedVaultEntry>();
+    const onServer = new Map<string, number>();
+    for (const item of entries) {
+      onServer.set(item.contactId, item.version);
+      const opened = await open(item);
+      if (!opened) continue;
+      result[item.contactId] = opened;
+      copy.set(item.contactId, item);
+    }
+    // The local copy wins over a missing, older or unreadable entry of the server (SPEC 5.7).
+    const restore = new Map<string, number | null>();
+    for (const item of local) {
+      const server = result[item.contactId];
+      if (server && server.version >= item.version) continue;
+      const opened = await open(item);
+      if (!opened) continue;
+      result[item.contactId] = opened;
+      copy.set(item.contactId, item);
+      restore.set(item.contactId, onServer.get(item.contactId) ?? null);
     }
     if (!own(current)) return;
+    current.copy = copy;
+    current.restore = restore;
     state.entries = result;
     state.loaded = true;
+    await saveCopy(current);
+  }
+
+  /** Writes the local copy of this context (only while its keys are stored, `keystore.ts`). */
+  async function saveCopy(current: Session): Promise<void> {
+    if (!own(current)) return;
+    await deps.local.save(current.userId, [...current.copy.values()]);
   }
 
   /** Decrypts the stored entries once per context (concurrent callers share the work). */
@@ -170,8 +224,41 @@ export function createVault(deps: VaultDeps) {
       throw error;
     }
     assertCurrent(current.context);
-    if (own(current)) state.entries = { ...state.entries, [contactId]: { entry, version } };
+    if (own(current)) {
+      state.entries = { ...state.entries, [contactId]: { entry, version } };
+      current.copy.set(contactId, { contactId, version, blob });
+      current.restore.delete(contactId);
+      await saveCopy(current);
+    }
     return true;
+  }
+
+  /**
+   * Writes entries back that the server lost, rolled back or damaged (SPEC 5.7). An entry of a
+   * former contact that is gone on the server belonged to a deleted chat: it is forgotten
+   * locally, too, instead of coming back.
+   */
+  async function restoreEntries(current: Session, ids: readonly string[]): Promise<void> {
+    for (const [contactId, serverVersion] of [...current.restore]) {
+      const stored = state.entries[contactId];
+      current.restore.delete(contactId);
+      if (!stored) continue;
+      if (serverVersion === null && !ids.includes(contactId)) {
+        state.entries = Object.fromEntries(
+          Object.entries(state.entries).filter(([id]) => id !== contactId),
+        );
+        current.copy.delete(contactId);
+        await saveCopy(current);
+        continue;
+      }
+      await store(
+        current,
+        contactId,
+        stored.entry,
+        Math.max(stored.version, serverVersion ?? 0) + 1,
+      );
+      assertCurrent(current.context);
+    }
   }
 
   async function runSync(current: Session, contacts: readonly { userId: string }[]): Promise<void> {
@@ -179,6 +266,7 @@ export function createVault(deps: VaultDeps) {
     const { bindKeys } = await deps.crypto();
     assertCurrent(current.context);
     const ids = contacts.map((c) => c.userId);
+    await restoreEntries(current, ids);
     for (const contact of contacts) {
       const existing = state.entries[contact.userId];
       if (existing && !existing.entry.separated) continue;

@@ -5,7 +5,14 @@ import type { LetterStyle } from '@posteulen/shared/crypto/letter.ts';
 import { api, ApiError } from './api.ts';
 import { account } from './auth.svelte.ts';
 import { assertCurrent, currentContext, type AccountContext } from './context.ts';
-import { checkKeysOnDisplay, keysMatch, vault, whenVaultSynced } from './vault.svelte.ts';
+import {
+  checkKeysOnDisplay,
+  keysMatch,
+  loadVault,
+  vault,
+  whenVaultSynced,
+} from './vault.svelte.ts';
+import { plaintextAccepted } from './letter-reports.ts';
 
 export interface ApiLetter {
   readonly id: string;
@@ -215,6 +222,14 @@ export async function loadConversation(
   );
   const synced = needsKeys ? await whenVaultSynced(context) : vault.synced;
   assertCurrent(context);
+  // A plain letter needs at least the vault (with its local copy) to know whether the other
+  // side has a binding – then it is no bot (SPEC 5.7).
+  const hasPlain = letters.some((letter) => letter.plaintext !== null);
+  if (hasPlain && !vault.loaded) {
+    await loadVault(context).catch(() => undefined);
+    assertCurrent(context);
+  }
+  const peerBound = vault.entries[peerId] !== undefined;
   // SPEC 5.7: when showing received letters, the server's keys are compared with the vault.
   if (synced) void checkKeysOnDisplay(peerId, context);
   const peerKeys = (vault.entries[peerId]?.entry.keySets ?? []).map((set) =>
@@ -229,7 +244,7 @@ export async function loadConversation(
   return {
     letters: shown,
     christmasPaper: christmasPaper ?? 1,
-    keysPending: needsKeys && !synced,
+    keysPending: (needsKeys && !synced) || (hasPlain && !vault.loaded),
     older: older ?? 0,
   };
 
@@ -240,8 +255,11 @@ export async function loadConversation(
         ? letter.senderId === me && letter.recipientId === peerId
         : letter.senderId === peerId && letter.recipientId === me;
     if (!between) return { ...letter, text: null, failure: 'foreign' };
-    // Bot letters are plain text; the same text rules apply on display (SPEC 10.5).
+    // Bot letters are plain text; the same text rules apply on display (SPEC 10.5). Plain text
+    // from anyone with a binding in the vault – or before the vault is known – is refused.
     if (letter.plaintext !== null) {
+      if (!vault.loaded) return { ...letter, text: null, failure: 'keys_pending' };
+      if (!plaintextAccepted(peerBound)) return { ...letter, text: null, failure: 'unsealed' };
       return { ...letter, text: sanitizeLetterText(letter.plaintext).text };
     }
     if (!letter.ciphertext || !letter.wrap) return { ...letter, text: null, failure: 'missing' };

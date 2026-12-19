@@ -30,3 +30,13 @@ export function reportableFailures(conversation: {
   }
   return reasons;
 }
+
+/**
+ * SPEC 5.7, 5.8: a letter without encryption is shown only in a chat with a bot. Bots never
+ * have a binding in the contact vault; as soon as there is one for the other side (also an old
+ * one of a former contact – the local copy keeps it, the server cannot remove it), a plain
+ * letter is a forgery of the server and shows no content (`unsealed`).
+ */
+export function plaintextAccepted(peerBound: boolean): boolean {
+  return !peerBound;
+}

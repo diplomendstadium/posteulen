@@ -8,6 +8,7 @@ import { api } from './api.ts';
 import { account, onSignOut } from './auth.svelte.ts';
 import { currentContext, requireContext, type AccountContext } from './context.ts';
 import { createVault, type ServerKeys, type VaultState } from './vault-core.ts';
+import { loadVaultCopy, saveVaultCopy } from './crypto/keystore.ts';
 
 export type { StoredEntry } from './vault-core.ts';
 
@@ -32,6 +33,8 @@ const core = createVault({
     return { userId: keys.userId, vaultKey: keys.vaultKey };
   },
   now: () => Date.now(),
+  // SPEC 5.7: the local copy of the vault, deleted with the keys (SPEC 5.5).
+  local: { load: loadVaultCopy, save: saveVaultCopy },
 });
 
 // The decrypted vault belongs to the account context – it goes with every change of it.

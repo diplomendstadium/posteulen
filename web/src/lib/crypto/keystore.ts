@@ -13,6 +13,8 @@ import type { UnlockedAccount } from '@posteulen/shared/crypto/keypackage.ts';
 const DB_NAME = 'posteulen';
 const STORE = 'keys';
 const RECORD = 'account';
+/** The local copy of the contact vault (SPEC 5.7): the sealed entries as the server keeps them. */
+const VAULT_RECORD = 'vault';
 
 export interface LocalKeys {
   readonly userId: string;
@@ -164,6 +166,12 @@ export function loadKeys(expectedUserId?: string): Promise<LocalKeys | null> {
 
 function deleteIfOwner(userId: string): Promise<boolean> {
   return transact<boolean>('readwrite', (store, done) => {
+    // The local copy of the vault goes with the keys of the same account (SPEC 5.5).
+    const copy = store.get(VAULT_RECORD);
+    copy.onsuccess = () => {
+      const stored = copy.result as StoredVaultCopy | undefined;
+      if (stored?.userId === userId) store.delete(VAULT_RECORD);
+    };
     const request = store.get(RECORD);
     request.onsuccess = () => {
       const record = request.result as StoredRecord | undefined;
@@ -174,6 +182,56 @@ function deleteIfOwner(userId: string): Promise<boolean> {
       store.delete(RECORD).onsuccess = () => done(true);
     };
   });
+}
+
+/** One sealed vault entry (XChaCha20-Poly1305 with the vault key, as on the server). */
+export interface SealedVaultEntry {
+  readonly contactId: string;
+  readonly version: number;
+  readonly blob: string;
+}
+
+interface StoredVaultCopy {
+  readonly userId: string;
+  readonly entries: readonly SealedVaultEntry[];
+}
+
+/**
+ * SPEC 5.7: the local copy of the contact vault of `userId` – the trust anchor that a server
+ * cannot delete or roll back. Entries of another account are never returned.
+ */
+export function loadVaultCopy(userId: string): Promise<SealedVaultEntry[]> {
+  return serial(async () => {
+    const stored = await transact<StoredVaultCopy | undefined>('readonly', (store, done) => {
+      const request = store.get(VAULT_RECORD);
+      request.onsuccess = () => done(request.result as StoredVaultCopy | undefined);
+    });
+    return stored?.userId === userId ? [...stored.entries] : [];
+  });
+}
+
+/**
+ * Replaces the local copy of the vault – only while the keys of the same account are stored
+ * (a late write of account A never lands next to the keys of account B).
+ */
+export function saveVaultCopy(
+  userId: string,
+  entries: readonly SealedVaultEntry[],
+): Promise<boolean> {
+  return serial(() =>
+    transact<boolean>('readwrite', (store, done) => {
+      const request = store.get(RECORD);
+      request.onsuccess = () => {
+        const record = request.result as StoredRecord | undefined;
+        if (record?.userId !== userId) {
+          done(false);
+          return;
+        }
+        const copy: StoredVaultCopy = { userId, entries: [...entries] };
+        store.put(copy, VAULT_RECORD).onsuccess = () => done(true);
+      };
+    }),
+  );
 }
 
 /**

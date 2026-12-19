@@ -3,6 +3,7 @@
   import { t, fill, panel } from './lib/i18n.svelte.ts';
   import { checkPassword } from '@posteulen/shared/names.ts';
   import { drawPassphrase } from '@posteulen/shared/security/passphrase.ts';
+  import { commonPasswords, passwordWeakness } from '@posteulen/shared/security/password.ts';
   import { changePassword, twoFactorState } from './lib/auth.ts';
   import { message } from './lib/messages.ts';
 
@@ -40,6 +41,13 @@
     if (error) return;
     busy = true;
     try {
+      // The panels guard the whole instance: frequent passwords and simple patterns are refused
+      // as in the app (SPEC 7.2, 13) – the server never sees the password (OPAQUE).
+      const weakness = passwordWeakness(next, '', await commonPasswords());
+      if (weakness === 'common' || weakness === 'pattern') {
+        error = weakness === 'common' ? t.register.common : t.register.pattern;
+        return;
+      }
       const outcome = await changePassword(
         current || currentPassword,
         next,
