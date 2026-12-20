@@ -59,8 +59,9 @@ export function onAccountMismatch(listener: (context: AccountContext) => void): 
  * The password change replaces the session of this very context (SPEC 5.6 step 4): the server
  * deletes the old one and sets a new cookie with its answer. A request sent meanwhile – e.g. the
  * refresh after the system message „Passwort geändert“, which the live connection announces
- * before the answer has arrived – still carries the old cookie. Its 401 must not sign out; it
- * is sent once more with the new cookie.
+ * before the answer has arrived – would still carry the old cookie. Requests made meanwhile
+ * therefore wait for the change; one that had already left gets a 401 that must not sign out,
+ * and it is sent once more with the new cookie.
  */
 let renewing: Promise<unknown> | null = null;
 let renewals = 0;
@@ -92,9 +93,12 @@ export async function api<T>(
   body?: unknown,
   options: ApiOptions = {},
 ): Promise<T> {
+  // A request made while the session is being replaced waits for the new cookie (the request
+  // that replaces it starts before `renewing` is set and does not wait for itself).
+  if (renewing) await renewing.catch(() => undefined);
   const context = options.context === undefined ? currentContext() : options.context;
   if (context && !isCurrent(context)) throw new StaleApiError();
-  const renewalsAtStart = renewing ? -1 : renewals;
+  const renewalsAtStart = renewals;
   const headers: Record<string, string> = {
     'x-posteulen': '1',
     'x-posteulen-client-version': __POSTEULEN_VERSION__,
