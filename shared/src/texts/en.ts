@@ -439,6 +439,9 @@ export const en: Texts = {
     contact_confirmed: '{name} and you are now connected.',
     contact_removed: '{name} has cut the connection.',
     contact_renamed: '{old} is now called {name}.',
+    /** v3.3.0: a contact moved (SPEC 7.3). */
+    contact_moved: '{name} has moved and now lives {km} km away from you.',
+    contact_moved_same: '{name} has moved and now lives in the same place as you.',
     contact_deleted: 'The account of {name} has been deleted.',
     key_warning: 'Key warning for {name}: letters to this contact are blocked.',
     letter_returned: 'A letter to {name} was not delivered – the owl turned back.',

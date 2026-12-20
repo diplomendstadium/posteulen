@@ -88,6 +88,9 @@
   function textOf(message: Message): string {
     const params = { ...message.params };
     if (message.type === 'letters_purged') return purgedText(params);
+    // v3.3.0: a contact moved to the very same place (SPEC 7.3).
+    if (message.type === 'contact_moved' && params['same'] === 1)
+      return fill(texts['contact_moved_same'] ?? message.type, params);
     // v0.7: an owl back with replies (own owl or loan owl).
     if ((message.type === 'owl_home' || message.type === 'loan_back') && params['count']) {
       const one = Number(params['count']) === 1;

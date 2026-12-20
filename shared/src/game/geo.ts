@@ -41,3 +41,13 @@ export function interpolate(a: Point, b: Point, fraction: number): Point {
 export function roundPoint(p: Point): Point {
   return { lat: Math.round(p.lat * 1e4) / 1e4, lon: Math.round(p.lon * 1e4) / 1e4 };
 }
+
+/**
+ * v3.3.0: the distance between two homes for the message about a move (SPEC 7.3) – whole
+ * kilometres, below 10 km one decimal (at least 0.1 km for different homes).
+ */
+export function movedDistanceKm(a: Point, b: Point): number {
+  const km = distanceKm(a, b);
+  if (km >= 9.95) return Math.round(km);
+  return Math.max(0.1, Math.round(km * 10) / 10);
+}

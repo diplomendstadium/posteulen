@@ -3,6 +3,7 @@ import { requireStorage } from '../ops/storage.ts';
 import type { FastifyInstance } from 'fastify';
 import { statsOf } from './stats.ts';
 import { isLand, roundHome } from '@posteulen/shared/map/landmask.ts';
+import { movedDistanceKm } from '@posteulen/shared/game/geo.ts';
 import { checkUserName } from '@posteulen/shared/names.ts';
 import {
   AccountDelete,
@@ -23,6 +24,45 @@ import { contactIdsOf, lockName, requestDeletion } from './lifecycle.ts';
 import { sendFeedback } from '../admin/feedback.ts';
 import { FeedbackSend } from '@posteulen/shared/schemas/feedback.ts';
 import { accountClientKey } from '../security/ip.ts';
+
+/**
+ * v3.3.0: the system message about a move to every confirmed contact of a player (SPEC 7.3) –
+ * „[Name] ist umgezogen und wohnt jetzt [n] km von dir entfernt.“, or „… am selben Ort wie du.“
+ * with identical homes. The distance is the great circle between both homes (9.4.1).
+ */
+function tellContactsAboutMove(
+  ctx: Context,
+  me: string,
+  name: string,
+  home: { latE2: number; lonE2: number },
+  now: number,
+  after: (() => void)[],
+): void {
+  for (const other of contactIdsOf(ctx, me)) {
+    const row = ctx.db.get<{ home_lat: number; home_lon: number }>(
+      'SELECT home_lat, home_lon FROM users WHERE id = ?',
+      other,
+    );
+    if (!row) continue;
+    const same = row.home_lat === home.latE2 && row.home_lon === home.lonE2;
+    addSystemMessage(
+      ctx,
+      other,
+      'contact_moved',
+      same
+        ? { name, same: 1 }
+        : {
+            name,
+            km: movedDistanceKm(
+              { lat: home.latE2 / 100, lon: home.lonE2 / 100 },
+              { lat: row.home_lat / 100, lon: row.home_lon / 100 },
+            ),
+          },
+      now,
+      (work) => after.push(work),
+    );
+  }
+}
 
 export function registerAccountRoutes(app: FastifyInstance, ctx: Context): void {
   const spec = userCookieSpec(ctx.config);
@@ -101,6 +141,10 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: Context): void 
     const after: (() => void)[] = [];
     ctx.db.transaction(() => {
       if (profileOf(ctx, me).homeChangesLeft <= 0) throw new HttpError(400, 'home_change_blocked');
+      const before = ctx.db.get<{ home_lat: number; home_lon: number; name_display: string }>(
+        'SELECT home_lat, home_lon, name_display FROM users WHERE id = ?',
+        me,
+      );
       const month = utcMonth(now);
       ctx.db.run(
         `UPDATE users SET home_lat = ?, home_lon = ?, home_changed_on = ?,
@@ -117,6 +161,10 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: Context): void 
       rerouteForMove(ctx, me, now, (work) => after.push(work));
       // v1.4: owls on holiday fly back to the new home (9.12).
       vacationAfterMove(ctx, me, now);
+      // v3.3.0: every confirmed contact learns how far away the player lives now – measured
+      // from the contact's own home, without a push (7.3, Anhang C). Not if nothing changed.
+      if (before && (before.home_lat !== latE2 || before.home_lon !== lonE2))
+        tellContactsAboutMove(ctx, me, before.name_display, { latE2, lonE2 }, now, after);
     });
     for (const work of after) work();
     for (const other of contactIdsOf(ctx, me)) ctx.hub.notify(other, 'map');

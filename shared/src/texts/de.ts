@@ -459,6 +459,9 @@ export const de = {
     contact_confirmed: '{name} und du seid jetzt verbunden.',
     contact_removed: '{name} hat die Verbindung gekappt.',
     contact_renamed: '{old} heißt jetzt {name}.',
+    /** v3.3.0: a contact moved (SPEC 7.3). */
+    contact_moved: '{name} ist umgezogen und wohnt jetzt {km} km von dir entfernt.',
+    contact_moved_same: '{name} ist umgezogen und wohnt jetzt am selben Ort wie du.',
     contact_deleted: 'Das Konto von {name} wurde gelöscht.',
     key_warning: 'Schlüsselwarnung für {name}: Briefe an diesen Kontakt sind gesperrt.',
     letter_returned: 'Ein Brief an {name} wurde nicht zugestellt – die Eule ist umgekehrt.',

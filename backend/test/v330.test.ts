@@ -11,6 +11,10 @@ import { createVoucher } from '../src/admin/vouchers.ts';
 import type { OwlRow } from '../src/owls/model.ts';
 import {
   advanceTo,
+  BERLIN,
+  couple,
+  HAMBURG,
+  PARIS,
   panelAgent,
   person,
   setGold,
@@ -129,5 +133,47 @@ describe('vouchers for chicks (SPEC 13, 9.9)', () => {
     expect(
       (await admin.json('POST', '/api/vouchers', { kind: 'gold', gold: 10, chick: true })).status,
     ).toBe(400);
+  });
+});
+
+describe('the move of a player tells the contacts (SPEC 7.3)', () => {
+  const messages = (who: Person) =>
+    app.db
+      .all<{ params: string }>(
+        "SELECT params FROM system_messages WHERE user_id = ? AND type = 'contact_moved' ORDER BY created_at",
+        who.id,
+      )
+      .map((row) => JSON.parse(row.params) as Record<string, unknown>);
+
+  it('sends each confirmed contact its own distance, without a push', async () => {
+    const ben = await person(app, 'Ben', HAMBURG);
+    const cleo = await person(app, 'Cleo', PARIS);
+    const dora = await person(app, 'Dora', BERLIN);
+    await couple(anna, ben);
+    await couple(anna, cleo);
+    const pushes = app.pushes.length;
+    const moved = await anna.agent.json('PATCH', '/api/account/home', {
+      home: { lat: 50.11, lon: 8.68 },
+    });
+    expect(moved.status).toBe(200);
+    expect(messages(ben)).toEqual([{ name: 'Anna', km: 393 }]);
+    expect(messages(cleo)).toEqual([{ name: 'Anna', km: 478 }]);
+    // Not a contact, and the player itself: nothing.
+    expect(messages(dora)).toEqual([]);
+    expect(messages(anna)).toEqual([]);
+    expect(app.pushes.length).toBe(pushes);
+  });
+
+  it('says "the same place" with identical homes and stays silent without a real move', async () => {
+    const ben = await person(app, 'Ben', HAMBURG);
+    await couple(anna, ben);
+    await anna.agent.json('PATCH', '/api/account/home', { home: HAMBURG });
+    expect(messages(ben)).toEqual([{ name: 'Anna', same: 1 }]);
+    // Moving to the same coordinates again changes nothing for the contacts.
+    await anna.agent.json('PATCH', '/api/account/home', { home: HAMBURG });
+    expect(messages(ben)).toHaveLength(1);
+    // A very short move shows one decimal.
+    await anna.agent.json('PATCH', '/api/account/home', { home: { lat: 53.55, lon: 10.0 } });
+    expect(messages(ben)[1]).toEqual({ name: 'Anna', km: 0.7 });
   });
 });

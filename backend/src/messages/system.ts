@@ -10,6 +10,8 @@ export type SystemMessageType =
   | 'contact_confirmed'
   | 'contact_removed'
   | 'contact_renamed'
+  /** v3.3.0: a contact moved – how far away it lives now (SPEC 7.3). */
+  | 'contact_moved'
   | 'contact_deleted'
   | 'key_warning'
   | 'letter_returned'
