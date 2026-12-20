@@ -3,7 +3,7 @@
  * re-plans, energy and sleep, kilometres, planned arrivals, holiday flights and the live view.
  */
 import { describe, expect, it } from 'vitest';
-import { FLIGHT, TIME } from '../src/constants.ts';
+import { FLIGHT, LIVE, LIVE_3D, TIME } from '../src/constants.ts';
 import { curvePoint, legPath, makeCurve, minLegKm } from '../src/game/curve.ts';
 import {
   flownKm,
@@ -27,7 +27,16 @@ import {
   tripAfterMove,
   tripPosition,
 } from '../src/game/vacation.ts';
-import { motionAt } from '../src/live/live.ts';
+import { verticalFov, viewGeometry, type ViewGeometry } from '../src/live/camera.ts';
+import { toGrid } from '../src/live/laea.ts';
+import {
+  holdsArea,
+  motionAt,
+  planArea,
+  tilePixel,
+  viewArea,
+  type LiveTrack,
+} from '../src/live/live.ts';
 
 const T0 = Date.parse('2026-03-01T00:00:00Z');
 const MIN = FLIGHT.MIN_LEG_MINUTES * TIME.MINUTE;
@@ -385,5 +394,172 @@ describe('minimum flight time: holiday flights (SPEC 9.4.7, 9.12)', () => {
       tripPosition(trip, T0 + 3 * TIME.MINUTE),
     );
     expect(moved.homeAt).toBe(ends);
+  });
+});
+
+describe('the 3D live view on every screen (SPEC 8.14)', () => {
+  /** The four corners of the screen on ground `relief` below the owl's ground (grid metres). */
+  function corners(width: number, height: number, view: ViewGeometry, relief: number) {
+    const eye = view.distance * Math.cos(view.rayTilt) + LIVE_3D.OWL_CLEARANCE_M + relief;
+    const back = view.distance * Math.sin(view.rayTilt);
+    const aspect = width / height;
+    const points: { along: number; side: number }[] = [];
+    for (const edge of [-1, 1]) {
+      const angle = view.tilt + (edge * view.fov) / 2;
+      const along = eye * Math.tan(angle) - back;
+      const depth = (eye / Math.cos(angle)) * Math.cos(view.fov / 2);
+      const side = depth * aspect * Math.tan(view.fov / 2);
+      points.push({ along, side }, { along, side: -side });
+    }
+    return points;
+  }
+
+  const screens = [
+    ['phone', 390, 844],
+    ['phone across', 844, 390],
+    ['tablet', 1024, 768],
+    ['laptop', 1440, 900],
+    ['16:9', 1600, 900],
+    ['21:9', 1600, 686],
+    ['32:9', 1600, 450],
+    ['full screen 1600 × 1440', 1600, 1440],
+  ] as const;
+
+  it('the horizontal field of view stays within 100°, the vertical one at most 50°', () => {
+    for (const [, width, height] of screens) {
+      const fov = verticalFov(width, height);
+      expect(fov).toBeLessThanOrEqual((50 * Math.PI) / 180 + 1e-12);
+      const horizontal = 2 * Math.atan(Math.tan(fov / 2) * (width / height));
+      expect(horizontal).toBeLessThanOrEqual((100 * Math.PI) / 180 + 1e-9);
+      expect(viewGeometry(width, height).fov).toBe(fov);
+    }
+    // Up to about 2.6 : 1 the full 50° (wider screens see more to the sides) …
+    expect(verticalFov(1600, 686)).toBeCloseTo((50 * Math.PI) / 180, 12);
+    // … 32 : 9 looks less high instead of becoming a fish-eye.
+    expect(verticalFov(1600, 450)).toBeLessThan((40 * Math.PI) / 180);
+  });
+
+  it('the covered circle holds all four corners – also on low ground and wide screens', () => {
+    for (const [, width, height] of screens) {
+      for (const relief of [LIVE_3D.RELIEF_MIN_M, 800, 2000, LIVE_3D.RELIEF_MAX_M]) {
+        const view = viewGeometry(width, height, 0, relief);
+        expect(view.radius).toBeLessThan(LIVE_3D.VIEW_RADIUS_MAX_M);
+        for (const corner of corners(width, height, view, relief)) {
+          const far = Math.hypot(corner.along - view.ahead, corner.side);
+          // With room to spare for turns and a calm camera.
+          expect(view.radius).toBeGreaterThan(far * 1.05);
+        }
+      }
+    }
+  });
+
+  it('the camera does not depend on the ground below – only the area to load grows', () => {
+    const flat = viewGeometry(1440, 900, 0, LIVE_3D.RELIEF_MIN_M);
+    const deep = viewGeometry(1440, 900, 0, 2500);
+    expect(deep.distance).toBe(flat.distance);
+    expect(deep.sight).toBe(flat.sight);
+    expect(deep.radius).toBeGreaterThan(flat.radius * 1.3);
+  });
+
+  const owl = toGrid({ lat: 52.52, lon: 13.4 });
+  const straight = (kmh: number): LiveTrack => {
+    const to = destination(HOME, 90, 50);
+    const t1 = T0 + (50 / kmh) * TIME.HOUR;
+    return { segments: [{ kind: 'fly', t0: T0, t1, from: HOME, to, e0: 500, e1: 100 }] };
+  };
+
+  it('the area of the next two minutes: along the way on straight flights', () => {
+    const view = viewGeometry(1440, 900);
+    const area = viewArea(
+      straight(25),
+      T0 + 60_000,
+      120_000,
+      view.ahead,
+      view.radius,
+      Math.PI / 2,
+    )!;
+    const width = area.maxE - area.minE;
+    const depth = area.maxN - area.minN;
+    // Two minutes at 25 km/h: 833 m further east, the circle in front of the owl.
+    // (The grid of the mosaic is turned a little against true north here.)
+    expect(width).toBeGreaterThan(2 * view.radius + 820);
+    expect(width).toBeLessThan(2 * view.radius + 833 + 400);
+    expect(depth).toBeLessThan(2 * view.radius + 400);
+    // The circle lies ahead of the owl (east).
+    expect((area.minE + area.maxE) / 2).toBeGreaterThan(owl.e + view.ahead);
+  });
+
+  it('on a round of a short leg the area holds the view turned all around', () => {
+    const view = viewGeometry(1440, 900);
+    const round = fly(profile(25), [HOME]);
+    const area = viewArea(
+      { segments: round.segments },
+      T0 + 30_000,
+      120_000,
+      view.ahead,
+      view.radius,
+      0,
+    )!;
+    // The circle swings around the owl: the area is far wider than one circle.
+    expect(area.maxE - area.minE).toBeGreaterThan(2 * view.radius + view.ahead);
+    expect(area.maxN - area.minN).toBeGreaterThan(2 * view.radius + view.ahead);
+    for (let t = T0 + 30_000; t <= T0 + 150_000; t += 5_000) {
+      const where = toGrid(positionAt(round.segments, t)!.position);
+      const motion = motionAt({ segments: round.segments }, t)!;
+      const centre = {
+        e: where.e + Math.sin(motion.heading) * view.ahead,
+        n: where.n + Math.cos(motion.heading) * view.ahead,
+      };
+      expect(centre.e - view.radius).toBeGreaterThanOrEqual(area.minE - 1e-6);
+      expect(centre.e + view.radius).toBeLessThanOrEqual(area.maxE + 1e-6);
+      expect(centre.n - view.radius).toBeGreaterThanOrEqual(area.minN - 1e-6);
+      expect(centre.n + view.radius).toBeLessThanOrEqual(area.maxN + 1e-6);
+    }
+  });
+
+  it('the piece: the area with room ahead, 10 m per pixel while that suffices, else coarser', () => {
+    const view = viewGeometry(390, 844);
+    const area = viewArea(straight(25), T0, 120_000, view.ahead, view.radius, Math.PI / 2)!;
+    const phone = planArea(area, Math.PI / 2);
+    expect(holdsArea(phone, area)).toBe(true);
+    expect(phone.px).toBeLessThanOrEqual(LIVE.TILE_MAX_PX);
+    expect(phone.size / phone.px).toBeLessThanOrEqual(11);
+    const laptop = viewGeometry(1440, 900);
+    const desk = viewArea(straight(25), T0, 120_000, laptop.ahead, laptop.radius, Math.PI / 2)!;
+    expect(planArea(desk, Math.PI / 2, LIVE_3D.TILE_MAX_PX_STRONG).size / 2048).toBeGreaterThan(9);
+    expect(planArea(desk, Math.PI / 2, LIVE_3D.TILE_MAX_PX_STRONG).size).toBeLessThanOrEqual(
+      LIVE_3D.TILE_MAX_PX_STRONG * 10,
+    );
+    // The room lies ahead (east): more than 3 km beyond the area.
+    expect(phone.minE + phone.size - area.maxE).toBeGreaterThan(3000);
+    expect(phone.minE % 10).toBe(0);
+    // A wide screen over deep valleys needs more ground: coarser on a phone-like budget …
+    const wide = viewGeometry(1600, 686, 0, 2000);
+    const big = viewArea(straight(25), T0, 120_000, wide.ahead, wide.radius, Math.PI / 2)!;
+    const coarse = planArea(big, Math.PI / 2, LIVE.TILE_MAX_PX);
+    expect(holdsArea(coarse, big)).toBe(true);
+    expect(coarse.px).toBe(LIVE.TILE_MAX_PX);
+    expect(coarse.size / coarse.px).toBeGreaterThan(10);
+    expect(coarse.size / coarse.px).toBeLessThanOrEqual(LIVE_3D.MAX_METRES_PER_PX);
+    // … finer with the budget of a strong desktop device.
+    const fine = planArea(big, Math.PI / 2, LIVE_3D.TILE_MAX_PX_STRONG);
+    expect(holdsArea(fine, big)).toBe(true);
+    expect(fine.size / fine.px).toBeLessThan(coarse.size / coarse.px);
+    // The flat picture is placed with the size of its pixels.
+    const middle = { e: fine.minE + fine.size / 2, n: fine.minN + fine.size / 2 };
+    expect(tilePixel(fine, middle)).toEqual({ x: fine.px / 2, y: fine.px / 2 });
+  });
+
+  it('the pieces of the 3D view stay within what the picture service delivers', () => {
+    for (const [, width, height] of screens) {
+      const view = viewGeometry(width, height, 0, LIVE_3D.RELIEF_MAX_M);
+      const round = fly(profile(25), [HOME]);
+      const area = viewArea({ segments: round.segments }, T0, 120_000, view.ahead, view.radius, 0)!;
+      for (const budget of [LIVE.TILE_MAX_PX, LIVE_3D.TILE_MAX_PX_STRONG]) {
+        const tile = planArea(area, 0, budget);
+        expect(tile.px).toBeLessThanOrEqual(budget);
+        expect(tile.size / tile.px).toBeLessThanOrEqual(LIVE_3D.MAX_METRES_PER_PX);
+      }
+    }
   });
 });

@@ -21,7 +21,7 @@ import {
 import type { TerrainSource } from '../src/lib/live/engine.ts';
 import { LOWEST_LEVEL, PerfGovernor } from '../src/lib/live/perf.ts';
 import { fetchTerrainTile, loadHeights, TerrainCache } from '../src/lib/live/terrain-loader.ts';
-import { webglAvailable } from '../src/lib/live/renderer3d.ts';
+import { webglAvailable, webglTextureLimit } from '../src/lib/live/renderer3d.ts';
 import { flight, NOON, World } from './live-world.ts';
 
 const PX = LIVE_3D.TERRAIN_TILE_PX;
@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe('height tiles: cache and loading', () => {
-  it('the cache keeps at most 48 tiles, the least recently used goes first', () => {
+  it('the cache keeps at most 64 tiles, the least recently used goes first', () => {
     const cache = new TerrainCache(3);
     const tile = (v: number): Float32Array => new Float32Array([v]);
     cache.set('a', tile(1));
@@ -49,7 +49,7 @@ describe('height tiles: cache and loading', () => {
     expect(cache.size).toBe(0);
     expect(new TerrainCache(0).get('x')).toBeNull();
     const full = new TerrainCache();
-    for (let i = 0; i < 60; i++) full.set(String(i), tile(i));
+    for (let i = 0; i < 80; i++) full.set(String(i), tile(i));
     expect(full.size).toBe(LIVE_3D.TERRAIN_CACHE_TILES);
   });
 
@@ -384,7 +384,7 @@ describe('the engine in 3D', () => {
     engine.destroy();
   });
 
-  it('switching to 3D: otherwise a new piece with its heights, the old picture until then', async () => {
+  it('switching to 3D: heights at once, the old picture on them, a new piece after 5 s', async () => {
     const world = new World(NOON + 10 * TIME.MINUTE);
     const t = terrain(false);
     const engine = world.engine(flight(NOON), t.source);
@@ -394,18 +394,24 @@ describe('the engine in 3D', () => {
     const requests = engine.requests;
     t.state.active = true;
     engine.refresh();
-    // Not before 5 seconds after the last picture (SPEC 8.14) – meanwhile the old one, flat.
-    while (world.pending.length === 0) await world.run(100, 100);
-    expect(world.drawn.at(-1)?.picture).not.toBeNull();
-    expect(world.drawn.at(-1)?.heights).toBeNull();
-    expect(engine.requests).toBe(requests + 1);
+    // v3.3.0: the heights of the area come at once – the old picture lies on them where it
+    // reaches, the rest is drawn like the map – no new picture before 5 s (SPEC 8.14).
     expect(t.calls).toHaveLength(1);
-    await world.answer();
-    t.calls[0]!.resolve(t.grid(t.calls[0]!.tile));
+    expect(world.pending).toHaveLength(0);
+    const ground = t.calls[0]!.tile;
+    t.calls[0]!.resolve(t.grid(ground));
     await t.flush();
     await world.run(100, 100);
-    expect(world.drawn.at(-1)?.heights?.tile).toBe(t.calls[0]!.tile);
-    expect(world.drawn.at(-1)?.tile).toBe(t.calls[0]!.tile);
+    expect(world.drawn.at(-1)?.heights?.tile).toBe(ground);
+    expect(world.drawn.at(-1)?.picture).not.toBeNull();
+    while (world.pending.length === 0) await world.run(100, 100);
+    expect(engine.requests).toBe(requests + 1);
+    // The heights hold the area: the new piece comes without asking for them again.
+    expect(t.calls).toHaveLength(1);
+    await world.answer();
+    await world.run(100, 100);
+    expect(world.drawn.at(-1)?.tile).not.toBe(ground);
+    expect(world.drawn.at(-1)?.heights?.tile).toBe(ground);
     engine.destroy();
   });
 
@@ -444,13 +450,18 @@ describe('without WebGL the view stays in 2D', () => {
           expect(kind).toBe('webgl2');
           // Software rendering is too slow for the terrain.
           expect(options.failIfMajorPerformanceCaveat).toBe(true);
-          return { getExtension: () => ({ loseContext: () => (lost += 1) }) };
+          return {
+            MAX_TEXTURE_SIZE: 0x0d33,
+            getParameter: (name: number) => (name === 0x0d33 ? 8192 : null),
+            getExtension: () => ({ loseContext: () => (lost += 1) }),
+          };
         },
       }),
     });
     expect(webglAvailable()).toBe(true);
-    // The test context is given back at once.
+    // The test context is given back at once; v3.3.0: the largest texture is noted.
     expect(lost).toBe(1);
+    expect(webglTextureLimit()).toBe(8192);
   });
 });
 

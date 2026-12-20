@@ -5,7 +5,7 @@
  * (`isDay`, the sun above −6°); covered ground comes from the local coverage mask. Nothing here
  * talks to a server.
  */
-import { LIVE, TIME } from '../constants.ts';
+import { LIVE, LIVE_3D, TIME } from '../constants.ts';
 import { positionAt, type Segment } from '../game/flight.ts';
 import type { Point } from '../game/geo.ts';
 import { isDay } from '../game/sun.ts';
@@ -143,6 +143,91 @@ export function planTile(center: GridPoint, heading: number, radius: number): Ti
   };
 }
 
+/** v3.3.0: a rectangle in the grid of the mosaic (metres). */
+export interface Area {
+  readonly minE: number;
+  readonly minN: number;
+  readonly maxE: number;
+  readonly maxN: number;
+}
+
+/**
+ * v3.3.0: the ground the 3D view needs from `at` for `horizonMs` – every circle of the view
+ * (`radius` wide, `ahead` metres in front of the owl) along the way the flight plan predicts,
+ * sampled every 5 seconds with the direction there; `heading` is the (smoothed) direction drawn
+ * right now. Curves and the rounds of short legs (SPEC 9.4.7) turn the circle around the owl –
+ * the area then holds all of it. Null while there is no position.
+ */
+export function viewArea(
+  track: LiveTrack,
+  at: number,
+  horizonMs: number,
+  ahead: number,
+  radius: number,
+  heading: number,
+): Area | null {
+  const now = trackAt(track, at);
+  if (!now) return null;
+  let minE = Infinity;
+  let minN = Infinity;
+  let maxE = -Infinity;
+  let maxN = -Infinity;
+  const add = (point: GridPoint, direction: number): void => {
+    const e = point.e + Math.sin(direction) * ahead;
+    const n = point.n + Math.cos(direction) * ahead;
+    minE = Math.min(minE, e - radius);
+    maxE = Math.max(maxE, e + radius);
+    minN = Math.min(minN, n - radius);
+    maxN = Math.max(maxN, n + radius);
+  };
+  add(toGrid(now.position), heading);
+  const steps = Math.ceil(Math.max(0, horizonMs) / LIVE_3D.AREA_STEP_MS);
+  for (let i = 0; i <= steps; i++) {
+    const t = at + Math.min(horizonMs, i * LIVE_3D.AREA_STEP_MS);
+    const state = trackAt(track, t);
+    if (!state) break;
+    const motion = motionAt(track, t);
+    add(toGrid(state.position), motion ? motion.heading : heading);
+  }
+  return { minE, minN, maxE, maxN };
+}
+
+/** v3.3.0: does the piece hold the whole area? */
+export function holdsArea(tile: Tile, area: Area): boolean {
+  return (
+    area.minE >= tile.minE &&
+    area.maxE <= tile.minE + tile.size &&
+    area.minN >= tile.minN &&
+    area.maxN <= tile.minN + tile.size
+  );
+}
+
+/**
+ * v3.3.0: the piece of the 3D view for an area: square, around the area with a margin and
+ * reaching 4 km farther in the direction of flight, at most `maxPx` pixels each way – 10 m per
+ * pixel as long as that suffices, otherwise coarser (whole metres, at most 20; a larger area is
+ * then cut down around its middle). Corners on the 10 m grid of the mosaic.
+ */
+export function planArea(area: Area, heading: number, maxPx: number = LIVE.TILE_MAX_PX): Tile {
+  const native = LIVE.NATIVE_METRES_PER_PX;
+  const margin = LIVE.TILE_MARGIN_M;
+  const base = Math.max(area.maxE - area.minE, area.maxN - area.minN) + 2 * margin;
+  const wanted = base + LIVE_3D.AREA_ROOM_M;
+  const px = Math.max(LIVE.TILE_MIN_PX, Math.min(maxPx, Math.ceil(wanted / native / 64) * 64));
+  const step = Math.min(LIVE_3D.MAX_METRES_PER_PX, Math.max(native, Math.ceil(wanted / px)));
+  const size = px * step;
+  // The spare room lies ahead (in the direction of flight), the area itself in the middle.
+  const spare = Math.max(0, (size - base) / 2);
+  const e = (area.minE + area.maxE) / 2 + Math.sin(heading) * spare;
+  const n = (area.minN + area.maxN) / 2 + Math.cos(heading) * spare;
+  return {
+    minE: Math.floor((e - size / 2) / native) * native,
+    minN: Math.floor((n - size / 2) / native) * native,
+    size,
+    px,
+  };
+}
+
 /**
  * GetMap request for a piece (WMS 1.3.0, EPSG:3035 with northing first, JPEG). Without TIME the
  * service answers with its newest mosaic.
@@ -211,9 +296,10 @@ export function nextFetchAt(
 
 /** Where a grid point lies in the piece's picture (pixels from its top-left corner). */
 export function tilePixel(tile: Tile, point: GridPoint): { x: number; y: number } {
+  const step = tile.size / tile.px;
   return {
-    x: (point.e - tile.minE) / LIVE.NATIVE_METRES_PER_PX,
-    y: (tile.minN + tile.size - point.n) / LIVE.NATIVE_METRES_PER_PX,
+    x: (point.e - tile.minE) / step,
+    y: (tile.minN + tile.size - point.n) / step,
   };
 }
 

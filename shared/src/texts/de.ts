@@ -1332,6 +1332,8 @@ export const de = {
     loadingSlow:
       'Die Satellitenbilder lassen auf sich warten. Gleich versuchen wir es noch einmal – deine Eule fliegt derweil schon los.',
     slow: 'Die Satellitenbilder lassen auf sich warten. Deine Eule fliegt trotzdem weiter – sobald die Verbindung wieder mag, geht es mit frischen Bildern weiter.',
+    slowMap:
+      'Die Satellitenbilder lassen auf sich warten – bis dahin siehst du das Gelände wie auf der Karte. Sobald sie da sind, blenden sie sich von selbst ein.',
     dark: 'Es ist dunkel geworden. Deine Eule sieht noch hervorragend – du leider nicht. Schau bei Tageslicht wieder vorbei!',
     landed:
       'Deine Eule ist gelandet – sie liefert ab, rastet oder macht ein Nickerchen. Sobald sie wieder bei Tageslicht fliegt, kannst du wieder mitfliegen.',

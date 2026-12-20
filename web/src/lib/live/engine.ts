@@ -18,9 +18,16 @@
  *   asking for consent, not after the end). One opening ends after 5 minutes, and the view ends
  *   as soon as today's watching time of the account is used up.
  * - v3.1.0: in 3D (`terrain` active) the piece must hold the whole circle of the tilted view
- *   ahead of the owl, and with every piece its heights are loaded; picture and heights take over
- *   together. Heights that cannot be had (`onMissing`) leave the picture in use – the view then
- *   goes on in 2D. Switching to 3D later loads the heights of the current piece only.
+ *   ahead of the owl, and with every piece its heights are loaded. Heights that cannot be had
+ *   (`onMissing`) leave the picture in use – the view then goes on in 2D. Switching to 3D later
+ *   loads the heights of the current piece only.
+ * - v3.3.0: in 3D the piece must hold the whole area the view needs over the next two minutes
+ *   along the predicted way (`viewArea`: curves and rounds turn the view around the owl), and
+ *   it is as large as the stage, the ground and the device need (`planArea`). Picture and
+ *   heights are kept apart: heights take over as soon as they are there – the terrain is then
+ *   drawn in the style of the map wherever no picture lies (also while pictures fail; the
+ *   heights then come alone, as they are needed) – and a picture as soon as it is there (the
+ *   very first only together with the first heights, so nothing is drawn flat before the 3D).
  */
 import { LIVE } from '@posteulen/shared/constants.ts';
 import type { Point } from '@posteulen/shared/game/geo.ts';
@@ -28,16 +35,20 @@ import { toGrid, type GridPoint } from '@posteulen/shared/live/laea.ts';
 import type { HeightGrid } from '@posteulen/shared/live/terrain.ts';
 import {
   countedSpan,
+  holdsArea,
   liveStatus,
   motionAt,
   needsNext,
   nextFetchAt,
   northInGrid,
+  planArea,
   planTile,
   roomAhead,
   smoothAngle,
   tileUrl,
   trackAt,
+  viewArea,
+  type Area,
   type LiveStatus,
   type LiveTrack,
   type Tile,
@@ -58,7 +69,10 @@ export interface Frame {
   readonly heading: number;
   /** Where true north is, in the grid. */
   readonly north: number;
-  /** v3.1.0: heights of the piece (3D only, null while there are none). */
+  /**
+   * v3.1.0: heights (3D only, null while there are none). v3.3.0: they may belong to another
+   * piece than the picture (`heights.tile`); the picture lies where both are.
+   */
   readonly heights: HeightGrid | null;
   /** v3.1.0: the moment of this frame and the time since the last one (ms). */
   readonly at: number;
@@ -76,6 +90,8 @@ export interface TerrainSource {
   /** The circle of the view: its centre so far ahead of the owl, so wide (metres). */
   ahead(): number;
   radius(): number;
+  /** v3.3.0: the largest piece for this device right now (pixels each way). */
+  maxPx?(): number;
   /** No heights for this piece: the view goes on in 2D. */
   onMissing(): void;
 }
@@ -137,6 +153,8 @@ export class LiveEngine {
   /** v3.1.0: the piece whose heights could not be had (no new try for it). */
   private heightsMissing: Tile | null = null;
   private terrainController: AbortController | null = null;
+  /** v3.3.0: the heights on their way (the very first picture waits for them). */
+  private heightsPending: Promise<void> | null = null;
   private controller: AbortController | null = null;
   private timeoutId: number | null = null;
   private lastShownAt: number | null = null;
@@ -170,15 +188,14 @@ export class LiveEngine {
     this.countedUntil = this.deps.now();
     this.lastFrameAt = -Infinity;
     this.heading = null;
-    // Back after a pause: if the owl has left the old picture meanwhile, it is of no use.
+    // Back after a pause: if the owl has left the old picture meanwhile, it is of no use (in 3D
+    // it still lies where it reaches, the rest is drawn like the map until the next one).
     const where = this.position(this.deps.now());
-    if (this.tile && where) {
-      const circle = this.circle(where.grid, this.heading ?? this.targetHeading);
-      if (!covers(this.tile, circle.centre, circle.radius)) {
+    if (this.tile && where && !this.in3d()) {
+      if (!covers(this.tile, where.grid, this.deps.radius())) {
         this.picture?.close();
         this.picture = null;
         this.tile = null;
-        this.heights = null;
         this.lastShownAt = null;
         this.setState({ kind: 'loading', slow: false });
       }
@@ -202,6 +219,7 @@ export class LiveEngine {
     this.controller = null;
     this.terrainController?.abort();
     this.terrainController = null;
+    this.heightsPending = null;
   }
 
   /** Closed: everything stops and the pictures are released. */
@@ -224,15 +242,28 @@ export class LiveEngine {
     this.maybeFetch(this.deps.now());
   }
 
-  /** The circle the piece must hold: around the owl in 2D, ahead of it in 3D. */
-  private circle(point: GridPoint, heading: number): { centre: GridPoint; radius: number } {
+  /** v3.1.0: is the view in 3D right now? */
+  private in3d(): boolean {
+    return this.deps.terrain?.active() === true;
+  }
+
+  /** v3.3.0: the area the 3D view needs over the next two minutes. */
+  private area(now: number, heading: number): Area | null {
     const terrain = this.deps.terrain;
-    if (!terrain?.active()) return { centre: point, radius: this.deps.radius() };
-    const ahead = terrain.ahead();
-    return {
-      centre: { e: point.e + Math.sin(heading) * ahead, n: point.n + Math.cos(heading) * ahead },
-      radius: terrain.radius(),
-    };
+    if (!terrain) return null;
+    return viewArea(
+      this.track,
+      now,
+      LIVE.PREFETCH_LEAD_SECONDS * 1000,
+      terrain.ahead(),
+      terrain.radius(),
+      heading,
+    );
+  }
+
+  /** v3.3.0: something to draw – a picture, or in 3D heights (drawn like the map). */
+  private showing(): boolean {
+    return this.picture !== null || (this.in3d() && this.heights !== null);
   }
 
   get current(): EngineState {
@@ -306,33 +337,50 @@ export class LiveEngine {
   }
 
   private maybeFetch(now: number): void {
-    if (!this.running || this.controller) return;
+    if (!this.running) return;
     const where = this.position(now);
     if (!where) return;
-    const heading = this.heading ?? this.targetHeading;
-    const circle = this.circle(where.grid, heading);
-    const target = this.circle(where.grid, this.targetHeading);
-    const needed =
-      !this.tile ||
-      needsNext(roomAhead(this.tile, target.centre, this.targetHeading, target.radius), this.speed);
-    if (!needed) {
-      // v3.1.0: switched to 3D – the heights of the piece in use.
-      if (this.tile && this.wantsHeights(this.tile)) void this.fetchHeights(this.tile);
+    if (this.in3d()) {
+      this.maybeFetch3d(now);
       return;
     }
+    if (this.controller) return;
+    const radius = this.deps.radius();
+    const needed =
+      !this.tile ||
+      needsNext(roomAhead(this.tile, where.grid, this.targetHeading, radius), this.speed);
+    if (!needed) return;
     if (now < nextFetchAt(this.lastShownAt, this.failures, this.lastFailureAt)) return;
-    void this.fetch(planTile(circle.centre, heading, circle.radius));
+    void this.fetch(planTile(where.grid, this.heading ?? this.targetHeading, radius), false);
   }
 
-  /** 3D is shown, and the heights of this piece are neither there, on their way nor missing. */
-  private wantsHeights(tile: Tile | null): boolean {
-    return (
-      tile !== null &&
-      this.deps.terrain?.active() === true &&
-      this.heights?.tile !== tile &&
-      this.heightsMissing !== tile &&
-      this.terrainController === null
-    );
+  /**
+   * v3.3.0: in 3D, picture and heights each as they are needed: a new piece when the picture
+   * no longer holds the area of the next two minutes (with its heights, if those do not hold it
+   * either); the heights of the piece in use after switching to 3D; the heights alone while
+   * pictures do not come.
+   */
+  private maybeFetch3d(now: number): void {
+    const heading = this.heading ?? this.targetHeading;
+    const area = this.area(now, heading);
+    if (!area) return;
+    const heightsHold = this.heights !== null && holdsArea(this.heights.tile, area);
+    const heightsFree = this.terrainController === null;
+    if (this.controller) return;
+    const pictureHolds = this.tile !== null && holdsArea(this.tile, area);
+    if (pictureHolds) {
+      // Switched to 3D: the heights of the piece in use (no new picture).
+      if (this.tile && !heightsHold && heightsFree && this.heightsMissing !== this.tile)
+        void this.fetchHeights(this.tile);
+      return;
+    }
+    const plan = planArea(area, heading, this.deps.terrain?.maxPx?.() ?? LIVE.TILE_MAX_PX);
+    if (now >= nextFetchAt(this.lastShownAt, this.failures, this.lastFailureAt)) {
+      void this.fetch(plan, !heightsHold && heightsFree);
+      return;
+    }
+    // Waiting for the next try at a picture: the ground must not run out meanwhile.
+    if (!heightsHold && heightsFree && this.heightsMissing === null) void this.fetchHeights(plan);
   }
 
   /** v3.1.0: heights of a piece; null (and the view goes on in 2D) if there are none. */
@@ -347,15 +395,27 @@ export class LiveEngine {
     }
   }
 
-  private async fetchHeights(tile: Tile): Promise<void> {
+  /** v3.3.0: heights take over as soon as they are there (drawn like the map without picture). */
+  private fetchHeights(tile: Tile): Promise<void> {
     const controller = new AbortController();
     this.terrainController = controller;
-    const heights = await this.loadHeights(tile, controller.signal);
-    if (this.terrainController !== controller) return;
-    this.terrainController = null;
-    if (!this.running || this.tile !== tile) return;
-    if (heights) this.heights = heights;
-    else this.missing(tile);
+    const done = (async () => {
+      const heights = await this.loadHeights(tile, controller.signal);
+      if (this.terrainController !== controller) return;
+      this.terrainController = null;
+      this.heightsPending = null;
+      if (!this.running) return;
+      if (!heights) {
+        this.missing(tile);
+        return;
+      }
+      this.heights = heights;
+      this.heightsMissing = null;
+      if (this.in3d() && this.state.kind === 'loading')
+        this.setState({ kind: 'running', slow: this.failures > 0 });
+    })();
+    this.heightsPending = done;
+    return done;
   }
 
   private missing(tile: Tile): void {
@@ -363,32 +423,26 @@ export class LiveEngine {
     this.deps.terrain?.onMissing();
   }
 
-  private async fetch(tile: Tile): Promise<void> {
+  private async fetch(tile: Tile, withHeights: boolean): Promise<void> {
     const controller = new AbortController();
     this.controller = controller;
     this.requests += 1;
     const timeout = this.deps.setTimer(() => controller.abort(), LIVE.FETCH_TIMEOUT_MS);
     this.timeoutId = timeout;
     // v3.1.0: in 3D the heights of the piece come along (from their own service, at once).
-    const heightsOf = this.deps.terrain?.active()
-      ? this.loadHeights(tile, controller.signal)
-      : null;
+    if (withHeights) void this.fetchHeights(tile);
     try {
       const picture = await this.deps.fetchPicture(tileUrl(tile), controller.signal);
-      const heights = heightsOf ? await heightsOf : null;
+      // v3.3.0: the very first picture in 3D waits for its heights – no flat picture first.
+      if (this.in3d() && this.heights === null && this.heightsPending) await this.heightsPending;
       if (this.controller !== controller || !this.running) {
         picture.close();
         return;
       }
-      // Double buffering: the new picture takes over only now, completely decoded – in 3D
-      // together with its heights.
+      // Double buffering: the new picture takes over only now, completely decoded.
       this.picture?.close();
       this.picture = picture;
       this.tile = tile;
-      this.heights = heights;
-      this.terrainController?.abort();
-      this.terrainController = null;
-      if (heightsOf && !heights) this.missing(tile);
       this.failures = 0;
       this.lastFailureAt = null;
       this.lastShownAt = this.deps.now();
@@ -398,9 +452,11 @@ export class LiveEngine {
       this.failures += 1;
       this.lastFailureAt = this.deps.now();
       // The old picture stays in use as long as it lasts. A friendly notice at once while there
-      // is no picture yet, otherwise from the second failure in a row.
-      if (this.picture === null) this.setState({ kind: 'loading', slow: true });
-      else if (this.failures >= 2) this.setState({ kind: 'running', slow: true });
+      // is nothing to draw yet (v3.3.0: or only the terrain like the map), otherwise from the
+      // second failure in a row.
+      if (!this.showing()) this.setState({ kind: 'loading', slow: true });
+      else if (this.picture === null || this.failures >= 2)
+        this.setState({ kind: 'running', slow: true });
     } finally {
       if (this.timeoutId === timeout) {
         this.deps.clearTimer(timeout);
@@ -436,7 +492,7 @@ export class LiveEngine {
       position: where.grid,
       heading: this.heading,
       north: northInGrid(where.point),
-      heights: this.heights?.tile === this.tile ? this.heights : null,
+      heights: this.in3d() ? this.heights : null,
       at: now,
       elapsed,
       speed: this.speed,

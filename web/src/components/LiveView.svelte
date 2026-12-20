@@ -41,6 +41,8 @@
   import { spendWatchTime, watchTimeLeft } from '../lib/live/watch-time.ts';
   import { LIVE_3D } from '@posteulen/shared/constants.ts';
   import { viewGeometry, type ViewGeometry } from '@posteulen/shared/live/camera.ts';
+  import type { GridPoint } from '@posteulen/shared/live/laea.ts';
+  import { heightAt, type HeightGrid } from '@posteulen/shared/live/terrain.ts';
   import { fetchTerrainTile, loadHeights, TerrainCache } from '../lib/live/terrain-loader.ts';
   import { LOWEST_LEVEL, PerfGovernor } from '../lib/live/perf.ts';
   import type { Renderer3d } from '../lib/live/renderer3d.ts';
@@ -62,9 +64,31 @@
     return accountId !== null && consentUntil(accountId, Date.now(), undefined, 'terrain') !== null;
   }
   let webgl: boolean | null = null;
+  /** v3.3.0: the largest texture of this device (from the probe of WebGL). */
+  let textureLimit = 0;
   async function canDraw3d(): Promise<boolean> {
-    if (webgl === null) webgl = (await import('../lib/live/renderer3d.ts')).webglAvailable();
+    if (webgl === null) {
+      const probe = await import('../lib/live/renderer3d.ts');
+      webgl = probe.webglAvailable();
+      textureLimit = probe.webglTextureLimit();
+    }
     return webgl;
+  }
+
+  /**
+   * v3.3.0: larger pieces (finer pictures on wide stages) only on strong desktop devices – a
+   * fine pointer, many cores, plenty of memory where the browser says so, large textures – and
+   * only while the device keeps up. Phones and weak devices stay at 2 048 pixels.
+   */
+  function maxPieceSize(): number {
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const strong =
+      governor.level === 0 &&
+      textureLimit >= 4096 &&
+      !window.matchMedia('(pointer: coarse)').matches &&
+      (nav.hardwareConcurrency || 0) >= 8 &&
+      (nav.deviceMemory ?? 8) >= 8;
+    return strong ? LIVE_3D.TILE_MAX_PX_STRONG : LIVE.TILE_MAX_PX;
   }
   let mode = $state<LiveMode>(
     terrainAllowed() && accountId !== null && preferredMode(accountId) !== '2d' ? '3d' : '2d',
@@ -92,6 +116,13 @@
   const terrainCache = new TerrainCache();
   const governor = new PerfGovernor();
   let view: ViewGeometry = viewGeometry(390, 844);
+  /**
+   * v3.3.0: how far the ground below the owl falls away within the heights in use (metres,
+   * drawn) – the screen then shows ground farther out, and the covered area grows with it.
+   */
+  let relief: number = LIVE_3D.RELIEF_MIN_M;
+  let reliefOf: HeightGrid | null = null;
+  let reliefAt = -Infinity;
   let first = $state<HTMLButtonElement>();
   let bird = $state<HTMLDivElement>();
 
@@ -106,8 +137,6 @@
   let engine: LiveEngine | null = null;
   let size = { width: 0, height: 0, ratio: 1 };
   const year = new Date().getFullYear();
-  /** Native pixels of 10 m drawn as 2.5 CSS pixels (4 m each). */
-  const SCALE = LIVE.NATIVE_METRES_PER_PX / LIVE.METRES_PER_CSS_PX;
 
   const ended = $derived(engineState.kind === 'ended' ? engineState.reason : null);
   const SESSION_MINUTES = LIVE.SESSION_MS / 60_000;
@@ -246,22 +275,47 @@
     const rect = stage.getBoundingClientRect();
     const ratio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
     size = { width: rect.width, height: rect.height, ratio };
-    canvas.width = Math.round(rect.width * ratio);
-    canvas.height = Math.round(rect.height * ratio);
-    view = viewGeometry(rect.width, rect.height, governor.level);
+    // Setting the size empties the canvas – only when it really changes.
+    const width = Math.round(rect.width * ratio);
+    const height = Math.round(rect.height * ratio);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    view = viewGeometry(rect.width, rect.height, governor.level, relief);
     renderer?.resize(rect.width, rect.height, pixelRatio3d());
   }
 
-  /** v3.1.0: a frame in 3D; false if it has to be drawn flat (no renderer or heights yet). */
+  /**
+   * v3.3.0: the fall of the ground below the owl, from the heights in use – looked at with every
+   * new grid and every two seconds; a clear change measures the view anew (the camera stays, only
+   * the area to load changes).
+   */
+  function updateRelief(heights: HeightGrid, owl: GridPoint, at: number): void {
+    if (heights === reliefOf && at - reliefAt < 2000) return;
+    reliefOf = heights;
+    reliefAt = at;
+    const below = (heightAt(heights, owl.e, owl.n) - heights.min) * LIVE_3D.EXAGGERATION;
+    const next = Math.min(LIVE_3D.RELIEF_MAX_M, Math.max(LIVE_3D.RELIEF_MIN_M, below));
+    if (Math.abs(next - relief) <= Math.max(100, relief * 0.15)) return;
+    relief = next;
+    // Only the geometry: resizing the canvases would empty them for a frame.
+    view = viewGeometry(size.width, size.height, governor.level, relief);
+  }
+
+  /**
+   * v3.1.0: a frame in 3D; false if it has to be drawn flat (no renderer or heights yet).
+   * v3.3.0: heights suffice – without a picture the terrain is drawn like the map.
+   */
   function draw3d(frame: Frame): boolean {
     if (mode !== '3d') return false;
     ensureRenderer();
-    if (!renderer || !frame.picture || !frame.tile || !frame.heights) return false;
+    if (!renderer || !frame.heights) return false;
+    updateRelief(frame.heights, frame.position, frame.at);
     try {
       renderer.draw({
-        tile: frame.tile,
-        picture: frame.picture as unknown as ImageBitmap,
+        tile: frame.picture ? frame.tile : null,
+        picture: (frame.picture as unknown as ImageBitmap | null) ?? null,
         heights: frame.heights,
+        at: frame.at,
         position: frame.position,
         heading: frame.heading,
         speed: frame.speed,
@@ -292,7 +346,8 @@
       g.fillRect(0, 0, canvas.width, canvas.height);
     }
     if (!in3d && frame.picture && frame.tile) {
-      const s = SCALE * ratio;
+      // The picture drawn at 4 m per CSS pixel (a piece of 10 m per pixel 2.5 times larger).
+      const s = (frame.tile.size / frame.tile.px / LIVE.METRES_PER_CSS_PX) * ratio;
       const at = tilePixel(frame.tile, frame.position);
       g.translate(canvas.width / 2, canvas.height / 2);
       // The direction of flight points up: the landscape turns, the owl does not.
@@ -365,6 +420,7 @@
           loadHeights(tile, signal, { cache: terrainCache, fetchTile: fetchTerrainTile }),
         ahead: () => view.ahead,
         radius: () => view.radius,
+        maxPx: maxPieceSize,
         onMissing: () => fallback(t.live.fallbackHeights),
       },
     });
@@ -405,7 +461,11 @@
       if (mode === '3d' && !(await canDraw3d())) fallback(t.live.fallbackNoWebgl);
       begin();
     });
-    const observer = new ResizeObserver(measure);
+    // A new size is drawn at once (resizing empties the canvases).
+    const observer = new ResizeObserver(() => {
+      measure();
+      engine?.refresh();
+    });
     if (stage) observer.observe(stage);
     return () => observer.disconnect();
   });
@@ -557,7 +617,9 @@
           {engineState.slow ? t.live.loadingSlow : t.live.loading}
         </p>
       {:else if engineState.kind === 'running' && engineState.slow}
-        <p class="notice-box slow" role="status" data-testid="live-slow">{t.live.slow}</p>
+        <p class="notice-box slow" role="status" data-testid="live-slow">
+          {showing3d ? t.live.slowMap : t.live.slow}
+        </p>
       {/if}
       {#if fallbackNote && !ended}
         <p class="notice-box slow" role="status" data-testid="live-fallback">{fallbackNote}</p>

@@ -6,6 +6,12 @@
  * the slopes, hazy in the distance. Geometries are built once and serve every piece; a new piece
  * replaces only its three textures. `dispose()` gives back everything on the graphics card and
  * ends the WebGL context.
+ *
+ * v3.3.0: picture and heights may belong to different pieces – the picture lies where both are.
+ * Where there is no picture (none yet, or none comes), the terrain is drawn in the style of the
+ * map of the game: parchment land shaded by its slopes with brown contour lines, the sea in the
+ * blue-grey of the map with its brown coast. A new picture fades in over it (the old one fades
+ * out underneath); where the loaded ground ends, it fades into the haze – never a hard edge.
  */
 import {
   BufferAttribute,
@@ -29,6 +35,7 @@ import {
   UnsignedByteType,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderer,
 } from 'three';
 import { LIVE_3D } from '@posteulen/shared/constants.ts';
@@ -36,7 +43,6 @@ import {
   cameraPose,
   levelOfDetail,
   owlAltitude,
-  viewCentre,
   type Altitude,
   type ViewGeometry,
 } from '@posteulen/shared/live/camera.ts';
@@ -47,9 +53,12 @@ import { chunkData } from './chunks.ts';
 
 /** What one frame of the 3D view needs. */
 export interface Scene3d {
-  readonly tile: Tile;
-  readonly picture: ImageBitmap;
+  /** v3.3.0: the picture and its piece, if there is one (else the terrain like the map). */
+  readonly tile: Tile | null;
+  readonly picture: ImageBitmap | null;
   readonly heights: HeightGrid;
+  /** v3.3.0: the moment of this frame (fading in). */
+  readonly at: number;
   readonly position: GridPoint;
   readonly heading: number;
   readonly speed: number;
@@ -70,6 +79,14 @@ export interface Renderer3d {
 /** Light from south-south-east, rather high – roughly the sun in the satellite pictures. */
 const LIGHT = new Vector3(0.242, 0.707, 0.664).normalize();
 const HAZE = new Color(0xc9d3dc);
+/** v3.3.0: the colours of the map of the game (`--atlas-*`, web/src/lib/map/base-layer.ts). */
+const ATLAS = {
+  land: new Color(0xf1e3c2),
+  high: new Color(0xe2d1aa),
+  water: new Color(0xb9ccce),
+  coast: new Color(0x6b4c2b),
+  contour: new Color(0x8a6a3f),
+};
 
 const VERTEX = /* glsl */ `
 uniform highp sampler2D uHeights;
@@ -79,6 +96,7 @@ uniform float uExaggeration;
 uniform float uSkirt;
 varying vec2 vUv;
 varying vec3 vWorld;
+varying float vHeight;
 
 float sampleAt(ivec2 p) {
   ivec2 last = ivec2(int(uGridSize) - 1);
@@ -99,7 +117,8 @@ float heightAt(vec2 uv) {
 
 void main() {
   vUv = position.xz;
-  float h = heightAt(vUv) * uExaggeration - position.y * uSkirt;
+  vHeight = heightAt(vUv);
+  float h = vHeight * uExaggeration - position.y * uSkirt;
   vWorld = vec3(vUv.x * uSize, h, vUv.y * uSize);
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }
@@ -107,30 +126,81 @@ void main() {
 
 const FRAGMENT = /* glsl */ `
 uniform sampler2D uPicture;
+uniform sampler2D uPrevious;
 uniform sampler2D uNormals;
+uniform vec4 uPictureRect;
+uniform vec4 uPreviousRect;
+uniform float uPictureOn;
+uniform float uPreviousOn;
+uniform float uFade;
+uniform float uPictureEdge;
+uniform float uSize;
+uniform float uEdgeFade;
 uniform vec3 uLight;
 uniform float uShading;
 uniform vec3 uHaze;
 uniform float uHazeStrength;
 uniform vec3 uEye;
 uniform float uSight;
-uniform vec2 uCentre;
-uniform float uRadius;
+uniform vec3 uLand;
+uniform vec3 uHigh;
+uniform vec3 uWater;
+uniform vec3 uCoast;
+uniform vec3 uContour;
 varying vec2 vUv;
 varying vec3 vWorld;
+varying float vHeight;
+
+// How far inside a rectangle (x, z, width, depth in metres) a point lies, 0 outside.
+float inside(vec4 rect, vec2 p) {
+  vec2 a = p - rect.xy;
+  vec2 b = rect.xy + rect.zw - p;
+  return min(min(a.x, a.y), min(b.x, b.y));
+}
+
+// v3.3.0: the terrain in the style of the map – parchment, slopes, contour lines, sea and coast.
+vec3 atlas(vec3 normal) {
+  float h = vHeight;
+  float fw = max(fwidth(h), 0.001);
+  vec3 land = mix(uLand, uHigh, smoothstep(300.0, 1800.0, h));
+  float slope = 1.0 + 0.55 * (max(dot(normal, uLight), 0.0) - max(uLight.y, 0.2)) / max(uLight.y, 0.2);
+  land *= clamp(slope, 0.72, 1.12);
+  // A brown line every 100 m, stronger every 500 m – thin and steady at any distance.
+  float minor = abs(fract(h / 100.0 + 0.5) - 0.5) * 100.0 / fw;
+  float major = abs(fract(h / 500.0 + 0.5) - 0.5) * 500.0 / fw;
+  land = mix(land, uContour, (1.0 - smoothstep(0.4, 1.2, minor)) * 0.28 * step(1.0, h));
+  land = mix(land, uContour, (1.0 - smoothstep(0.5, 1.5, major)) * 0.45 * step(1.0, h));
+  float sea = 1.0 - smoothstep(0.2, 0.2 + fw, h);
+  vec3 colour = mix(land, uWater, sea);
+  float coast = 1.0 - smoothstep(0.6, 1.6, abs(h - 0.5) / fw);
+  return mix(colour, uCoast, coast * 0.8);
+}
+
+vec3 draped(sampler2D picture, vec4 rect, float on, vec3 drawn, float shade) {
+  vec2 uv = (vWorld.xz - rect.xy) / rect.zw;
+  float cover = on * smoothstep(0.0, uPictureEdge, inside(rect, vWorld.xz));
+  vec3 colour = texture2D(picture, clamp(uv, 0.0, 1.0)).rgb * shade;
+  return mix(drawn, colour, cover);
+}
 
 void main() {
-  vec3 colour = texture2D(uPicture, vUv).rgb;
   vec3 normal = normalize(texture2D(uNormals, vUv).rgb * 2.0 - 1.0);
   // Gentle: flat ground keeps the brightness of the picture, slopes a little lighter or darker.
   float flatLight = max(uLight.y, 0.2);
-  float shade = 1.0 + uShading * (max(dot(normal, uLight), 0.0) - flatLight) / flatLight;
-  colour *= clamp(shade, 0.65, 1.25);
+  float shade = clamp(1.0 + uShading * (max(dot(normal, uLight), 0.0) - flatLight) / flatLight, 0.65, 1.25);
+  vec3 drawn = atlas(normal);
+  vec3 before = draped(uPrevious, uPreviousRect, uPreviousOn, drawn, shade);
+  vec3 now = draped(uPicture, uPictureRect, uPictureOn, drawn, shade);
+  vec3 colour = mix(before, now, uFade);
   float far = smoothstep(uSight * 0.45, uSight * 1.7, distance(vWorld, uEye)) * uHazeStrength;
-  float edge = smoothstep(uRadius * 0.9, uRadius, distance(vWorld.xz, uCentre));
+  // Where the loaded ground ends, it fades into the haze (the background has its colour).
+  float edge = 1.0 - smoothstep(0.0, uEdgeFade, inside(vec4(0.0, 0.0, uSize, uSize), vWorld.xz));
   gl_FragColor = vec4(mix(colour, uHaze, max(far, edge)), 1.0);
 }
 `;
+
+/** v3.3.0: the largest texture the probe found (0 before it, or without WebGL 2). */
+let textureLimit = 0;
 
 /** Is WebGL 2 there and not only in software? Tested on a canvas of its own, freed at once. */
 export function webglAvailable(): boolean {
@@ -138,11 +208,18 @@ export function webglAvailable(): boolean {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
     if (!gl) return false;
+    const limit: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    textureLimit = typeof limit === 'number' ? limit : 0;
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     return true;
   } catch {
     return false;
   }
+}
+
+/** v3.3.0: the largest texture of this device (pixels each way; 0 if unknown). */
+export function webglTextureLimit(): number {
+  return textureLimit;
 }
 
 export function createRenderer3d(canvas: HTMLCanvasElement, onLost: () => void): Renderer3d {
@@ -165,10 +242,26 @@ export function createRenderer3d(canvas: HTMLCanvasElement, onLost: () => void):
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(LIVE_3D.CAMERA_FOV_DEG, 1, 50, 60_000);
+  // An empty picture for the slots without one (the shader never shows it: `on` is 0).
+  const blank = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, RGBAFormat);
+  blank.needsUpdate = true;
   const uniforms = {
     uHeights: { value: null as DataTexture | null },
     uNormals: { value: null as DataTexture | null },
-    uPicture: { value: null as Texture | null },
+    uPicture: { value: blank as Texture },
+    uPrevious: { value: blank as Texture },
+    uPictureRect: { value: new Vector4(0, 0, 1, 1) },
+    uPreviousRect: { value: new Vector4(0, 0, 1, 1) },
+    uPictureOn: { value: 0 },
+    uPreviousOn: { value: 0 },
+    uFade: { value: 1 },
+    uPictureEdge: { value: LIVE_3D.PICTURE_EDGE_M },
+    uEdgeFade: { value: LIVE_3D.EDGE_FADE_M },
+    uLand: { value: ATLAS.land },
+    uHigh: { value: ATLAS.high },
+    uWater: { value: ATLAS.water },
+    uCoast: { value: ATLAS.coast },
+    uContour: { value: ATLAS.contour },
     uGridSize: { value: 2 },
     uSize: { value: 1 },
     uExaggeration: { value: LIVE_3D.EXAGGERATION },
@@ -179,8 +272,6 @@ export function createRenderer3d(canvas: HTMLCanvasElement, onLost: () => void):
     uHazeStrength: { value: LIVE_3D.HAZE },
     uEye: { value: new Vector3() },
     uSight: { value: 8000 },
-    uCentre: { value: new Vector2() },
-    uRadius: { value: 8000 },
   };
   const material = new ShaderMaterial({
     uniforms,
@@ -215,28 +306,19 @@ export function createRenderer3d(canvas: HTMLCanvasElement, onLost: () => void):
     }
   }
 
-  let current: { tile: Tile; picture: ImageBitmap; heights: HeightGrid } | null = null;
+  let heightsInUse: HeightGrid | null = null;
+  /** v3.3.0: the picture in use and the one fading out under it (with their pieces). */
+  let picture: { bitmap: ImageBitmap; tile: Tile; texture: Texture } | null = null;
+  let previous: { tile: Tile; texture: Texture } | null = null;
+  let fadeFrom = -Infinity;
   let altitude: Altitude | null = null;
   let disposed = false;
 
-  function setTile(tile: Tile, picture: ImageBitmap, heights: HeightGrid): void {
-    if (current?.tile === tile && current.picture === picture && current.heights === heights)
-      return;
-    const max = Math.min(LIVE_3D.MAX_TEXTURE_PX, renderer.capabilities.maxTextureSize);
-    if (picture.width > max || picture.height > max) throw new Error('texture_too_large');
-    uniforms.uPicture.value?.dispose();
+  function setHeights(heights: HeightGrid): void {
+    if (heightsInUse === heights) return;
     uniforms.uHeights.value?.dispose();
     uniforms.uNormals.value?.dispose();
-    const texture = new Texture(picture);
-    texture.flipY = false;
-    texture.wrapS = ClampToEdgeWrapping;
-    texture.wrapT = ClampToEdgeWrapping;
-    texture.minFilter = LinearMipmapLinearFilter;
-    texture.magFilter = LinearFilter;
-    texture.generateMipmaps = true;
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    texture.needsUpdate = true;
-    const size = heights.size;
+    const { tile, size } = heights;
     const heightTexture = new DataTexture(heights.heights, size, size, RedFormat, FloatType);
     heightTexture.minFilter = NearestFilter;
     heightTexture.magFilter = NearestFilter;
@@ -253,7 +335,6 @@ export function createRenderer3d(canvas: HTMLCanvasElement, onLost: () => void):
     normals.magFilter = LinearFilter;
     normals.generateMipmaps = true;
     normals.needsUpdate = true;
-    uniforms.uPicture.value = texture;
     uniforms.uHeights.value = heightTexture;
     uniforms.uNormals.value = normals;
     uniforms.uGridSize.value = size;
@@ -272,14 +353,66 @@ export function createRenderer3d(canvas: HTMLCanvasElement, onLost: () => void):
         );
       }
     }
-    current = { tile, picture, heights };
+    heightsInUse = heights;
+  }
+
+  function pictureTexture(bitmap: ImageBitmap): Texture {
+    const max = Math.min(LIVE_3D.MAX_TEXTURE_PX, renderer.capabilities.maxTextureSize);
+    if (bitmap.width > max || bitmap.height > max) throw new Error('texture_too_large');
+    const texture = new Texture(bitmap);
+    texture.flipY = false;
+    texture.wrapS = ClampToEdgeWrapping;
+    texture.wrapT = ClampToEdgeWrapping;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.magFilter = LinearFilter;
+    texture.generateMipmaps = true;
+    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  function dropPrevious(): void {
+    previous?.texture.dispose();
+    previous = null;
+  }
+
+  /** v3.3.0: a new picture (or none) – the one in use fades out underneath it. */
+  function setPicture(bitmap: ImageBitmap | null, tile: Tile | null, at: number): void {
+    if ((picture?.bitmap ?? null) === bitmap && (bitmap === null || picture?.tile === tile)) return;
+    dropPrevious();
+    if (picture) previous = { tile: picture.tile, texture: picture.texture };
+    picture = bitmap && tile ? { bitmap, tile, texture: pictureTexture(bitmap) } : null;
+    fadeFrom = at;
+  }
+
+  /** Where a piece lies in the scene of the heights (metres: x east, z south). */
+  function rectOf(tile: Tile, ground: Tile, into: Vector4): void {
+    into.set(
+      tile.minE - ground.minE,
+      ground.minN + ground.size - (tile.minN + tile.size),
+      tile.size,
+      tile.size,
+    );
   }
 
   return {
     draw(frame: Scene3d): void {
       if (disposed) return;
-      setTile(frame.tile, frame.picture, frame.heights);
-      const { tile, heights, view, position, heading } = frame;
+      // The first picture of a new drawing is there at once; every later one fades in.
+      const first = heightsInUse === null;
+      setHeights(frame.heights);
+      setPicture(frame.picture, frame.tile, first ? -Infinity : frame.at);
+      const { heights, view, position, heading } = frame;
+      const tile = heights.tile;
+      const fade = Math.min(1, Math.max(0, (frame.at - fadeFrom) / LIVE_3D.PICTURE_FADE_MS));
+      if (fade >= 1) dropPrevious();
+      uniforms.uFade.value = fade;
+      uniforms.uPictureOn.value = picture ? 1 : 0;
+      uniforms.uPicture.value = picture?.texture ?? blank;
+      if (picture) rectOf(picture.tile, tile, uniforms.uPictureRect.value);
+      uniforms.uPreviousOn.value = previous ? 1 : 0;
+      uniforms.uPrevious.value = previous?.texture ?? blank;
+      if (previous) rectOf(previous.tile, tile, uniforms.uPreviousRect.value);
       const ground = (e: number, n: number): number =>
         heightAt(heights, e, n) * LIVE_3D.EXAGGERATION;
       altitude = owlAltitude(altitude, ground, position, heading, frame.speed, view, frame.elapsed);
@@ -291,14 +424,14 @@ export function createRenderer3d(canvas: HTMLCanvasElement, onLost: () => void):
       camera.position.copy(eye);
       camera.up.set(0, 1, 0);
       camera.lookAt(toScene(pose.look));
+      // v3.3.0: the field of view of the stage (narrower on very wide ones), everything loaded
+      // within reach.
+      camera.fov = (view.fov * 180) / Math.PI;
       camera.near = Math.max(20, view.distance * 0.1);
-      camera.far = view.distance + view.radius * 2 + 4000;
+      camera.far = view.distance + tile.size * Math.SQRT2 + 4000;
       camera.updateProjectionMatrix();
-      const centre = viewCentre(position, heading, view);
       uniforms.uEye.value.copy(eye);
       uniforms.uSight.value = view.sight;
-      uniforms.uCentre.value.set(centre.e - tile.minE, tile.minN + tile.size - centre.n);
-      uniforms.uRadius.value = view.radius;
       const owl = { x: position.e - tile.minE, z: tile.minN + tile.size - position.n };
       for (const { mesh, levels, centre: c } of parts) {
         const distance = Math.hypot(c.x * tile.size - owl.x, c.z * tile.size - owl.z);
@@ -309,6 +442,9 @@ export function createRenderer3d(canvas: HTMLCanvasElement, onLost: () => void):
     },
     resize(width: number, height: number, pixelRatio: number): void {
       if (disposed) return;
+      // v3.3.0: the same size again changes nothing (setting it would empty the picture).
+      const size = renderer.getSize(new Vector2());
+      if (size.x === width && size.y === height && renderer.getPixelRatio() === pixelRatio) return;
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
       camera.aspect = height > 0 ? width / height : 1;
@@ -323,10 +459,12 @@ export function createRenderer3d(canvas: HTMLCanvasElement, onLost: () => void):
       disposed = true;
       canvas.removeEventListener('webglcontextlost', lost);
       for (const { levels } of parts) for (const { geometry } of levels) geometry.dispose();
-      uniforms.uPicture.value?.dispose();
+      picture?.texture.dispose();
+      picture = null;
+      dropPrevious();
+      blank.dispose();
       uniforms.uHeights.value?.dispose();
       uniforms.uNormals.value?.dispose();
-      uniforms.uPicture.value = null;
       uniforms.uHeights.value = null;
       uniforms.uNormals.value = null;
       material.dispose();
@@ -335,7 +473,7 @@ export function createRenderer3d(canvas: HTMLCanvasElement, onLost: () => void):
       renderer.dispose();
       // Give the context back at once instead of waiting for the garbage collector.
       renderer.forceContextLoss();
-      current = null;
+      heightsInUse = null;
       altitude = null;
     },
   };

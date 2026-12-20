@@ -705,7 +705,7 @@ export const LIVE_3D = {
   /** Terrain tiles fetched at the same time (all from the same host). */
   TERRAIN_PARALLEL: 4,
   /** Decoded terrain tiles kept in memory while the view is open (about 256 KB each). */
-  TERRAIN_CACHE_TILES: 48,
+  TERRAIN_CACHE_TILES: 64,
   /** Heights below this (the sea floor of the bathymetry) are drawn at sea level. */
   SEA_LEVEL_M: 0,
   /** Samples of the height grid per picture piece: one per this many metres. */
@@ -714,16 +714,44 @@ export const LIVE_3D = {
   /** Camera: tilt from the vertical, vertical field of view (degrees). */
   CAMERA_TILT_DEG: 40,
   CAMERA_FOV_DEG: 50,
+  /** v3.3.0: the horizontal field of view at most – very wide stages see less high instead. */
+  MAX_HFOV_DEG: 100,
   /** Terrain heights are drawn this much higher (gentle exaggeration). */
   EXAGGERATION: 1.5,
   /** Sight distance ahead of the owl: 10 km on tall phone screens, 6 km on wide ones. */
   SIGHT_MIN_M: 6_000,
   SIGHT_MAX_M: 10_000,
   /**
-   * The circle that must be covered by picture and heights: at most this wide (a piece of 2 048
-   * pixels then still lasts for minutes). Only very wide screens reach it; beyond, the haze.
+   * The circle that must be covered by picture and heights (v3.3.0: from the shape of the stage,
+   * the ground below the owl and a safety margin; this cap only against absurd values).
    */
-  VIEW_RADIUS_MAX_M: 8000,
+  VIEW_RADIUS_MAX_M: 16_000,
+  /** v3.3.0: the circle is this much larger than the corners of the screen on the ground … */
+  VIEW_SAFETY: 1.08,
+  /** … plus this (metres). */
+  VIEW_MARGIN_M: 400,
+  /**
+   * v3.3.0: the ground may lie this far (metres, drawn) below the ground under the owl – at least
+   * and at most; in between from the heights of the piece in use.
+   */
+  RELIEF_MIN_M: 150,
+  RELIEF_MAX_M: 2000,
+  /** v3.3.0: a piece of the 3D view reaches this much farther ahead than the area it must hold. */
+  AREA_ROOM_M: 4000,
+  /** v3.3.0: the predicted way is sampled this often (ms) for the area the view needs. */
+  AREA_STEP_MS: 5000,
+  /**
+   * v3.3.0: pixels of a piece of the 3D view each way – more on strong desktop devices; a larger
+   * area is fetched coarser instead, at most so many metres per pixel.
+   */
+  TILE_MAX_PX_STRONG: 3072,
+  MAX_METRES_PER_PX: 20,
+  /** v3.3.0: where the loaded ground ends, it fades into the haze over this distance (metres). */
+  EDGE_FADE_M: 1500,
+  /** v3.3.0: the satellite picture fades in over the drawn terrain in this time. */
+  PICTURE_FADE_MS: 900,
+  /** v3.3.0: where a picture ends, it blends into the drawn terrain over this distance. */
+  PICTURE_EDGE_M: 400,
   /** The owl sits this far down the screen (0.5 = the middle). */
   OWL_SCREEN_Y: 0.58,
   /** Height of the owl above the ground, at least and normally (metres, drawn). */
@@ -749,7 +777,7 @@ export const LIVE_3D = {
   PERF_WINDOW_MS: 3_000,
   TOO_SLOW_MS: 6_000,
   /** Largest picture texture (pixels per side); pieces are at most this large anyway. */
-  MAX_TEXTURE_PX: 2048,
+  MAX_TEXTURE_PX: 3072,
   /** Pixel ratio of the 3D picture at the best and the lowest level of detail. */
   MAX_PIXEL_RATIO: 1.5,
   MIN_PIXEL_RATIO: 0.75,

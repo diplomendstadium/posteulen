@@ -55,39 +55,69 @@ export function sightDistance(width: number, height: number, quality = 0): numbe
   return Math.max(LIVE_3D.SIGHT_MIN_M, Math.min(LIVE_3D.SIGHT_MAX_M, reduced));
 }
 
-/** The geometry of camera and haze for a stage of this size (CSS pixels). */
-export function viewGeometry(width: number, height: number, quality = 0): ViewGeometry {
-  const sight = sightDistance(width, height, quality);
-  const tilt = LIVE_3D.CAMERA_TILT_DEG * RAD;
+/**
+ * v3.3.0: the vertical field of view – 50°, but on very wide stages (wider than about 2.6 : 1)
+ * narrower, so that the horizontal field never exceeds 100° (no fish-eye at the sides, and the
+ * ground the screen shows stays within reach).
+ */
+export function verticalFov(width: number, height: number): number {
   const fov = LIVE_3D.CAMERA_FOV_DEG * RAD;
-  // The owl a little below the middle: its ray is this much steeper than the axis.
-  const below = Math.atan((LIVE_3D.OWL_SCREEN_Y - 0.5) * 2 * Math.tan(fov / 2));
-  const rayTilt = tilt - below;
-  const top = Math.tan(tilt + fov / 2);
+  const widest = Math.tan((LIVE_3D.MAX_HFOV_DEG * RAD) / 2) / aspectOf(width, height);
+  return Math.min(fov, 2 * Math.atan(widest));
+}
+
+/**
+ * The geometry of camera and haze for a stage of this size (CSS pixels). v3.3.0: `relief` is how
+ * far (metres, drawn) the ground may lie below the ground under the owl – the screen then shows
+ * ground farther away and wider to the sides, and the covered circle grows with it; a safety
+ * margin covers turns, the motion of the camera and a stage that grows a little.
+ */
+export function viewGeometry(
+  width: number,
+  height: number,
+  quality = 0,
+  relief: number = LIVE_3D.RELIEF_MIN_M,
+): ViewGeometry {
+  const reach = sightDistance(width, height, quality);
+  const tilt = LIVE_3D.CAMERA_TILT_DEG * RAD;
+  const full = LIVE_3D.CAMERA_FOV_DEG * RAD;
+  const fov = verticalFov(width, height);
   const ground = LIVE_3D.OWL_CLEARANCE_M;
-  // Far edge: (distance · cos(ray) + ground) · tan(top) − distance · sin(ray) = sight.
-  const distance = (sight - ground * top) / (Math.cos(rayTilt) * top - Math.sin(rayTilt));
-  const eyeHeight = distance * Math.cos(rayTilt) + ground;
+  // The owl a little below the middle: its ray is this much steeper than the axis.
+  const rayOf = (field: number): number =>
+    tilt - Math.atan((LIVE_3D.OWL_SCREEN_Y - 0.5) * 2 * Math.tan(field / 2));
+  // The height of the camera with the full field of view: far edge
+  // (distance · cos(ray) + ground) · tan(top) − distance · sin(ray) = sight distance.
+  const top = Math.tan(tilt + full / 2);
+  const rayFull = rayOf(full);
+  const eyeHeight =
+    ((reach - ground * top) / (Math.cos(rayFull) * top - Math.sin(rayFull))) * Math.cos(rayFull) +
+    ground;
+  // v3.3.0: a narrower field on very wide stages keeps that height and shows less far ahead.
+  const rayTilt = rayOf(fov);
+  const distance = (eyeHeight - ground) / Math.cos(rayTilt);
   const back = distance * Math.sin(rayTilt);
+  const sight = eyeHeight * Math.tan(tilt + fov / 2) - back;
   const behind = Math.max(0, back - eyeHeight * Math.tan(tilt - fov / 2));
-  // What the screen shows of the ground: a trapezoid from `behind` to `sight`, as wide as the
-  // horizontal field of view at the depth of its near and far edge (wide screens see far to the
-  // sides). The circle is the smallest around it – so its edge stays off the screen.
-  // Half the width at depth d (along the axis) is d · aspect · tan(fov/2).
+  // What the screen shows of the ground: a trapezoid from its near to its far edge, as wide as
+  // the horizontal field of view at the depth of these edges (wide screens see far to the sides).
+  // On ground `relief` lower, both edges lie farther out. The circle is the smallest around it –
+  // so its edge stays off the screen. Half the width at depth d (along the axis) is
+  // d · aspect · tan(fov/2).
+  const low = eyeHeight + Math.max(0, relief);
   const side = aspectOf(width, height) * Math.tan(fov / 2) * Math.cos(fov / 2);
-  const wideFar = (eyeHeight / Math.cos(tilt + fov / 2)) * side;
+  const far = low * Math.tan(tilt + fov / 2) - back;
+  const near = Math.max(behind, back - low * Math.tan(tilt - fov / 2));
+  const wideFar = (low / Math.cos(tilt + fov / 2)) * side;
   const wideNear = (eyeHeight / Math.cos(tilt - fov / 2)) * side;
   const ahead = Math.max(
     0,
-    Math.min(
-      sight,
-      (wideFar ** 2 - wideNear ** 2 + sight ** 2 - behind ** 2) / (2 * (sight + behind)),
-    ),
+    Math.min(far, (wideFar ** 2 - wideNear ** 2 + far ** 2 - near ** 2) / (2 * (far + near))),
   );
-  const margin = 400;
+  const corner = Math.max(Math.hypot(wideFar, far - ahead), Math.hypot(wideNear, near + ahead));
   const radius = Math.min(
     LIVE_3D.VIEW_RADIUS_MAX_M,
-    Math.max(Math.hypot(wideFar, sight - ahead), Math.hypot(wideNear, behind + ahead)) + margin,
+    corner * LIVE_3D.VIEW_SAFETY + LIVE_3D.VIEW_MARGIN_M,
   );
   return { sight, behind, distance, rayTilt, tilt, fov, ahead, radius };
 }

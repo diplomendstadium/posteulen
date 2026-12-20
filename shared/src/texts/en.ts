@@ -1275,6 +1275,8 @@ export const en: Texts = {
     loadingSlow:
       'The satellite pictures are taking their time. We will try again shortly – your owl is already on its way.',
     slow: 'The satellite pictures are taking their time. Your owl flies on regardless – as soon as the connection is willing again, fresh pictures follow.',
+    slowMap:
+      'The satellite pictures are taking their time – until then you see the land as on the map. As soon as they arrive, they fade in by themselves.',
     dark: 'It has got dark. Your owl can still see perfectly well – you, sadly, cannot. Come back in daylight!',
     landed:
       'Your owl has landed – it is delivering, resting or taking a nap. As soon as it flies in daylight again, you can fly along again.',
