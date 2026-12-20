@@ -35,6 +35,8 @@
   /** v0.7: owls of others resting here. */
   let guests = $state<GuestOwl[]>([]);
   let clutches = $state<Clutch[]>([]);
+  /** v3.3.0: own owls and the most a player may have, shown at the very end (SPEC 8.5, 9.2.3). */
+  let count = $state<{ own: number; max: number } | null>(null);
   let loaded = $state(false);
   let error = $state<string | null>(null);
   let busy = $state(false);
@@ -59,6 +61,7 @@
       owls = result.owls;
       guests = result.guests ?? [];
       clutches = result.clutches;
+      count = { own: result.ownCount, max: result.maxOwls };
       loaded = true;
     } catch {
       // Loaded again with the next update.
@@ -225,6 +228,18 @@
   <PlaceDoor href="/app/eulen/basar" label={t.bazaar.enter} icons={['🏮', '🦉']} />
 {/if}
 
+<!-- v3.3.0: how many owls of the most possible the player has, below everything (SPEC 8.5). -->
+{#if loaded && count}
+  <p class="notice owl-count" data-testid="owl-count">
+    <span aria-hidden="true">🦉</span><span>
+      {fill(count.own >= count.max ? t.owls.ownCountFull : t.owls.ownCountHint, {
+        count: count.own,
+        max: count.max,
+      })}
+    </span>
+  </p>
+{/if}
+
 <style>
   .owls {
     list-style: none;
@@ -239,6 +254,10 @@
 
   .motivation-hint {
     margin: 1.5rem 0 1rem;
+  }
+
+  .owl-count {
+    margin: 1.5rem 0 0.5rem;
   }
 
   .hint {

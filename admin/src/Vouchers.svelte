@@ -19,6 +19,8 @@
     gold: number | null;
     species: string | null;
     count: number | null;
+    /** v3.3.0: the owl comes as a chick. */
+    chick: boolean;
     expiresAt: number;
     redeemed: boolean;
   }
@@ -28,6 +30,8 @@
   let gold = $state('5');
   let count = $state('10');
   let species = $state('random');
+  /** v3.3.0: adult owl (default) or chick. */
+  let age = $state<'adult' | 'chick'>('adult');
   let fresh = $state<{ code: string; expiresAt: number } | null>(null);
   let error = $state<string | null>(null);
 
@@ -46,9 +50,12 @@
           ? fill(t.admin.voucherTreatsWhat, { count: voucher.count ?? 0 })
           : voucher.kind === 'mealworms'
             ? fill(t.admin.voucherMealwormsWhat, { count: voucher.count ?? 0 })
-            : voucher.species === 'random'
-              ? t.admin.voucherRandom
-              : speciesName(voucher.species ?? '');
+            : fill(voucher.chick ? t.admin.voucherAsChick : t.admin.voucherAsAdult, {
+                species:
+                  voucher.species === 'random'
+                    ? t.admin.voucherRandom
+                    : speciesName(voucher.species ?? ''),
+              });
 
   async function load(): Promise<void> {
     try {
@@ -83,7 +90,7 @@
         kind === 'gold'
           ? { kind, gold: tenths }
           : kind === 'owl'
-            ? { kind, species }
+            ? { kind, species, chick: age === 'chick' }
             : { kind, count: number },
       );
       await load();
@@ -130,6 +137,14 @@
         <option value="random">{t.admin.voucherRandom}</option>
         {#each SPECIES as entry (entry.id)}<option value={entry.id}>{entry.name}</option>{/each}
       </select>
+      <fieldset>
+        <legend>{t.admin.voucherAge}</legend>
+        <label><input type="radio" value="adult" bind:group={age} /> {t.admin.voucherAdult}</label>
+        <label><input type="radio" value="chick" bind:group={age} /> {t.admin.voucherChick}</label>
+      </fieldset>
+      {#if age === 'chick' && species === 'phoenix'}<p class="hint">
+          {t.admin.voucherPhoenixAdult}
+        </p>{/if}
     {/if}
     <p><button class="button" type="submit">{t.admin.voucherCreate}</button></p>
   </form>
@@ -172,6 +187,11 @@
   fieldset {
     border: none;
     padding: 0;
+    margin: 0 0 0.75rem;
+  }
+
+  .hint {
+    color: var(--ink-soft);
     margin: 0 0 0.75rem;
   }
 

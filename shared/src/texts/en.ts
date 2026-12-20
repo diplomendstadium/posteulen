@@ -233,6 +233,8 @@ export const en: Texts = {
     voucherBiscuits: 'Redeemed: {count} are in your pouch now.',
     voucherOwl:
       'Redeemed: a new owl ({species}) has moved in with you and is waiting for its name.',
+    voucherChick:
+      'Redeemed: a chick ({species}) has moved in with you and is waiting for its name. In seven days it will be grown up.',
     voucherToOwls: 'To the owls',
     nameIntro: 'Once per calendar year. Your contacts are told by system message.',
     nameBlocked: 'You can only change your name again next calendar year.',
@@ -712,6 +714,10 @@ export const en: Texts = {
     motivation: 'Motivation {value}%',
     speed: 'Speed {speed} km/h',
     recovery: 'Recovery {recovery}%/h',
+    ownCountHint:
+      'You have {count} of at most {max} owls of your own (chicks count, loan owls do not).',
+    ownCountFull:
+      'Your aviary is full: you have {count} of at most {max} owls of your own (chicks count, loan owls do not).',
     motivationHint:
       'Motivation (80% to 120%) drops by 10 percentage points every night. Water, petting, an owl biscuit and the favourite snack each raise it by 10 percentage points once a day. It counts for the next leg – at take-off from home and anew whenever the owl flies on from a recipient: energy, speed and recovery on the way change by the share shown. Two different kinds of care on one day also protect against illness. And keep sending your owls to people with letters – an owl that carries none for three weeks gets bored.',
     stateHome: 'at home',
@@ -1451,6 +1457,13 @@ export const en: Texts = {
     voucherGoldRange: 'Please enter an amount of 0.1 to 100 gold.',
     voucherSpecies: 'Species of the owl',
     voucherRandom: 'random species (no phoenix)',
+    /** v3.3.0: adult owl or chick. */
+    voucherAge: 'The owl comes as',
+    voucherAdult: 'an adult owl',
+    voucherChick: 'a chick (grown up after 7 days)',
+    voucherPhoenixAdult: 'The phoenix has no chicks – it always comes grown up.',
+    voucherAsAdult: 'Owl: {species}',
+    voucherAsChick: 'Chick: {species}',
     voucherCreate: 'Create voucher',
     voucherNew: 'New voucher: {code} (valid until {until})',
     voucherHint: 'Voucher …{hint}: {what}, valid until {until}',

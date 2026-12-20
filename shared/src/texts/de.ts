@@ -241,6 +241,8 @@ export const de = {
     voucherGold: 'Eingelöst: {amount} sind deinem Konto gutgeschrieben.',
     voucherOwl:
       'Eingelöst: Eine neue Eule ({species}) ist bei dir eingezogen und wartet auf ihren Namen.',
+    voucherChick:
+      'Eingelöst: Ein Küken ({species}) ist bei dir eingezogen und wartet auf seinen Namen. In sieben Tagen ist es erwachsen.',
     voucherToOwls: 'Zu den Eulen',
     /** v1.3.1: owl biscuits or treats for the pouch. */
     voucherBiscuits: 'Eingelöst: {count} liegen jetzt in deinem Beutel.',
@@ -745,6 +747,10 @@ export const de = {
     motivation: 'Motivation {value} %',
     speed: 'Geschwindigkeit {speed} km/h',
     recovery: 'Erholung {recovery} %/h',
+    ownCountHint:
+      'Du hast {count} von höchstens {max} eigenen Eulen (Küken zählen mit, Leiheulen nicht).',
+    ownCountFull:
+      'Deine Voliere ist voll: Du hast {count} von höchstens {max} eigenen Eulen (Küken zählen mit, Leiheulen nicht).',
     motivationHint:
       'Motivation (80 % bis 120 %) sinkt jede Nacht um 10 Prozentpunkte. Wasser, Streicheln, Eulenkeks und Lieblingsleckerli heben sie jeweils einmal am Tag um 10 Prozentpunkte. Sie zählt für die nächste Strecke – beim Abflug von zu Hause und neu bei jedem Weiterflug von einem Empfänger: Energie, Geschwindigkeit und Erholung unterwegs verändern sich um den angezeigten Anteil. Zwei verschiedene Pflege-Aktionen an einem Tag schützen außerdem vor Krankheit. Und schick deine Eulen immer wieder mit Briefen zu Menschen – wer drei Wochen lang keinen trägt, langweilt sich.',
     stateHome: 'zu Hause',
@@ -1519,6 +1525,13 @@ export const de = {
     voucherGoldRange: 'Bitte einen Betrag von 0,1 bis 100 Gold angeben.',
     voucherSpecies: 'Art der Eule',
     voucherRandom: 'zufällige Art (ohne Phönix)',
+    /** v3.3.0: adult owl or chick. */
+    voucherAge: 'Die Eule kommt als',
+    voucherAdult: 'erwachsene Eule',
+    voucherChick: 'Küken (nach 7 Tagen erwachsen)',
+    voucherPhoenixAdult: 'Der Phönix hat keine Küken – er kommt immer erwachsen.',
+    voucherAsAdult: 'Eule: {species}',
+    voucherAsChick: 'Küken: {species}',
     voucherCreate: 'Gutschein erzeugen',
     voucherNew: 'Neuer Gutschein: {code} (gültig bis {until})',
     voucherHint: 'Gutschein …{hint}: {what}, gültig bis {until}',

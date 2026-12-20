@@ -21,6 +21,8 @@ export const VoucherCreate = v.variant('kind', [
   v.strictObject({
     kind: v.literal('owl'),
     species: v.picklist(['random', ...SPECIES.map((species) => species.id)]),
+    /** v3.3.0: the owl moves in as a chick (grown up 7 days after redeeming) instead of adult. */
+    chick: v.optional(v.boolean(), false),
   }),
   // v1.3.1: owl biscuits or treats, v1.5.1 mealworms for the pouch (1–50, SPEC 9.1.6).
   v.strictObject({

@@ -15,6 +15,7 @@ import { createApp, type App } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { createSecretsFileIfMissing } from '../src/secrets.ts';
 import { setRegistrationMode } from '../src/admin/settings.ts';
+import { setInitialAdminPassword } from '../src/admin/admin-auth.ts';
 import { tempDir } from './helpers.ts';
 
 export const USER_ORIGIN = 'https://posteulen.test';
@@ -411,4 +412,30 @@ export function withoutBots(app: TestApp): void {
   app.db.run("DELETE FROM chats WHERE peer_kind = 'bot'");
   app.db.run("DELETE FROM scheduled_events WHERE type LIKE 'bot!_%' ESCAPE '!'");
   app.db.run('DELETE FROM bots');
+}
+
+/**
+ * v3.3.0: a signed-in agent of the admin panel or the bots control centre (initial password, no
+ * second factor, no forced password change).
+ */
+export async function panelAgent(app: TestApp, panel: 'admin' | 'bots' = 'admin'): Promise<Agent> {
+  const table = panel === 'admin' ? 'admin' : 'bots_admin';
+  const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup, table);
+  const agent =
+    panel === 'admin' ? new Agent(app.adminApi, ADMIN_ORIGIN) : new Agent(app.botsApi, BOTS_ORIGIN);
+  await client.ready();
+  const start = client.startLogin(password);
+  const first = await agent.json<{ attemptId: string; loginResponse: string }>(
+    'POST',
+    '/api/login/start',
+    { startLoginRequest: start.request },
+  );
+  const result = client.finishLogin(password, start.state, first.body.loginResponse);
+  if (!result) throw new Error('panel login failed');
+  await agent.json('POST', '/api/login/finish', {
+    attemptId: first.body.attemptId,
+    finishLoginRequest: result.finishRequest,
+  });
+  app.db.run(`UPDATE ${table} SET must_change_password = 0`);
+  return agent;
 }

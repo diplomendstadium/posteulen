@@ -17,7 +17,7 @@
   let error = $state<string | null>(null);
   let done = $state<
     | { kind: 'gold'; amount: number }
-    | { kind: 'owl'; species: string }
+    | { kind: 'owl'; species: string; chick?: boolean }
     | { kind: BagKind; count: number }
     | null
   >(null);
@@ -66,7 +66,9 @@
         {done.kind === 'gold'
           ? fill(t.settings.voucherGold, { amount: goldText(done.amount) })
           : done.kind === 'owl'
-            ? fill(t.settings.voucherOwl, { species: speciesName(done.species) })
+            ? fill(done.chick ? t.settings.voucherChick : t.settings.voucherOwl, {
+                species: speciesName(done.species),
+              })
             : fill(t.settings.voucherBiscuits, { count: bagItem(done.kind, done.count) })}
         {#if done.kind === 'owl'}<Link href="/app/eulen">{t.settings.voucherToOwls}</Link>{/if}
       </span>

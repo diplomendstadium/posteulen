@@ -5,7 +5,7 @@
  * codes) with the last four characters for the list; who redeemed one is not stored.
  */
 import crypto from 'node:crypto';
-import { TIME, VOUCHER } from '@posteulen/shared/constants.ts';
+import { OWL, TIME, VOUCHER } from '@posteulen/shared/constants.ts';
 import { startEnergy } from '@posteulen/shared/game/energy.ts';
 import { randomSex, speciesById } from '@posteulen/shared/game/owls.ts';
 import { SPECIES } from '@posteulen/shared/species.ts';
@@ -26,7 +26,7 @@ function voucherHmac(ctx: Context, code: string): Buffer {
 
 export type VoucherContent =
   | { kind: 'gold'; gold: number }
-  | { kind: 'owl'; species: string }
+  | { kind: 'owl'; species: string; chick?: boolean }
   /** v1.3.1: owl biscuits or treats, v1.5.1 mealworms for the pouch (SPEC 9.1.6). */
   | { kind: BagKind; count: number };
 
@@ -47,8 +47,8 @@ export function createVoucher(
   const id = randomId();
   const expiresAt = now + VOUCHER.VALID_DAYS * TIME.DAY;
   ctx.db.run(
-    `INSERT INTO vouchers (id, hmac, hint, kind, gold, species, count, created_at, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO vouchers (id, hmac, hint, kind, gold, species, count, chick, created_at, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     voucherHmac(ctx, code),
     raw.slice(8, 12),
@@ -56,6 +56,7 @@ export function createVoucher(
     content.kind === 'gold' ? content.gold : null,
     content.kind === 'owl' ? content.species : null,
     isBagKind(content.kind) && 'count' in content ? content.count : null,
+    content.kind === 'owl' && content.chick === true ? 1 : 0,
     now,
     expiresAt,
   );
@@ -73,6 +74,7 @@ export function listVouchers(ctx: Context, now: number) {
       gold: number | null;
       species: string | null;
       count: number | null;
+      chick: number;
       created_at: number;
       expires_at: number;
       redeemed: number;
@@ -84,6 +86,7 @@ export function listVouchers(ctx: Context, now: number) {
       gold: row.gold,
       species: row.species,
       count: row.count,
+      chick: row.chick === 1,
       createdAt: row.created_at,
       expiresAt: row.expires_at,
       redeemed: row.redeemed === 1,
@@ -92,7 +95,8 @@ export function listVouchers(ctx: Context, now: number) {
 
 /**
  * Redeems a code for a user (inside the caller's transaction): gold is credited at once, an owl
- * moves in at once (unnamed, like a bought one; it may exceed the owl limit like a gift).
+ * moves in at once (unnamed, like a bought one; only below the owl limit). v3.3.0: a voucher for a
+ * chick brings a chick that grows up 7 days later, like a chick given by another player (9.9).
  */
 export function redeemVoucher(
   ctx: Context,
@@ -101,7 +105,7 @@ export function redeemVoucher(
   now: number,
 ):
   | { kind: 'gold'; amount: number }
-  | { kind: 'owl'; species: string }
+  | { kind: 'owl'; species: string; chick: boolean }
   | { kind: BagKind; count: number } {
   const row = ctx.db.get<{
     id: string;
@@ -109,8 +113,9 @@ export function redeemVoucher(
     gold: number | null;
     species: string | null;
     count: number | null;
+    chick: number;
   }>(
-    'SELECT id, kind, gold, species, count FROM vouchers WHERE hmac = ? AND expires_at > ? AND redeemed = 0',
+    'SELECT id, kind, gold, species, count, chick FROM vouchers WHERE hmac = ? AND expires_at > ? AND redeemed = 0',
     voucherHmac(ctx, code),
     now,
   );
@@ -136,18 +141,41 @@ export function redeemVoucher(
       : speciesById(row.species);
   if (!species) throw new HttpError(400, 'voucher_invalid');
   const owlId = randomId();
-  ctx.db.run(
-    `INSERT INTO owls (id, owner_id, kind, species, sex, name, energy, energy_at, owned_since, created_at)
-     VALUES (?, ?, 'own', ?, ?, NULL, ?, ?, ?, ?)`,
-    owlId,
-    userId,
-    species.id,
-    randomSex(ctx.random()),
-    startEnergy(species, ctx.random()),
-    now,
-    utcDay(now),
-    now,
-  );
+  const chick = row.chick === 1 && !species.mythical;
+  if (chick) {
+    // Like a chick given by another player: full energy, grown up 7 days after its arrival, and
+    // it cannot be given on before then (no clutch of the player, 9.9).
+    const adultAt = now + OWL.CHICK_ADULT_AT_RECIPIENT_DAYS * TIME.DAY;
+    ctx.db.run(
+      `INSERT INTO owls (id, owner_id, kind, species, sex, name, energy, energy_at, is_chick, adult_at,
+                         owned_since, created_at, hatched_at)
+       VALUES (?, ?, 'own', ?, ?, NULL, ?, ?, 1, ?, ?, ?, ?)`,
+      owlId,
+      userId,
+      species.id,
+      randomSex(ctx.random()),
+      species.maxEnergy,
+      now,
+      adultAt,
+      utcDay(now),
+      now,
+      now,
+    );
+    ctx.queue.schedule('chick_adult', owlId, adultAt);
+  } else {
+    ctx.db.run(
+      `INSERT INTO owls (id, owner_id, kind, species, sex, name, energy, energy_at, owned_since, created_at)
+       VALUES (?, ?, 'own', ?, ?, NULL, ?, ?, ?, ?)`,
+      owlId,
+      userId,
+      species.id,
+      randomSex(ctx.random()),
+      startEnergy(species, ctx.random()),
+      now,
+      utcDay(now),
+      now,
+    );
+  }
   assignLook(ctx, owlId);
-  return { kind: 'owl', species: species.id };
+  return { kind: 'owl', species: species.id, chick };
 }
