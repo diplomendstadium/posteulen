@@ -166,6 +166,8 @@ export function profileFor(
     motivation: factor,
     // v0.7: the plan holds the owl's own energy, so the motivation can change at each stop.
     ownUnits: true,
+    // v3.3.0: every leg at least five minutes in the air (SPEC 9.4.7).
+    minLegMinutes: FLIGHT.MIN_LEG_MINUTES,
     ...(ctx.flightTimeScale !== 1 ? { timeScale: ctx.flightTimeScale } : {}),
   };
 }
@@ -488,6 +490,12 @@ export interface ReplanOptions {
   readonly adjust?: (state: FlightState) => FlightState;
   /** v0.8.3: a new profile for the rest of the flight (care of a visiting bot owl). */
   readonly profile?: FlightProfile;
+  /**
+   * v3.3.0: the owl turns back (SPEC 9.5) – a new leg from where it is, with a minimum flight
+   * time of its own (9.4.7); also for flights planned before v3.3.0. Any other re-plan (a move,
+   * care, a rest that ends) keeps what the current leg has flown.
+   */
+  readonly turnBack?: boolean;
 }
 
 /** Re-plans the pending stops from the state at `now` and replaces the events (9.4.6, 9.5). */
@@ -502,16 +510,21 @@ export function replanFlight(
     .map((stop, index) => ({ stop, index }))
     .filter(({ stop }) => stop.status === 'pending');
   const stored = JSON.parse(flight.profile) as FlightProfile;
-  const profile =
+  const chosen =
     options.profile ??
     (options.newLeg && stored.ownUnits ? legProfile(ctx, flight, stored) : stored);
+  const profile =
+    options.turnBack && chosen.minLegMinutes === undefined
+      ? { ...chosen, minLegMinutes: FLIGHT.MIN_LEG_MINUTES }
+      : chosen;
+  const adjust = options.adjust ?? ((state: FlightState) => state);
   const simulation = replan(
     profile,
     planOf(flight),
     now,
     pending.map(({ stop, index }) => plannedStop(stop, index)),
     flightEnvironment(ctx),
-    options.adjust,
+    options.turnBack ? (state) => newCourse(adjust(state)) : adjust,
   );
   applyArrivals(route, simulation);
   saveRoute(ctx, flight, route, simulation);
@@ -1055,6 +1068,14 @@ export function endRest(
   replanFlight(ctx, flight, route, at, { newLeg: true, adjust: withoutRest });
 }
 
+/** v3.3.0: a new leg from where the owl is – its minimum flight time starts again (9.4.7). */
+function newCourse(state: FlightState): FlightState {
+  const fresh: { -readonly [K in keyof FlightState]: FlightState[K] } = { ...state };
+  delete fresh.legMs;
+  delete fresh.path;
+  return fresh;
+}
+
 /** v0.7: the state without a running rest – the owl takes off now. */
 function withoutRest(state: FlightState): FlightState {
   const { at, position, energy } = state;
@@ -1271,7 +1292,7 @@ export function turnBack(
     }
     if (isBotFlight(flight)) central?.flightEnded(ctx, flight, now);
   } else if (stillPending) {
-    replanFlight(ctx, fresh, route, now);
+    replanFlight(ctx, fresh, route, now, { turnBack: true });
   } else {
     saveRoute(ctx, fresh, route);
     finishFlight(ctx, flight.id);

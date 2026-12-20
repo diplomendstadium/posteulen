@@ -60,6 +60,9 @@ interface TripRow {
   readonly home_lat: number;
   readonly home_lon: number;
   readonly home_at: number;
+  /** v3.3.0: lengths of curved ways (minimum flight time, SPEC 9.4.7); null: straight. */
+  readonly out_len: number | null;
+  readonly back_len: number | null;
 }
 
 function tripOf(row: TripRow): VacationTrip {
@@ -71,18 +74,21 @@ function tripOf(row: TripRow): VacationTrip {
     backAt: row.back_at,
     home: { lat: row.home_lat, lon: row.home_lon },
     homeAt: row.home_at,
+    ...(row.out_len !== null ? { outLen: row.out_len } : {}),
+    ...(row.back_len !== null ? { backLen: row.back_len } : {}),
   };
 }
 
 function saveTrip(ctx: Context, owlId: string, userId: string, trip: VacationTrip): void {
   ctx.db.run(
     `INSERT INTO owl_vacations (owl_id, user_id, from_lat, from_lon, out_at, speed_kmh, back_lat, back_lon,
-                                back_at, home_lat, home_lon, home_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                back_at, home_lat, home_lon, home_at, out_len, back_len)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (owl_id) DO UPDATE SET from_lat = excluded.from_lat, from_lon = excluded.from_lon,
        out_at = excluded.out_at, speed_kmh = excluded.speed_kmh, back_lat = excluded.back_lat,
        back_lon = excluded.back_lon, back_at = excluded.back_at, home_lat = excluded.home_lat,
-       home_lon = excluded.home_lon, home_at = excluded.home_at`,
+       home_lon = excluded.home_lon, home_at = excluded.home_at, out_len = excluded.out_len,
+       back_len = excluded.back_len`,
     owlId,
     userId,
     trip.from.lat,
@@ -95,6 +101,8 @@ function saveTrip(ctx: Context, owlId: string, userId: string, trip: VacationTri
     trip.home.lat,
     trip.home.lon,
     trip.homeAt,
+    trip.outLen ?? null,
+    trip.backLen ?? null,
   );
   ctx.queue.cancel('vacation_owl_home', owlId);
   ctx.queue.schedule('vacation_owl_home', owlId, trip.homeAt);

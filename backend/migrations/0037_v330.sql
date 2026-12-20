@@ -17,3 +17,8 @@ CREATE INDEX central_bot_deliveries_letter ON central_bot_deliveries (letter_id)
 -- A chick no longer flies itself: an adult owl that carries gold brings it (SPEC 9.9). The
 -- chick of such a flight; NULL for every other flight (and for chick flights from before).
 ALTER TABLE flights ADD COLUMN chick_id TEXT;
+
+-- Minimum flight time (SPEC 9.4.7): a holiday way shorter than five minutes of flight is a curve
+-- of exactly that length; its length is kept with the trip (NULL: straight, as before)
+ALTER TABLE owl_vacations ADD COLUMN out_len REAL;
+ALTER TABLE owl_vacations ADD COLUMN back_len REAL;

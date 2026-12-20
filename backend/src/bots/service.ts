@@ -5,7 +5,7 @@
  * Until v0.7.2 there were also an aunt and an uncle per account; they are gone (relatives.ts).
  */
 import { christmasAt } from '../letters/season.ts';
-import { BOTS, TIME } from '@posteulen/shared/constants.ts';
+import { BOTS, FLIGHT, TIME } from '@posteulen/shared/constants.ts';
 import { simulate, type FlightProfile } from '@posteulen/shared/game/flight.ts';
 import { anyOwlNames } from '@posteulen/shared/names-data.ts';
 import { SPECIES } from '@posteulen/shared/species.ts';
@@ -83,6 +83,8 @@ function profileOf(ctx: Context): FlightProfile {
     maxEnergy: 0,
     mode: 'adult',
     unlimitedEnergy: true,
+    // v3.3.0: at least five minutes in the air, as every flight (SPEC 9.4.7).
+    minLegMinutes: FLIGHT.MIN_LEG_MINUTES,
     ...(ctx.flightTimeScale !== 1 ? { timeScale: ctx.flightTimeScale } : {}),
   };
 }

@@ -91,6 +91,11 @@ export const FLIGHT = {
   MAX_STEP_MINUTES: 5,
   WAYPOINT_SPACING_KM: 25,
   CHICK_SPEED_KMH: 10,
+  /**
+   * v3.3.0: every leg between two real stops lasts at least this long in the air (SPEC 9.4.7);
+   * a shorter one becomes a curved path of exactly this flight time (`curve.ts`).
+   */
+  MIN_LEG_MINUTES: 5,
   CHICK_FLY_HOURS: 1,
   CHICK_REST_HOURS: 1,
   /**

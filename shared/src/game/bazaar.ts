@@ -4,8 +4,7 @@
  * sees, and how much of the way of a swapped owl stays hidden from its new holder.
  */
 import { BAZAAR, TIME } from '../constants.ts';
-import { distanceKm, interpolate } from './geo.ts';
-import { flownKm, positionAt, type Segment } from './flight.ts';
+import { flownKm, positionAt, segmentKm, segmentPoint, type Segment } from './flight.ts';
 import { isMythical, speciesById, type OwlKind, type OwlState } from './owls.ts';
 
 export type Sex = 'f' | 'm';
@@ -111,7 +110,7 @@ export function revealTime(segments: readonly Segment[], share: number): number 
   let left = Math.max(0, Math.min(1, share)) * total;
   for (const segment of segments) {
     if (segment.kind !== 'fly') continue;
-    const km = distanceKm(segment.from, segment.to);
+    const km = segmentKm(segment);
     if (left <= km) {
       const fraction = km > 0 ? left / km : 0;
       return segment.t0 + (segment.t1 - segment.t0) * fraction;
@@ -140,8 +139,12 @@ export function segmentsFrom(segments: readonly Segment[], at: number): Segment[
       result.push({
         ...segment,
         t0: at,
-        from: interpolate(segment.from, segment.to, fraction),
+        from: segmentPoint(segment, fraction),
         e0: info.energy,
+        // v3.3.0: a curved part starts where on its curve the owl is then (SPEC 9.4.7).
+        ...(segment.curve && segment.k0 !== undefined && segment.k1 !== undefined
+          ? { k0: segment.k0 + (segment.k1 - segment.k0) * fraction }
+          : {}),
       });
     } else {
       result.push({ ...segment, t0: at, e0: info.energy });

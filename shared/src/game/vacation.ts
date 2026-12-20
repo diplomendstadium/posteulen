@@ -7,8 +7,12 @@
  * without using energy and without sleeping – so the return can be planned to the minute: all
  * owls are home exactly when the holiday ends. If there is not enough time to reach the island
  * and come back, an owl turns round on the way in time.
+ *
+ * v3.3.0: each way lasts at least five minutes in the air (SPEC 9.4.7) – for a home right by the
+ * island it is a curve of exactly that length (`curve.ts`), stored as its length with the trip.
  */
 import { FLIGHT, TIME, VACATION } from '../constants.ts';
+import { curvePath, curveSeed, makeCurve, minLegKm, straightPath, type LegPath } from './curve.ts';
 import { distanceKm, interpolate, type Point } from './geo.ts';
 
 export type VacationState = 'planned' | 'active' | 'done' | 'cancelled';
@@ -96,6 +100,10 @@ export interface VacationTrip {
   readonly backAt: number;
   readonly home: Point;
   readonly homeAt: number;
+  /** v3.3.0: the way to the island is a curve of this length (km) – too short otherwise. */
+  readonly outLen?: number;
+  /** v3.3.0: the way home is a curve of this length (km). */
+  readonly backLen?: number;
 }
 
 export type TripPhase = 'out' | 'island' | 'back' | 'home';
@@ -106,11 +114,36 @@ function hoursToMs(hours: number): number {
   return Math.round(hours * TIME.HOUR);
 }
 
+/** v3.3.0: the way to the island – a curve if the trip has one (SPEC 9.4.7). */
+function outWay(trip: VacationTrip): LegPath {
+  return trip.outLen === undefined
+    ? straightPath(trip.from, ISLAND)
+    : curvePath(
+        makeCurve(trip.from, ISLAND, trip.outLen, curveSeed(trip.from, ISLAND, trip.outAt)),
+        0,
+      );
+}
+
+/** v3.3.0: the way home. */
+function backWay(trip: VacationTrip): LegPath {
+  return trip.backLen === undefined
+    ? straightPath(trip.backFrom, trip.home)
+    : curvePath(
+        makeCurve(
+          trip.backFrom,
+          trip.home,
+          trip.backLen,
+          curveSeed(trip.backFrom, trip.home, trip.backAt),
+        ),
+        0,
+      );
+}
+
 /** Where the owl is on the way to the island `ms` after leaving `from` (it stops at the island). */
-function outboundPoint(trip: { from: Point; speedKmh: number }, ms: number): Point {
-  const total = distanceKm(trip.from, ISLAND);
-  if (total < 1e-9) return ISLAND;
-  return interpolate(trip.from, ISLAND, Math.min(1, (trip.speedKmh * ms) / TIME.HOUR / total));
+function outboundPoint(trip: VacationTrip, ms: number): Point {
+  const way = outWay(trip);
+  if (way.total < 1e-9) return ISLAND;
+  return way.pointAt(Math.min(way.total, (trip.speedKmh * ms) / TIME.HOUR));
 }
 
 /** Position and phase of a trip at a moment. */
@@ -119,17 +152,35 @@ export function tripPosition(trip: VacationTrip, at: number): { point: Point; ph
   if (at >= trip.backAt) {
     const span = trip.homeAt - trip.backAt;
     const fraction = span <= 0 ? 1 : (at - trip.backAt) / span;
-    return { point: interpolate(trip.backFrom, trip.home, fraction), phase: 'back' };
+    if (trip.backLen === undefined) {
+      return { point: interpolate(trip.backFrom, trip.home, fraction), phase: 'back' };
+    }
+    const way = backWay(trip);
+    return { point: way.pointAt(fraction * way.total), phase: 'back' };
   }
   const elapsed = Math.max(0, at - trip.outAt);
-  const reached = trip.speedKmh * (elapsed / TIME.HOUR) >= distanceKm(trip.from, ISLAND) - 1e-6;
+  const reached = trip.speedKmh * (elapsed / TIME.HOUR) >= outKm(trip) - 1e-6;
   return { point: outboundPoint(trip, elapsed), phase: reached ? 'island' : 'out' };
+}
+
+/** v3.3.0: the length of the way to the island in km (the curve, if it has one). */
+function outKm(trip: VacationTrip): number {
+  return trip.outLen ?? distanceKm(trip.from, ISLAND);
 }
 
 /** When the owl reaches the island, or null if it turns round before. */
 export function islandArrival(trip: VacationTrip): number | null {
-  const arrival = trip.outAt + hoursToMs(distanceKm(trip.from, ISLAND) / trip.speedKmh);
+  const arrival = trip.outAt + hoursToMs(outKm(trip) / trip.speedKmh);
   return arrival <= trip.backAt ? arrival : null;
+}
+
+/**
+ * v3.3.0: the way home from `from` – its length and, if the direct way is shorter than `needKm`,
+ * the length of its curve (SPEC 9.4.7).
+ */
+function homeway(from: Point, home: Point, needKm: number): { km: number; backLen?: number } {
+  const direct = distanceKm(from, home);
+  return direct < needKm ? { km: needKm, backLen: needKm } : { km: direct };
 }
 
 /**
@@ -143,47 +194,83 @@ export function planTrip(input: {
   readonly endsAt: number;
   readonly home: Point;
   readonly speedKmh: number;
+  /**
+   * v3.3.0: how long the owl has already flown towards the island (a re-plan after a move) –
+   * the minimum flight time of that way does not start again (SPEC 9.4.7).
+   */
+  readonly outFlownMs?: number;
 }): VacationTrip {
   const { at, now, endsAt, home, speedKmh } = input;
   const hours = (km: number): number => km / speedKmh;
   const left = Math.max(0, endsAt - now) / TIME.HOUR;
-  const toIsland = distanceKm(at, ISLAND);
-  const islandHome = distanceKm(ISLAND, home);
+  // v3.3.0: each way at least five minutes in the air (SPEC 9.4.7).
+  const minKm = minLegKm(speedKmh);
+  const outNeed = Math.max(0, minKm - (speedKmh * (input.outFlownMs ?? 0)) / TIME.HOUR);
+  const direct = distanceKm(at, ISLAND);
+  const toIsland = Math.max(direct, outNeed);
+  const outCurve = direct < outNeed ? { outLen: outNeed } : {};
+  const islandHome = homeway(ISLAND, home, minKm);
   const base = { from: at, outAt: now, speedKmh, home };
-  if (hours(toIsland + islandHome) <= left) {
+  const back = (from: Point) => {
+    const way = homeway(from, home, minKm);
+    return { way, extra: way.backLen === undefined ? {} : { backLen: way.backLen } };
+  };
+  if (hours(toIsland + islandHome.km) <= left) {
     return {
       ...base,
+      ...outCurve,
       backFrom: ISLAND,
-      backAt: endsAt - hoursToMs(hours(islandHome)),
+      backAt: endsAt - hoursToMs(hours(islandHome.km)),
       homeAt: endsAt,
+      ...(islandHome.backLen === undefined ? {} : { backLen: islandHome.backLen }),
     };
   }
-  const direct = distanceKm(at, home);
-  if (hours(direct) >= left) {
-    return { ...base, backFrom: at, backAt: now, homeAt: now + hoursToMs(hours(direct)) };
+  const fromHere = back(at);
+  if (hours(fromHere.way.km) >= left) {
+    return {
+      ...base,
+      backFrom: at,
+      backAt: now,
+      homeAt: now + hoursToMs(hours(fromHere.way.km)),
+      ...fromHere.extra,
+    };
   }
-  // Turn round after x km towards the island: x / v + distance(turn, home) / v = time left.
+  // Turn round after x km towards the island: x / v + way(turn, home) / v = time left.
   let low = 0;
-  let high = toIsland;
+  let high = direct;
   for (let step = 0; step < 60; step++) {
     const middle = (low + high) / 2;
-    const turn = interpolate(at, ISLAND, middle / toIsland);
-    if (hours(middle + distanceKm(turn, home)) <= left) low = middle;
+    const turn = interpolate(at, ISLAND, middle / direct);
+    if (hours(middle + homeway(turn, home, minKm).km) <= left) low = middle;
     else high = middle;
   }
-  const turn = toIsland < 1e-9 ? at : interpolate(at, ISLAND, low / toIsland);
-  return { ...base, backFrom: turn, backAt: now + hoursToMs(hours(low)), homeAt: endsAt };
+  const turn = direct < 1e-9 ? at : interpolate(at, ISLAND, low / direct);
+  const backAt = now + hoursToMs(hours(low));
+  return { ...base, backFrom: turn, backAt, homeAt: endsAt, ...back(turn).extra };
 }
 
-/** Holiday ended early (SPEC 8.10): every owl not yet on its way back sets off home at once. */
+/** v3.3.0: the trip without the curve of its way home (that way is planned anew). */
+function withoutBackLen(trip: VacationTrip): VacationTrip {
+  const copy: { -readonly [K in keyof VacationTrip]: VacationTrip[K] } = { ...trip };
+  delete copy.backLen;
+  return copy;
+}
+
+/**
+ * Holiday ended early (SPEC 8.10): every owl not yet on its way back sets off home at once – a
+ * new way with a minimum flight time of its own (v3.3.0).
+ */
 export function endTripEarly(trip: VacationTrip, now: number): VacationTrip {
   if (now >= trip.backAt) return trip;
   const { point } = tripPosition(trip, now);
+  const way = homeway(point, trip.home, minLegKm(trip.speedKmh));
+  const rest = withoutBackLen(trip);
   return {
-    ...trip,
+    ...rest,
     backFrom: point,
     backAt: now,
-    homeAt: now + hoursToMs(distanceKm(point, trip.home) / trip.speedKmh),
+    homeAt: now + hoursToMs(way.km / trip.speedKmh),
+    ...(way.backLen === undefined ? {} : { backLen: way.backLen }),
   };
 }
 
@@ -196,13 +283,38 @@ export function tripAfterMove(
 ): VacationTrip {
   const { point } = tripPosition(trip, now);
   if (now >= trip.backAt) {
+    // v3.3.0: what the owl has flown home already counts towards the minimum (SPEC 9.4.7).
+    const flownKm = (trip.speedKmh * (now - trip.backAt)) / TIME.HOUR;
+    const need = Math.max(0, minLegKm(trip.speedKmh) - flownKm);
+    const way = homeway(point, home, need);
+    const rest = withoutBackLen(trip);
     return {
-      ...trip,
+      ...rest,
       backFrom: point,
       backAt: now,
       home,
-      homeAt: now + hoursToMs(distanceKm(point, home) / trip.speedKmh),
+      homeAt: now + hoursToMs(way.km / trip.speedKmh),
+      ...(way.backLen === undefined ? {} : { backLen: way.backLen }),
     };
   }
-  return planTrip({ at: point, now, endsAt, home, speedKmh: trip.speedKmh });
+  // v3.3.0: a curved way to the island stays as it is – the island did not move; only the way
+  // home changes (planned as if from the departure, which gives the same way out).
+  if (trip.outLen !== undefined) {
+    const same = planTrip({
+      at: trip.from,
+      now: trip.outAt,
+      endsAt,
+      home,
+      speedKmh: trip.speedKmh,
+    });
+    if (same.outLen === trip.outLen && same.backAt >= now) return same;
+  }
+  return planTrip({
+    at: point,
+    now,
+    endsAt,
+    home,
+    speedKmh: trip.speedKmh,
+    outFlownMs: now - trip.outAt,
+  });
 }

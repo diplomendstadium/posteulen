@@ -5,6 +5,15 @@
  * environment (land mask, day/night) and all times are passed in.
  */
 import { FLIGHT, TIME } from '../constants.ts';
+import {
+  curvePath,
+  curvePoint,
+  curveSeed,
+  legPath,
+  straightPath,
+  type Curve,
+  type LegPath,
+} from './curve.ts';
 import { distanceKm, interpolate, roundPoint, type Point } from './geo.ts';
 
 export interface FlightProfile {
@@ -41,6 +50,12 @@ export interface FlightProfile {
    * maximum × recovery factor), in the units of `maxEnergy`.
    */
   readonly restRecoveryPerHour?: number;
+  /**
+   * v3.3.0: every leg between two real stops lasts at least this many minutes in the air
+   * (SPEC 9.4.7) – a shorter one becomes a curve (`curve.ts`). Plans from before v3.3.0 have
+   * none and keep their straight legs.
+   */
+  readonly minLegMinutes?: number;
 }
 
 export interface FlightEnvironment {
@@ -60,6 +75,13 @@ export interface FlightState {
   readonly chickFlownMs?: number;
   /** v1.5.1: the owl is waiting before a recipient for its planned arrival (planned delivery). */
   readonly waiting?: boolean;
+  /**
+   * v3.3.0: time already flown in the current leg (ms of the plan, since the last real stop) –
+   * a re-plan does not start the minimum flight time again (SPEC 9.4.7).
+   */
+  readonly legMs?: number;
+  /** v3.3.0: on a curved leg: its curve and how far along it the owl is (km). */
+  readonly path?: { readonly curve: Curve; readonly km: number };
 }
 
 export type Segment =
@@ -71,6 +93,13 @@ export type Segment =
       readonly to: Point;
       readonly e0: number;
       readonly e1: number;
+      /**
+       * v3.3.0: a part of a curved leg (SPEC 9.4.7) – from `k0` to `k1` km along `curve`;
+       * `from` and `to` are its (rounded) end points.
+       */
+      readonly curve?: Curve;
+      readonly k0?: number;
+      readonly k1?: number;
     }
   | {
       readonly kind: 'sleep';
@@ -142,9 +171,35 @@ export interface Simulation {
  */
 export function flownKm(segments: readonly Segment[]): number {
   let km = 0;
-  for (const segment of segments)
-    if (segment.kind === 'fly') km += distanceKm(segment.from, segment.to);
+  for (const segment of segments) if (segment.kind === 'fly') km += segmentKm(segment);
   return km;
+}
+
+type FlySegment = Extract<Segment, { kind: 'fly' }>;
+
+/** v3.3.0: the way of a flight segment in km – along its curve for a curved leg. */
+export function segmentKm(segment: FlySegment): number {
+  if (segment.curve && segment.k0 !== undefined && segment.k1 !== undefined)
+    return Math.max(0, segment.k1 - segment.k0);
+  return distanceKm(segment.from, segment.to);
+}
+
+/** v3.3.0: the point at `fraction` (0…1) of a flight segment – on its curve if it has one. */
+export function segmentPoint(segment: FlySegment, fraction: number): Point {
+  if (segment.curve && segment.k0 !== undefined && segment.k1 !== undefined) {
+    if (fraction <= 0)
+      return segment.k0 <= 0 ? segment.curve.a : curvePoint(segment.curve, segment.k0);
+    return curvePoint(
+      segment.curve,
+      segment.k0 + (segment.k1 - segment.k0) * Math.min(1, fraction),
+    );
+  }
+  return interpolate(segment.from, segment.to, fraction);
+}
+
+/** v3.3.0: the same point (a curve continues only towards the stop it was planned for). */
+function samePoint(a: Point, b: Point): boolean {
+  return a.lat === b.lat && a.lon === b.lon;
 }
 
 /** Before v0.5 an empty owl slept 10 hours and was full again (old plans without recovery). */
@@ -178,6 +233,11 @@ function bisect(length: number, test: (x: number) => boolean): number {
 
 function roundEnergy(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+/** v3.3.0: positions along a curve, 1 mm precise. */
+function roundKm(value: number): number {
+  return Math.round(value * 1e6) / 1e6;
 }
 
 /**
@@ -316,6 +376,12 @@ function run(
   let position = start.position;
   let energy = Math.max(0, Math.min(start.energy, profile.maxEnergy));
   let chickFlown = start.chickFlownMs ?? 0;
+  // v3.3.0: minimum flight time per leg (SPEC 9.4.7) – in ms of the plan, time scale included.
+  const minLegMs = ((profile.minLegMinutes ?? 0) * TIME.MINUTE) / scale;
+  let legMs = start.legMs ?? 0;
+  let carried = start.path;
+  /** Where on the current curve the owl is (for the probes of `sleepNeeded`). */
+  let onCurve: { curve: Curve; km: number } | undefined;
 
   const pause = (until: number, at: Point, after: number): void => {
     segments.push({
@@ -341,6 +407,9 @@ function run(
           at: t + ms,
           position: here,
           energy: Math.min(profile.maxEnergy, energy + regenPerMs * ms),
+          // v3.3.0: the probe flies on along the same leg (its minimum and its curve).
+          legMs,
+          ...(onCurve ? { path: onCurve } : {}),
         },
         [stop],
         env,
@@ -410,12 +479,33 @@ function run(
   }
   if (start.restUntil !== undefined && start.restUntil > t) rest(start.restUntil, position);
 
+  /**
+   * v3.3.0: the way of the leg to `stop` (SPEC 9.4.7). A wait point before a planned arrival is
+   * no leg of its own: straight there, the minimum counts on to the stop. A real stop gets what
+   * is left of the minimum – the rest of the curve the owl is on, if it still leads there.
+   */
+  const wayTo = (stop: RunStop, from: Point): LegPath => {
+    const continued = carried;
+    carried = undefined;
+    if (stop.holdMs !== undefined || minLegMs <= 0) return straightPath(from, stop.point);
+    const needKm = Math.max(0, minLegMs - legMs) * kmPerMs;
+    if (
+      continued &&
+      samePoint(continued.curve.b, stop.point) &&
+      Math.abs(continued.curve.len - continued.km - needKm) <= kmPerMs * 1000
+    )
+      return curvePath(continued.curve, continued.km);
+    return legPath(from, stop.point, needKm, curveSeed(from, stop.point, t));
+  };
+
   for (const stop of stops) {
     const from = position;
     const to = stop.point;
-    const total = distanceKm(from, to);
-    const pointAt = (km: number): Point =>
-      total < EPS_KM ? to : interpolate(from, to, km / total);
+    const way = wayTo(stop, from);
+    const total = way.total;
+    const pointAt = way.pointAt;
+    const curve = way.curve;
+    const offset = way.offset ?? 0;
     let km = 0;
     let open: { t0: number; km0: number; e0: number; phase: string } | undefined;
 
@@ -430,6 +520,7 @@ function run(
           to: roundPoint(pointAt(km)),
           e0: roundEnergy(open.e0),
           e1: roundEnergy(energy),
+          ...(curve ? { curve, k0: roundKm(offset + open.km0), k1: roundKm(offset + km) } : {}),
         });
       }
       open = undefined;
@@ -437,6 +528,7 @@ function run(
 
     while (km < total - EPS_KM) {
       const here = pointAt(km);
+      onCurve = curve ? { curve, km: offset + km } : undefined;
       let glide = false;
       if (adult && !unlimited && energy <= EPS_ENERGY) {
         energy = 0;
@@ -491,17 +583,21 @@ function run(
       open ??= { t0: t, km0: km, e0: energy, phase };
       km += step;
       t += step / kmPerMs;
+      legMs += step / kmPerMs;
       energy = Math.max(0, energy - rate * step);
       if (!adult) chickFlown += step / kmPerMs;
     }
     km = total;
     close();
+    onCurve = undefined;
     position = to;
     // v1.5.1: a wait point (no delivery): nap until it is time for the last stretch.
     if (stop.holdMs !== undefined) {
       if (!probe && stop.holdMs > 0) hold(t + stop.holdMs, to);
       continue;
     }
+    // v3.3.0: a real stop – the next leg starts its own minimum.
+    legMs = 0;
     arrivals.push({ index: stop.index, at: Math.round(t), energy: roundEnergy(energy) });
     segments.push({
       kind: 'stop',
@@ -575,7 +671,8 @@ export function positionAt(segments: readonly Segment[], at: number): PositionIn
   if (segment.kind === 'fly') {
     const fraction = segment.t1 > segment.t0 ? (at - segment.t0) / (segment.t1 - segment.t0) : 1;
     return {
-      position: interpolate(segment.from, segment.to, fraction),
+      // v3.3.0: along its curve for a curved leg (SPEC 9.4.7).
+      position: segmentPoint(segment, fraction),
       energy: segment.e0 + (segment.e1 - segment.e0) * fraction,
       phase: 'fly',
     };
@@ -628,6 +725,23 @@ export function stateAt(segments: readonly Segment[], at: number): FlightState |
     if (!s || s.kind === 'sleep') break;
     if (s.kind === 'fly') chickFlownMs += Math.min(at, s.t1) - s.t0;
   }
+  // v3.3.0: time in the air since the last real stop, and the curve the owl is on (9.4.7).
+  let legMs = 0;
+  let path: FlightState['path'];
+  let latest = true;
+  for (let i = index; i >= 0; i--) {
+    const s = segments[i];
+    if (!s || s.kind === 'stop') break;
+    if (s.kind !== 'fly' || at <= s.t0) continue;
+    const until = Math.min(at, s.t1);
+    legMs += until - s.t0;
+    // Only the latest flight part counts: after a straight part the owl is on no curve.
+    if (latest && s.curve && s.k0 !== undefined && s.k1 !== undefined) {
+      const fraction = s.t1 > s.t0 ? (until - s.t0) / (s.t1 - s.t0) : 1;
+      path = { curve: s.curve, km: s.k0 + (s.k1 - s.k0) * fraction };
+    }
+    latest = false;
+  }
   return {
     at,
     position: info.position,
@@ -636,6 +750,8 @@ export function stateAt(segments: readonly Segment[], at: number): FlightState |
     ...(restUntil !== undefined ? { restUntil } : {}),
     chickFlownMs: Math.max(0, chickFlownMs),
     ...(waiting ? { waiting: true } : {}),
+    ...(legMs > 0 ? { legMs } : {}),
+    ...(path ? { path } : {}),
   };
 }
 
@@ -651,12 +767,20 @@ export function segmentsUntil(segments: readonly Segment[], at: number): Segment
     const info = positionAt([segment], at);
     if (!info) break;
     if (segment.kind === 'fly') {
-      kept.push({
+      const cut = {
         ...segment,
         t1: Math.round(at),
         to: roundPoint(info.position),
         e1: roundEnergy(info.energy),
-      });
+      };
+      // v3.3.0: a curved part ends where on its curve the owl is now.
+      if (segment.curve && segment.k0 !== undefined && segment.k1 !== undefined) {
+        const fraction =
+          segment.t1 > segment.t0 ? (at - segment.t0) / (segment.t1 - segment.t0) : 1;
+        kept.push({ ...cut, k1: roundKm(segment.k0 + (segment.k1 - segment.k0) * fraction) });
+      } else {
+        kept.push(cut);
+      }
     }
     // v0.5: an adult's running sleep is cut at `at` (the re-plan decides anew how long it
     // still sleeps); a chick's rest is continued by the re-plan (pausedUntil).

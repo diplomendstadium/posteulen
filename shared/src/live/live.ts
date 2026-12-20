@@ -65,20 +65,25 @@ export function motionAt(
   track: LiveTrack,
   at: number,
 ): { readonly heading: number; readonly speed: number } | null {
-  for (const [t0, t1] of [
-    [at, at + PROBE_MS],
-    [at - PROBE_MS, at],
+  const half = PROBE_MS / 2;
+  for (const [t0, t1, both] of [
+    // v3.3.0: centred on `at` while the owl flies on both sides – exact on the curves of short
+    // legs (SPEC 9.4.7), where a probe ahead would point into the turn.
+    [at - half, at + half, true],
+    [at, at + PROBE_MS, false],
+    [at - PROBE_MS, at, false],
   ] as const) {
     const a = trackAt(track, t0);
     const b = trackAt(track, t1);
     if (!a || !b) continue;
+    if (both && !(a.flying && b.flying)) continue;
     const ga = toGrid(a.position);
     const gb = toGrid(b.position);
     const distance = gridDistance(ga, gb);
     if (distance < 0.01) continue;
     return {
       heading: Math.atan2(gb.e - ga.e, gb.n - ga.n),
-      speed: distance / (PROBE_MS / 1000),
+      speed: distance / ((t1 - t0) / 1000),
     };
   }
   return null;

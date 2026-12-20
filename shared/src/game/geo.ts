@@ -37,6 +37,37 @@ export function interpolate(a: Point, b: Point, fraction: number): Point {
   };
 }
 
+/** v3.3.0: initial bearing from a to b in degrees clockwise from north (0 for a = b). */
+export function bearingDeg(a: Point, b: Point): number {
+  const [lat1, lat2] = [a.lat * RAD, b.lat * RAD];
+  const dLon = (b.lon - a.lon) * RAD;
+  const y = Math.sin(dLon) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+  if (Math.abs(x) < 1e-15 && Math.abs(y) < 1e-15) return 0;
+  return Math.atan2(y, x) / RAD;
+}
+
+/** v3.3.0: the point `km` from `a` in the direction `bearing` (degrees) on the great circle. */
+export function destination(a: Point, bearing: number, km: number): Point {
+  if (km === 0) return a;
+  const delta = km / FLIGHT.EARTH_RADIUS_KM;
+  const theta = bearing * RAD;
+  const lat1 = a.lat * RAD;
+  const lon1 = a.lon * RAD;
+  const sinLat =
+    Math.sin(lat1) * Math.cos(delta) + Math.cos(lat1) * Math.sin(delta) * Math.cos(theta);
+  const lat2 = Math.asin(Math.max(-1, Math.min(1, sinLat)));
+  const lon2 =
+    lon1 +
+    Math.atan2(
+      Math.sin(theta) * Math.sin(delta) * Math.cos(lat1),
+      Math.cos(delta) - Math.sin(lat1) * sinLat,
+    );
+  // Longitudes stay in (−180°, 180°] across the date line.
+  const lon = ((((lon2 / RAD + 180) % 360) + 360) % 360) - 180;
+  return { lat: lat2 / RAD, lon: lon === -180 ? 180 : lon };
+}
+
 /** Rounds coordinates for storage (1e-4° ≈ 11 m). */
 export function roundPoint(p: Point): Point {
   return { lat: Math.round(p.lat * 1e4) / 1e4, lon: Math.round(p.lon * 1e4) / 1e4 };
