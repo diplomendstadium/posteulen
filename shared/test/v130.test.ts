@@ -92,7 +92,10 @@ describe('rescue centre (SPEC 8.13, 9.8)', () => {
     const ids = wildSpecies().map((species) => species.id);
     expect(ids).not.toContain('phoenix');
     expect(ids).not.toContain('virginiauhu');
-    expect(ids).toHaveLength(SPECIES.length - 2);
+    // v3.3.0: neither the two rare species (only from bots and vouchers).
+    expect(ids).not.toContain('zimtwangenkauz');
+    expect(ids).not.toContain('moosohreule');
+    expect(ids).toHaveLength(SPECIES.length - 4);
     // v3.0.1: picked from one half by price (tests in v301.test.ts).
     expect(pickWildSpecies(0, 'cheap').id).toBe('waldkauz');
     expect(pickWildSpecies(0.9999999, 'dear').id).toBe('riesenfischuhu');

@@ -41,6 +41,7 @@ const DE = {
   eventMove: '• einen Umzug von {bot} an einen neuen Wohnort',
   eventGold: '• ein Geschenk: {gold} für jeden Spieler',
   eventOwl: '• ein Geschenk: eine Eule ({species}) für jeden Spieler',
+  eventChick: '• ein Geschenk: ein Küken ({species}) für jeden Spieler',
   eventBiscuits: '• {count} Eulenkekse für den Beutel jedes Spielers',
   eventTreats: '• {count} Leckerlis für den Beutel jedes Spielers',
   eventMealworms: '• {count} Mehlwürmer für den Beutel jedes Spielers',
@@ -93,6 +94,7 @@ const EN: typeof DE = {
   eventMove: '• a move of {bot} to a new home',
   eventGold: '• a gift: {gold} for every player',
   eventOwl: '• a gift: an owl ({species}) for every player',
+  eventChick: '• a gift: a chick ({species}) for every player',
   eventBiscuits: '• {count} owl biscuits for the pouch of every player',
   eventTreats: '• {count} treats for the pouch of every player',
   eventMealworms: '• {count} mealworms for the pouch of every player',
@@ -167,8 +169,16 @@ export function adminInfoText(
       if (params['move'] === 1) items.push(fill(w.eventMove, { bot }));
       if (typeof params['gold'] === 'number')
         items.push(fill(w.eventGold, { gold: tools.gold(params['gold']) }));
+      // v3.3.0: several species (one of them for every player), possibly as chicks.
       if (typeof params['species'] === 'string')
-        items.push(fill(w.eventOwl, { species: tools.species(params['species']) }));
+        items.push(
+          fill(params['chick'] === 1 ? w.eventChick : w.eventOwl, {
+            species: params['species']
+              .split(',')
+              .map((id) => tools.species(id))
+              .join(' / '),
+          }),
+        );
       if (typeof params['biscuits'] === 'number')
         items.push(fill(w.eventBiscuits, { count: params['biscuits'] }));
       if (typeof params['treats'] === 'number')

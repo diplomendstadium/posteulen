@@ -7,6 +7,8 @@
    * and context change (only letters nobody has read yet, SPEC 10.8).
    * v1.5.3: saving such a change needs the password of the control centre once more (and the
    * code of the second factor, if it is on) – it may cost many AI calls.
+   * v3.3.0: an owl gift of several species (each player gets one at random), as chicks, with
+   * automatic names and – for 2 or 3 species – letter texts of their own per species.
    */
   import { onMount } from 'svelte';
   import { CENTRAL_BOTS, LETTER, TIME } from '@posteulen/shared/constants.ts';
@@ -18,7 +20,8 @@
   import BotMap from './BotMap.svelte';
   import LetterPreview from './LetterPreview.svelte';
   import { deviceTimeZone, fromLocalInput, toLocalInput } from './lib/format.ts';
-  import type { BotView, EventLetter, EventView } from './lib/types.ts';
+  import { owlGiftSummary } from './lib/gift.ts';
+  import type { BotView, EventLetter, EventView, LetterSet, OwlGift } from './lib/types.ts';
 
   let {
     bot,
@@ -81,9 +84,72 @@
           : 5,
   );
   let giftGold = $state(start?.gift && 'gold' in start.gift ? start.gift.gold / 10 : 1);
-  let giftSpecies = $state(
-    start?.gift && 'species' in start.gift ? start.gift.species : 'waldkauz',
+  const startOwl: OwlGift | null = start?.gift && 'species' in start.gift ? start.gift : null;
+  // v3.3.0: one or several species, chick, naming (SPEC 10.8).
+  let giftSpecies = $state<string[]>(
+    startOwl
+      ? Array.isArray(startOwl.species)
+        ? [...startOwl.species]
+        : [startOwl.species as unknown as string]
+      : ['waldkauz'],
   );
+  let giftChick = $state(startOwl?.chick ?? false);
+  let naming = $state<OwlGift['naming']>(startOwl?.naming ?? 'recipient');
+  let namesMale = $state(startOwl?.names?.m.join('\n') ?? '');
+  let namesFemale = $state(startOwl?.names?.f.join('\n') ?? '');
+  const emptySet = (): LetterSet => ({
+    de: { first: '', follow: '' },
+    en: { first: '', follow: '' },
+  });
+  /** Texts per species – kept for every species once typed, also while it is not chosen. */
+  let speciesTexts = $state<Record<string, LetterSet>>(
+    structuredClone($state.snapshot(start?.letter?.speciesTexts) ?? {}) as Record<
+      string,
+      LetterSet
+    >,
+  );
+  let bySpecies = $state(start?.letter?.speciesTexts !== undefined);
+  const textsPossible = $derived(
+    giftKind === 'owl' &&
+      giftSpecies.length >= CENTRAL_BOTS.SPECIES_TEXTS_MIN &&
+      giftSpecies.length <= CENTRAL_BOTS.SPECIES_TEXTS_MAX,
+  );
+  const perSpecies = $derived(textsPossible && bySpecies);
+  $effect.pre(() => {
+    if (!perSpecies) return;
+    for (const id of giftSpecies) if (!speciesTexts[id]) speciesTexts[id] = emptySet();
+  });
+  let previewSpecies = $state(startOwl ? String(startOwl.species[0] ?? '') : 'waldkauz');
+  const shownSpecies = $derived(
+    giftSpecies.includes(previewSpecies) ? previewSpecies : (giftSpecies[0] ?? ''),
+  );
+  /** The texts the preview and the AI test use: of the chosen species, or the common ones. */
+  const shownSet = $derived(
+    perSpecies ? (speciesTexts[shownSpecies] ?? letter.texts) : letter.texts,
+  );
+
+  function toggleSpecies(id: string, on: boolean): void {
+    giftSpecies = on
+      ? SPECIES.filter((item) => item.id === id || giftSpecies.includes(item.id)).map(
+          (item) => item.id,
+        )
+      : giftSpecies.filter((other) => other !== id);
+  }
+
+  function nameLines(text: string): string[] {
+    return text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line !== '');
+  }
+
+  /** The texts per species of the chosen species, if the event has them. */
+  function chosenSets(): Record<string, LetterSet> | undefined {
+    if (!perSpecies) return undefined;
+    const sets: Record<string, LetterSet> = {};
+    for (const id of giftSpecies) sets[id] = $state.snapshot(speciesTexts[id] ?? emptySet());
+    return sets;
+  }
   let context = $state(start?.context ?? '');
 
   let previewLanguage = $state<'de' | 'en'>('de');
@@ -102,7 +168,7 @@
     giftKind === 'gold'
       ? fill(t.centre.summaryGold, { amount: String(giftGold) })
       : giftKind === 'owl'
-        ? fill(t.centre.summaryOwl, { species: speciesName(giftSpecies) })
+        ? owlGiftSummary({ species: [shownSpecies], chick: giftChick })
         : giftKind === 'biscuits'
           ? fill(t.centre.summaryBiscuits, { count: giftCount })
           : giftKind === 'treats'
@@ -112,6 +178,13 @@
               : null,
   );
 
+  function letterBody(): EventLetter {
+    const plain = $state.snapshot(letter) as EventLetter;
+    delete plain.speciesTexts;
+    const sets = chosenSets();
+    return sets ? { ...plain, speciesTexts: sets } : plain;
+  }
+
   function body() {
     return {
       dueAt: dueMs,
@@ -119,12 +192,20 @@
         withMove && moveLat !== null && moveLon !== null
           ? { lat: Number(moveLat), lon: Number(moveLon) }
           : null,
-      letter: withLetter ? $state.snapshot(letter) : null,
+      letter: withLetter ? letterBody() : null,
       gift:
         giftKind === 'gold'
           ? { gold: Math.round(Number(giftGold) * 10) }
           : giftKind === 'owl'
-            ? { species: giftSpecies }
+            ? {
+                species: [...giftSpecies],
+                chick: giftChick,
+                naming,
+                names:
+                  naming === 'event'
+                    ? { m: nameLines(namesMale), f: nameLines(namesFemale) }
+                    : null,
+              }
             : giftKind === 'biscuits'
               ? { biscuits: Math.round(Number(giftCount)) }
               : giftKind === 'treats'
@@ -157,28 +238,40 @@
    */
   async function completeTexts(): Promise<false | string | undefined> {
     if (!withLetter) return undefined;
-    const filled = fields.filter(([language, variant]) => letter.texts[language][variant].trim());
-    const only = filled.length === 1 ? filled[0] : undefined;
-    if (!only) return undefined;
+    // v3.3.0: every set of texts on its own (the common one or one per species).
+    const sets = perSpecies
+      ? giftSpecies.map((id) => speciesTexts[id]).filter((set) => set !== undefined)
+      : [letter.texts];
+    const single = sets
+      .map((set) => ({
+        set,
+        filled: fields.filter(([language, variant]) => set[language][variant].trim()),
+      }))
+      .filter((item) => item.filled.length === 1);
+    if (single.length === 0) return undefined;
     if (!confirm(t.centre.oneTextConfirm)) return false;
-    const [language, variant] = only;
-    const text = letter.texts[language][variant];
-    const other = language === 'de' ? 'en' : 'de';
-    letter.texts[language] = { first: text, follow: text };
-    let translated = text;
     let note: string | undefined;
-    try {
-      const result = await api<{ text?: string; problem?: string }>(
-        'POST',
-        `/api/bots/${bot.id}/translate`,
-        { to: other, text },
-      );
-      if (result.text) translated = result.text;
-      else if (result.problem !== 'no_key') note = t.centre.oneTextUntranslated;
-    } catch {
-      note = t.centre.oneTextUntranslated;
+    for (const { set, filled } of single) {
+      const only = filled[0];
+      if (!only) continue;
+      const [language, variant] = only;
+      const text = set[language][variant];
+      const other = language === 'de' ? 'en' : 'de';
+      set[language] = { first: text, follow: text };
+      let translated = text;
+      try {
+        const result = await api<{ text?: string; problem?: string }>(
+          'POST',
+          `/api/bots/${bot.id}/translate`,
+          { to: other, text },
+        );
+        if (result.text) translated = result.text;
+        else if (result.problem !== 'no_key') note = t.centre.oneTextUntranslated;
+      } catch {
+        note = t.centre.oneTextUntranslated;
+      }
+      set[other] = { first: translated, follow: translated };
     }
-    letter.texts[other] = { first: translated, follow: translated };
     return note;
   }
 
@@ -206,7 +299,11 @@
           `/api/bots/${bot.id}/events/${event.id}/content`,
           {
             letter: withLetter
-              ? { texts: $state.snapshot(letter.texts), media: $state.snapshot(letter.media) }
+              ? {
+                  texts: $state.snapshot(letter.texts),
+                  media: $state.snapshot(letter.media),
+                  ...(chosenSets() ? { speciesTexts: chosenSets() } : {}),
+                }
               : null,
             context,
             token: checked.token,
@@ -247,9 +344,9 @@
           language: previewLanguage,
           variant: 'follow',
           planned:
-            letter.texts[previewLanguage].follow.trim() !== ''
-              ? letter.texts[previewLanguage].follow
-              : letter.texts[previewLanguage === 'de' ? 'en' : 'de'].follow,
+            shownSet[previewLanguage].follow.trim() !== ''
+              ? shownSet[previewLanguage].follow
+              : shownSet[previewLanguage === 'de' ? 'en' : 'de'].follow,
           context,
           playerLetter: aiLetter,
           ...(Number.isFinite(dueMs) ? { dueAt: dueMs } : {}),
@@ -331,15 +428,47 @@
           <option value="loan">{t.centre.owlLoan}</option>
         </select>
       {/if}
-      {#each fields as [language, variant, label] (label)}
-        <label for={`text-${language}-${variant}`}>{t.centre[label]}</label>
-        <textarea
-          id={`text-${language}-${variant}`}
-          rows="5"
-          maxlength={max}
-          bind:value={letter.texts[language][variant]}></textarea>
-        <p class="hint">{Array.from(letter.texts[language][variant]).length} / {max}</p>
-      {/each}
+      {#if textsPossible && !started}
+        <label class="choice">
+          <input type="checkbox" bind:checked={bySpecies} data-testid="species-texts" />
+          {t.centre.speciesTexts}
+        </label>
+      {/if}
+      {#if perSpecies}
+        <p class="hint">{t.centre.speciesTextsHint}</p>
+        {#each giftSpecies as id (id)}
+          {#if speciesTexts[id]}
+            {@const set = speciesTexts[id]}
+            <fieldset class="species-texts" data-testid={`species-texts-${id}`}>
+              <legend>{speciesName(id)}</legend>
+              {#each fields as [language, variant, label] (label)}
+                <label for={`text-${id}-${language}-${variant}`}>
+                  {fill(t.centre.speciesTextLabel, {
+                    species: speciesName(id),
+                    field: t.centre[label],
+                  })}
+                </label>
+                <textarea
+                  id={`text-${id}-${language}-${variant}`}
+                  rows="4"
+                  maxlength={max}
+                  bind:value={set[language][variant]}></textarea>
+                <p class="hint">{Array.from(set[language][variant]).length} / {max}</p>
+              {/each}
+            </fieldset>
+          {/if}
+        {/each}
+      {:else}
+        {#each fields as [language, variant, label] (label)}
+          <label for={`text-${language}-${variant}`}>{t.centre[label]}</label>
+          <textarea
+            id={`text-${language}-${variant}`}
+            rows="5"
+            maxlength={max}
+            bind:value={letter.texts[language][variant]}></textarea>
+          <p class="hint">{Array.from(letter.texts[language][variant]).length} / {max}</p>
+        {/each}
+      {/if}
       <p>{t.centre.pictures}</p>
       <ul class="pictures">
         {#each letter.media as id (id)}
@@ -398,12 +527,49 @@
         <label for="gift-gold">{t.centre.giftAmount}</label>
         <input id="gift-gold" type="number" min="0.1" max="100" step="0.1" bind:value={giftGold} />
       {:else if giftKind === 'owl'}
-        <label for="gift-species">{t.centre.giftSpecies}</label>
-        <select id="gift-species" bind:value={giftSpecies}>
-          {#each species as item (item.id)}<option value={item.id}>
+        <fieldset class="species-list" data-testid="gift-species">
+          <legend>{t.centre.giftSpecies}</legend>
+          {#each species as item (item.id)}
+            <label class="choice">
+              <input
+                type="checkbox"
+                value={item.id}
+                checked={giftSpecies.includes(item.id)}
+                onchange={(change) => toggleSpecies(item.id, change.currentTarget.checked)}
+              />
               {speciesName(item.id)}
-            </option>{/each}
-        </select>
+            </label>
+          {/each}
+        </fieldset>
+        <label class="choice">
+          <input type="checkbox" bind:checked={giftChick} data-testid="gift-chick" />
+          {t.centre.giftChick}
+        </label>
+        {#if giftChick}<p class="hint">{t.centre.giftChickHint}</p>{/if}
+        <p class="hint">{t.centre.giftOwlLimit}</p>
+        <fieldset data-testid="gift-naming">
+          <legend>{t.centre.naming}</legend>
+          <label class="choice">
+            <input type="radio" value="recipient" bind:group={naming} />
+            {t.centre.namingRecipient}
+          </label>
+          <label class="choice">
+            <input type="radio" value="standard" bind:group={naming} />
+            {t.centre.namingStandard}
+          </label>
+          <label class="choice">
+            <input type="radio" value="event" bind:group={naming} />
+            {t.centre.namingEvent}
+          </label>
+          {#if naming === 'event'}
+            <p class="hint">{t.centre.namesHint}</p>
+            <label for="names-male">{t.centre.namesMale}</label>
+            <textarea id="names-male" rows="5" bind:value={namesMale}></textarea>
+            <label for="names-female">{t.centre.namesFemale}</label>
+            <textarea id="names-female" rows="5" bind:value={namesFemale}></textarea>
+          {/if}
+        </fieldset>
+        {#if !withLetter}<p class="hint" role="note">{t.centre.giftOwlNeedsLetter}</p>{/if}
       {:else if giftKind === 'biscuits' || giftKind === 'treats' || giftKind === 'mealworms'}
         <label for="gift-count">{t.centre.giftCount}</label>
         <input
@@ -444,6 +610,14 @@
             <option value="follow">{t.centre.variantFollow}</option>
           </select>
         </label>
+        {#if giftKind === 'owl' && giftSpecies.length > 1}
+          <label>
+            {t.centre.previewSpecies}
+            <select bind:value={previewSpecies} data-testid="preview-species">
+              {#each giftSpecies as id (id)}<option value={id}>{speciesName(id)}</option>{/each}
+            </select>
+          </label>
+        {/if}
       </div>
       <button class="button secondary" type="button" onclick={() => (showPreview = !showPreview)}>
         {t.centre.preview}
@@ -451,7 +625,7 @@
       {#if showPreview}
         <LetterPreview
           name={bot.name}
-          text={letter.texts[previewLanguage][previewVariant]}
+          text={shownSet[previewLanguage][previewVariant]}
           parchment={letter.parchment}
           media={letter.media}
           gift={giftText}
@@ -549,6 +723,16 @@
     gap: 0.5rem;
     align-items: center;
     min-height: 2.75rem;
+  }
+
+  .species-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0 1rem;
+  }
+
+  .species-list legend {
+    grid-column: 1 / -1;
   }
 
   .pictures {

@@ -27,7 +27,12 @@ describe('Texte von v0.3', () => {
   });
 
   it('jede Kaufeule hat eine Beschreibung ohne die gelieferten Tippfehler', () => {
-    expect(Object.keys(SPECIES_DESCRIPTIONS).sort()).toEqual(SPECIES.map((s) => s.id).sort());
+    // v3.3.0: the rare species are not in the menagerie – the only place descriptions appear.
+    expect(Object.keys(SPECIES_DESCRIPTIONS).sort()).toEqual(
+      SPECIES.filter((s) => !s.notForSale)
+        .map((s) => s.id)
+        .sort(),
+    );
     for (const text of Object.values(SPECIES_DESCRIPTIONS)) {
       expect(text.length).toBeGreaterThan(200);
       expect(text).not.toMatch(/ {2}|hhauch|mit mit|Leckeri\b|wird ist|Ein gerösteten|Blassuhu/);

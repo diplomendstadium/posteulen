@@ -13,7 +13,7 @@ import { normalizeName } from '@posteulen/shared/names.ts';
 import type { Context } from '../context.ts';
 import { HttpError } from '../http/errors.ts';
 import { addSystemMessage } from '../messages/system.ts';
-import { centralBot, eventById } from '../central/model.ts';
+import { centralBot, eventById, giftOwlsOf } from '../central/model.ts';
 import { adminInfoRecipients, pruneAdminInfo, sendAdminInfo } from './admin-info-store.ts';
 
 export { scheduleEventNotice } from './admin-info-store.ts';
@@ -122,7 +122,11 @@ export function eventNotice(ctx: Context, eventId: string): Record<string, strin
     move: event.move_lat !== null ? 1 : 0,
   };
   if (event.gift_gold !== null) params['gold'] = event.gift_gold;
-  if (event.gift_species !== null) params['species'] = event.gift_species;
+  const owls = giftOwlsOf(event);
+  if (owls) {
+    params['species'] = owls.species.join(',');
+    if (owls.chick) params['chick'] = 1;
+  }
   if (event.gift_biscuits !== null) params['biscuits'] = event.gift_biscuits;
   if (event.gift_treats !== null) params['treats'] = event.gift_treats;
   if (event.gift_mealworms !== null) params['mealworms'] = event.gift_mealworms;

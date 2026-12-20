@@ -4,8 +4,14 @@
  * they ran, only their texts, pictures and context (v1.5.2, `event-changes.ts`). There are no
  * repeating events.
  */
-import { checkBotName } from '@posteulen/shared/names.ts';
-import type { BotSettingsType, EventInputType } from '@posteulen/shared/schemas/bots.ts';
+import { CENTRAL_BOTS } from '@posteulen/shared/constants.ts';
+import { cargoOf } from '@posteulen/shared/game/owls.ts';
+import { checkBotName, checkOwlName } from '@posteulen/shared/names.ts';
+import type {
+  BotSettingsType,
+  EventInputType,
+  OwlGiftType,
+} from '@posteulen/shared/schemas/bots.ts';
 import { letterTextError } from '@posteulen/shared/text-rules.ts';
 import type { Context } from '../context.ts';
 import { HttpError } from '../http/errors.ts';
@@ -15,10 +21,14 @@ import {
   botSpeciesAllowed,
   centralBot,
   eventById,
+  giftOwlsOf,
   mediaOf,
+  speciesTextsField,
   validBotHome,
   type CentralBotRow,
   type EventRow,
+  type GiftOwls,
+  type LetterSet,
 } from './model.ts';
 import { pruneMedia } from './media.ts';
 import { rerouteForMove } from '../flights/service.ts';
@@ -128,19 +138,32 @@ export function changeState(
 export function checkLetter(
   ctx: Context,
   botId: string,
-  letter: Pick<NonNullable<EventInputType['letter']>, 'texts' | 'media'>,
+  letter: Pick<NonNullable<EventInputType['letter']>, 'texts' | 'media' | 'speciesTexts'>,
   parchment: 'small' | 'large',
+  gift: GiftOwls | null,
 ): void {
-  const texts = [
-    letter.texts.de.first,
-    letter.texts.de.follow,
-    letter.texts.en.first,
-    letter.texts.en.follow,
-  ];
-  for (const text of texts) {
-    const error = letterTextError(text, parchment);
-    if (error) throw new HttpError(400, error === 'too_long' ? 'letter_too_long' : 'event_texts');
+  const sets = letter.speciesTexts ? Object.values(letter.speciesTexts) : [];
+  if (letter.speciesTexts) {
+    // v3.3.0: texts of their own only for an owl gift of 2 or 3 species, one set for each.
+    const keys = Object.keys(letter.speciesTexts).sort();
+    const species = [...(gift?.species ?? [])].sort();
+    if (
+      species.length < CENTRAL_BOTS.SPECIES_TEXTS_MIN ||
+      species.length > CENTRAL_BOTS.SPECIES_TEXTS_MAX ||
+      keys.join() !== species.join()
+    )
+      throw new HttpError(400, 'bad_request');
   }
+  const check = (set: LetterSet, optional: boolean): void => {
+    for (const text of [set.de.first, set.de.follow, set.en.first, set.en.follow]) {
+      const error = letterTextError(text, parchment);
+      // The common texts are not used with texts per species: they may stay empty.
+      if (!error || (optional && error === 'empty')) continue;
+      throw new HttpError(400, error === 'too_long' ? 'letter_too_long' : 'event_texts');
+    }
+  };
+  check(letter.texts, sets.length > 0);
+  for (const set of sets) check(set, false);
   if (new Set(letter.media).size !== letter.media.length) throw new HttpError(400, 'bad_request');
   for (const media of letter.media) {
     if (!ctx.db.get('SELECT 1 FROM central_bot_media WHERE id = ? AND bot_id = ?', media, botId))
@@ -148,11 +171,50 @@ export function checkLetter(
   }
 }
 
-/** Columns of an event from the form (checked like every letter, SPEC 5.9, 10.8). */
+/** v3.3.0: one list of names of an event – trimmed, checked, every name once (SPEC 10.8). */
+function giftNameList(names: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const list: string[] = [];
+  for (const raw of names) {
+    const trimmed = raw.normalize('NFC').trim();
+    if (trimmed === '') continue;
+    const checked = checkOwlName(trimmed);
+    if (typeof checked === 'string') throw new HttpError(400, 'gift_name_invalid');
+    if (seen.has(checked.key)) continue;
+    seen.add(checked.key);
+    list.push(checked.display);
+  }
+  if (list.length === 0) throw new HttpError(400, 'gift_names_missing');
+  if (list.length > CENTRAL_BOTS.GIFT_NAMES_MAX) throw new HttpError(400, 'bad_request');
+  return list;
+}
+
+/** v3.3.0: the owl gift of the form, checked (species of bots, names of the event's list). */
+function giftOwls(gift: OwlGiftType): GiftOwls {
+  const species = typeof gift.species === 'string' ? [gift.species] : gift.species;
+  if (new Set(species).size !== species.length || !species.every(botSpeciesAllowed))
+    throw new HttpError(400, 'bad_request');
+  const naming = gift.naming ?? 'recipient';
+  const names =
+    naming === 'event'
+      ? {
+          m: giftNameList(gift.names?.m ?? []),
+          f: giftNameList(gift.names?.f ?? []),
+        }
+      : null;
+  return { species, chick: gift.chick === true, naming, names };
+}
+
+/**
+ * Columns of an event from the form (checked like every letter, SPEC 5.9, 10.8). `planned`:
+ * an event still to run – v3.3.0: then an owl gift needs a letter, and a chick a carrier that
+ * carries gold (events from before stay as they are in the archive).
+ */
 export function eventColumns(
   ctx: Context,
   botId: string,
   input: EventInputType,
+  planned = true,
 ): Omit<
   EventRow,
   | 'id'
@@ -172,9 +234,18 @@ export function eventColumns(
   if (!input.move && !input.letter && !input.gift) throw new HttpError(400, 'event_empty');
   if (input.move && !validBotHome(ctx, input.move.lat, input.move.lon))
     throw new HttpError(400, 'home_not_land');
-  if (input.letter) checkLetter(ctx, botId, input.letter, input.letter.parchment);
-  if (input.gift && 'species' in input.gift && !botSpeciesAllowed(input.gift.species))
-    throw new HttpError(400, 'bad_request');
+  const owls = input.gift && 'species' in input.gift ? giftOwls(input.gift) : null;
+  if (input.letter) checkLetter(ctx, botId, input.letter, input.letter.parchment, owls);
+  // v3.3.0: every owl gift comes with a letter (SPEC 10.8).
+  if (owls && !input.letter && planned) throw new HttpError(400, 'gift_owl_needs_letter');
+  if (owls?.chick && planned) {
+    // v3.3.0: a chick does not fly itself – the bot's own owl must carry gold (SPEC 10.8).
+    const bot = centralBot(ctx, botId);
+    const mode = input.letter?.owlMode ?? 'default';
+    const own = mode === 'own' || (mode === 'default' && bot?.owl_mode === 'own');
+    if (own && (!bot?.owl_species || cargoOf(bot.owl_species) !== 'gold'))
+      throw new HttpError(400, 'gift_chick_carrier');
+  }
   // v1.3.1: owl biscuits and treats (v1.5.1 also mealworms) are put into a letter (SPEC 10.8).
   if (
     input.gift &&
@@ -194,12 +265,29 @@ export function eventColumns(
     context: input.context,
     owl_mode: input.letter?.owlMode ?? 'default',
     gift_gold: input.gift && 'gold' in input.gift ? input.gift.gold : null,
-    gift_species: input.gift && 'species' in input.gift ? input.gift.species : null,
+    gift_species: owls?.species[0] ?? null,
+    gift_owls: owls ? JSON.stringify(owls) : null,
+    species_texts: input.letter?.speciesTexts
+      ? JSON.stringify(normalizedSets(input.letter.speciesTexts))
+      : null,
     gift_biscuits: input.gift && 'biscuits' in input.gift ? input.gift.biscuits : null,
     gift_treats: input.gift && 'treats' in input.gift ? input.gift.treats : null,
     gift_mealworms: input.gift && 'mealworms' in input.gift ? input.gift.mealworms : null,
     media: JSON.stringify(input.letter?.media ?? []),
   };
+}
+
+export function normalizedSets(
+  sets: Readonly<Record<string, LetterSet>>,
+): Record<string, LetterSet> {
+  const result: Record<string, LetterSet> = {};
+  for (const [species, set] of Object.entries(sets)) {
+    result[species] = {
+      de: { first: set.de.first.normalize('NFC'), follow: set.de.follow.normalize('NFC') },
+      en: { first: set.en.first.normalize('NFC'), follow: set.en.follow.normalize('NFC') },
+    };
+  }
+  return result;
 }
 
 export function insertEvent(
@@ -209,15 +297,15 @@ export function insertEvent(
   now: number,
   options: { id?: string; state?: EventRow['state'] } = {},
 ): string {
-  const columns = eventColumns(ctx, botId, input);
-  const id = options.id ?? randomId();
   const state = options.state ?? 'planned';
+  const columns = eventColumns(ctx, botId, input, state === 'planned');
+  const id = options.id ?? randomId();
   ctx.db.run(
     `INSERT INTO central_bot_events (id, bot_id, due_at, state, move_lat, move_lon, has_letter, parchment,
                                      text_first_de, text_first_en, text_follow_de, text_follow_en, context,
-                                     owl_mode, gift_gold, gift_species, gift_biscuits, gift_treats, gift_mealworms, media,
-                                     created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                                     owl_mode, gift_gold, gift_species, gift_owls, species_texts, gift_biscuits,
+                                     gift_treats, gift_mealworms, media, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     botId,
     input.dueAt,
@@ -234,6 +322,8 @@ export function insertEvent(
     columns.owl_mode,
     columns.gift_gold,
     columns.gift_species,
+    columns.gift_owls,
+    columns.species_texts,
     columns.gift_biscuits,
     columns.gift_treats,
     columns.gift_mealworms,
@@ -272,8 +362,8 @@ export function updateEvent(
   ctx.db.run(
     `UPDATE central_bot_events SET due_at = ?, move_lat = ?, move_lon = ?, has_letter = ?, parchment = ?,
             text_first_de = ?, text_first_en = ?, text_follow_de = ?, text_follow_en = ?, context = ?,
-            owl_mode = ?, gift_gold = ?, gift_species = ?, gift_biscuits = ?, gift_treats = ?,
-            gift_mealworms = ?, media = ?,
+            owl_mode = ?, gift_gold = ?, gift_species = ?, gift_owls = ?, species_texts = ?,
+            gift_biscuits = ?, gift_treats = ?, gift_mealworms = ?, media = ?,
             updated_at = ?
       WHERE id = ? AND state = 'planned'`,
     input.dueAt,
@@ -289,6 +379,8 @@ export function updateEvent(
     columns.owl_mode,
     columns.gift_gold,
     columns.gift_species,
+    columns.gift_owls,
+    columns.species_texts,
     columns.gift_biscuits,
     columns.gift_treats,
     columns.gift_mealworms,
@@ -318,17 +410,29 @@ export function deleteEvent(ctx: Context, bot: CentralBotRow, eventId: string, n
 export function eventGift(
   event: Pick<
     EventRow,
-    'gift_gold' | 'gift_species' | 'gift_biscuits' | 'gift_treats' | 'gift_mealworms'
+    'gift_gold' | 'gift_species' | 'gift_owls' | 'gift_biscuits' | 'gift_treats' | 'gift_mealworms'
   >,
 ):
   | { gold: number }
-  | { species: string }
+  | {
+      species: string[];
+      chick: boolean;
+      naming: GiftOwls['naming'];
+      names: { m: string[]; f: string[] } | null;
+    }
   | { biscuits: number }
   | { treats: number }
   | { mealworms: number }
   | null {
   if (event.gift_gold !== null) return { gold: event.gift_gold };
-  if (event.gift_species !== null) return { species: event.gift_species };
+  const owls = giftOwlsOf(event);
+  if (owls)
+    return {
+      species: [...owls.species],
+      chick: owls.chick,
+      naming: owls.naming,
+      names: owls.names ? { m: [...owls.names.m], f: [...owls.names.f] } : null,
+    };
   if (event.gift_biscuits !== null) return { biscuits: event.gift_biscuits };
   if (event.gift_treats !== null) return { treats: event.gift_treats };
   if (event.gift_mealworms !== null) return { mealworms: event.gift_mealworms };
@@ -355,6 +459,7 @@ export function eventView(event: EventRow): Record<string, unknown> {
               en: { first: event.text_first_en, follow: event.text_follow_en },
             },
             media: mediaOf(event),
+            ...speciesTextsField(event),
           }
         : null,
     gift: eventGift(event),

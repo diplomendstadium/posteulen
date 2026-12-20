@@ -240,7 +240,7 @@ describe('the most own owls (v1.4, SPEC 9.2.3)', () => {
     expect(systemTypes(anna).filter((type) => type === 'clutch_lot')).toHaveLength(chicks.length);
   });
 
-  it('a healed wild owl of a full player and an owl of a bot fly off into freedom', async () => {
+  it('a healed wild owl of a full player flies off into freedom (v3.3.0: owls of bot events move in)', async () => {
     fillOwls(anna, maxOwnOwls());
     const wild = (await anna.agent.json<{ wild: { id: string }[] }>('GET', '/api/rescue')).body
       .wild[0]!;

@@ -4,8 +4,9 @@
    * v1.5.2: their texts, pictures and context can still change (only unread letters), and they
    * can be deleted for good after a fresh login (SPEC 10.10).
    */
-  import { fill, speciesName, t } from '../../admin/src/lib/i18n.svelte.ts';
+  import { fill, t } from '../../admin/src/lib/i18n.svelte.ts';
   import { dateTime, gold } from './lib/format.ts';
+  import { owlGiftSummary } from './lib/gift.ts';
   import EventForm from './EventForm.svelte';
   import EventPurge from './EventPurge.svelte';
   import EventReach from './EventReach.svelte';
@@ -61,7 +62,7 @@
             {fill(t.centre.summaryGold, { amount: gold(event.gift.gold) })}
           </p>{/if}
         {#if event.gift && 'species' in event.gift}<p>
-            {fill(t.centre.summaryOwl, { species: speciesName(event.gift.species) })}
+            {owlGiftSummary(event.gift)}
           </p>{/if}
         {#if event.gift && 'biscuits' in event.gift}<p>
             {fill(t.centre.summaryBiscuits, { count: event.gift.biscuits })}

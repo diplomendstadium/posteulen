@@ -16,12 +16,13 @@ import type { Context } from '../context.ts';
 import { HttpError } from '../http/errors.ts';
 import { languageOf } from '../accounts/language.ts';
 import { finishFlight, loadFlight, routeOf, turnBack } from '../flights/service.ts';
-import { checkLetter, deleteEvent } from './admin.ts';
+import { checkLetter, deleteEvent, normalizedSets } from './admin.ts';
 import { ownOwlFree } from './flights.ts';
 import { pruneMedia } from './media.ts';
 import {
   eventById,
   eventText,
+  giftOwlsOf,
   mediaOf,
   parchmentFor,
   type CentralBotRow,
@@ -59,15 +60,20 @@ export function editStartedEvent(
   if (event?.bot_id !== bot.id) throw new HttpError(404, 'not_found');
   if (event.state === 'planned') throw new HttpError(409, 'event_planned');
   if ((input.letter !== null) !== (event.has_letter === 1)) throw new HttpError(400, 'bad_request');
-  if (input.letter) checkLetter(ctx, bot.id, input.letter, event.parchment);
+  // v3.3.0: texts per species stay texts per species, for the same species (SPEC 10.8).
+  if ((input.letter?.speciesTexts !== undefined) !== (event.species_texts !== null) && input.letter)
+    throw new HttpError(400, 'bad_request');
+  if (input.letter) checkLetter(ctx, bot.id, input.letter, event.parchment, giftOwlsOf(event));
   const texts = input.letter?.texts;
+  const sets = input.letter?.speciesTexts;
   ctx.db.run(
     `UPDATE central_bot_events SET text_first_de = ?, text_first_en = ?, text_follow_de = ?, text_follow_en = ?,
-            media = ?, context = ?, updated_at = ? WHERE id = ?`,
+            species_texts = ?, media = ?, context = ?, updated_at = ? WHERE id = ?`,
     texts?.de.first.normalize('NFC') ?? event.text_first_de,
     texts?.en.first.normalize('NFC') ?? event.text_first_en,
     texts?.de.follow.normalize('NFC') ?? event.text_follow_de,
     texts?.en.follow.normalize('NFC') ?? event.text_follow_en,
+    sets ? JSON.stringify(normalizedSets(sets)) : event.species_texts,
     input.letter ? JSON.stringify(input.letter.media) : event.media,
     input.context,
     now,
@@ -86,8 +92,10 @@ export function editStartedEvent(
       personalized: number;
       letter: string;
       plaintext: string | null;
+      gift_species: string | null;
     }>(
-      `SELECT d.id AS delivery, d.user_id, d.variant, d.language, d.personalized, l.id AS letter, l.plaintext
+      `SELECT d.id AS delivery, d.user_id, d.variant, d.language, d.personalized, l.id AS letter, l.plaintext,
+              d.gift_species
          FROM central_bot_deliveries d JOIN letters l ON l.id = d.letter_id
         WHERE d.event_id = ? AND l.read = 0 AND l.status IN ('in_flight', 'delivered')`,
       event.id,
@@ -108,7 +116,7 @@ export function editStartedEvent(
         rewriting++;
         continue;
       }
-      const text = eventText(fresh, variant, language);
+      const text = eventText(fresh, variant, language, row.gift_species);
       ctx.db.run(
         'UPDATE letters SET plaintext = ?, parchment = ?, media = ? WHERE id = ? AND read = 0',
         text,

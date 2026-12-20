@@ -29,17 +29,32 @@ export interface LetterTexts {
   follow: string;
 }
 
+export interface LetterSet {
+  de: LetterTexts;
+  en: LetterTexts;
+}
+
 export interface EventLetter {
   parchment: 'small' | 'large';
   owlMode: 'default' | 'own' | 'loan';
-  texts: { de: LetterTexts; en: LetterTexts };
+  texts: LetterSet;
   media: string[];
+  /** v3.3.0: letter texts per species (owl gift of 2 or 3 species). */
+  speciesTexts?: Record<string, LetterSet>;
+}
+
+/** v3.3.0: an owl for every player – one of the species at random, adult or chick, named. */
+export interface OwlGift {
+  species: string[];
+  chick: boolean;
+  naming: 'recipient' | 'standard' | 'event';
+  names: { m: string[]; f: string[] } | null;
 }
 
 /** v1.3.1: also owl biscuits or treats (1–10) put into the letter; v1.5.1 mealworms. */
 export type EventGift =
   | { gold: number }
-  | { species: string }
+  | OwlGift
   | { biscuits: number }
   | { treats: number }
   | { mealworms: number }

@@ -476,6 +476,13 @@ export const CENTRAL_BOTS = {
   GIFT_GOLD_MAX: 1000,
   /** v1.3.1: owl biscuits or treats a bot puts into a letter (SPEC 10.8). */
   GIFT_BAG_MAX: 10,
+  /**
+   * v3.3.0: owl gifts (SPEC 10.8): letter texts of their own for 2 or 3 species, and an own list
+   * of names (one per line) for male and female owls, each at most this many names.
+   */
+  SPECIES_TEXTS_MIN: 2,
+  SPECIES_TEXTS_MAX: 3,
+  GIFT_NAMES_MAX: 500,
   /** Export/import (SPEC Anhang S). */
   EXPORT_FORMAT: 'posteulen-bots',
   EXPORT_VERSION: 1,

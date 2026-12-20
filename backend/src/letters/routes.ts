@@ -310,15 +310,20 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
       christmas: number;
       owl_km: number | null;
       gift_species: string | null;
+      gift_chick: number | null;
+      gift_name: string | null;
       gift_biscuits: number | null;
       gift_treats: number | null;
       gift_mealworms: number | null;
     }>(
       `SELECT l.*, COALESCE(NULLIF(f.gold, 0), e.gift_gold) AS gold_amount, f.owl_kind AS flight_owl_kind, f.holder_id AS flight_holder,
-              o.km_flown AS owl_km, e.gift_species, e.gift_biscuits, e.gift_treats, e.gift_mealworms
+              o.km_flown AS owl_km, COALESCE(d.gift_species, e.gift_species) AS gift_species,
+              json_extract(e.gift_owls, '$.chick') AS gift_chick, d.gift_name,
+              e.gift_biscuits, e.gift_treats, e.gift_mealworms
          FROM letters l LEFT JOIN flights f ON f.id = l.flight_id
          LEFT JOIN owls o ON o.id = f.owl_id
          LEFT JOIN central_bot_events e ON e.id = l.bot_event_id
+         LEFT JOIN central_bot_deliveries d ON d.letter_id = l.id AND l.bot_event_id IS NOT NULL
         WHERE ${where}
         ORDER BY ${order} LIMIT -1 OFFSET ?`,
       me,

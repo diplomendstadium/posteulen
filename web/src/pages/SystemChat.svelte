@@ -135,6 +135,11 @@
       typeof params['species'] === 'string'
     )
       params['species'] = speciesName(params['species']);
+    // v3.3.0: an owl of a bot's event may come as a chick and with its name.
+    if (message.type === 'bot_owl_gift' && (params['chick'] === 1 || 'owl' in params)) {
+      const key = `bot_owl_gift${params['chick'] === 1 ? '_chick' : ''}${'owl' in params ? '_named' : ''}`;
+      return fill(texts[key] ?? message.type, params);
+    }
     // v1.4: the end of a holiday (local time at home); v2.0.2: the end of the gift holidays.
     if (
       (message.type === 'vacation_started' || message.type.startsWith('gift_holiday_')) &&

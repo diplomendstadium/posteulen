@@ -625,10 +625,8 @@ describe('bots of the control centre (SPEC 10.6–10.10)', () => {
     const bot = await newBot('Kapitän Ahoi', { owlMode: 'loan', restHours: 0 });
     await activate(bot);
     await planLetter(bot, app.clock.now + TIME.HOUR, { gift: { gold: 25 } });
-    await planLetter(bot, app.clock.now + 2 * TIME.HOUR, {
-      letter: null,
-      gift: { species: 'schneeeule' },
-    });
+    // v3.3.0: an owl comes with a letter (SPEC 10.8).
+    await planLetter(bot, app.clock.now + 2 * TIME.HOUR, { gift: { species: 'schneeeule' } });
     await settle(app.clock.now + 8 * TIME.HOUR);
     expect(app.db.get<{ gold: number }>('SELECT gold FROM users WHERE id = ?', anna.id)?.gold).toBe(
       55,
@@ -639,13 +637,18 @@ describe('bots of the control centre (SPEC 10.6–10.10)', () => {
         anna.id,
       ),
     ).toEqual([{ species: 'schneeeule', name: null }]);
-    expect(lettersOf(bot, anna.id)).toHaveLength(1);
+    expect(lettersOf(bot, anna.id)).toHaveLength(2);
     // v1.2.2: the cover letter names the amount (it showed 0.0 gold – the bot's flight has none).
     const shown = await anna.agent.json<{ letters: { kind: string; enclosure?: unknown }[] }>(
       'GET',
       `/api/chats/${bot}/letters`,
     );
-    expect(shown.body.letters).toMatchObject([{ kind: 'cover_gold', enclosure: { gold: 25 } }]);
+    expect(shown.body.letters).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'cover_gold', enclosure: { gold: 25 } }),
+        expect.objectContaining({ kind: 'cover_owl', enclosure: { species: 'schneeeule' } }),
+      ]),
+    );
     expect(
       app.db.all(
         "SELECT type FROM system_messages WHERE user_id = ? AND type IN ('gold_arrived', 'bot_owl_gift')",

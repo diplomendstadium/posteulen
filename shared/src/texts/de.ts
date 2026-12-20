@@ -436,6 +436,9 @@ export const de = {
     withOwl: 'Mit dabei: die Eule {owl}',
     withChick: 'Mit dabei: das Küken {owl}',
     withSpecies: 'Mit dabei: eine Eule ({species})',
+    withSpeciesNamed: 'Mit dabei: die Eule {owl} ({species})',
+    withSpeciesChick: 'Mit dabei: ein Küken ({species})',
+    withSpeciesChickNamed: 'Mit dabei: das Küken {owl} ({species})',
     withItems: 'Mit dabei: {items}',
     /** v3.1.0: letter drafts (SPEC 8.4). */
     draftSave: 'Als Entwurf speichern',
@@ -493,6 +496,13 @@ export const de = {
     /** v0.8: gifts and deletion of control-centre bots. */
     bot_owl_gift:
       '{name} hat dir eine Eule geschenkt ({species}). Sie wohnt ab jetzt bei dir und wartet in der Eulenübersicht auf ihren Namen.',
+    /** v3.3.0: an owl of a bot's event that came with its name, or as a chick. */
+    bot_owl_gift_named:
+      '{name} hat dir die Eule {owl} geschenkt ({species}). Sie wohnt ab jetzt bei dir.',
+    bot_owl_gift_chick:
+      '{name} hat dir ein Küken geschenkt ({species}). Es wohnt ab jetzt bei dir, wartet in der Eulenübersicht auf seinen Namen und wird in {days} Tagen erwachsen.',
+    bot_owl_gift_chick_named:
+      '{name} hat dir das Küken {owl} geschenkt ({species}). Es wohnt ab jetzt bei dir und wird in {days} Tagen erwachsen.',
     /** v0.8.2 */
     owl_resting:
       '{owl} ({species}), die Eule von {name}, ist zu Besuch und rastet bei dir bis {until}. Unter „Eulen“ kannst du sie pflegen, ihr eine Antwort mitgeben oder sie weiterfliegen lassen.',
@@ -542,7 +552,7 @@ export const de = {
     owl_escaped:
       '{owl} hat sich zu sehr gelangweilt und ist in die Freiheit davongeflogen. Vielleicht trägt {owl} jetzt anderswo Briefe aus – zurück kommt {owl} nicht mehr.',
     owl_limit:
-      'Deine Voliere ist voll: Du hast so viele Eulen, wie es Eulenarten gibt ({max}). Solange das so bleibt, kannst du keine Eule kaufen oder geschenkt bekommen, geheilte wilde Eulen der Rettungsstation fliegen in die Freiheit, und geschlüpfte Küken musst du verschenken. Ab mehr als 5 Eulen kannst du einzelne in die Freiheit entlassen.',
+      'Deine Voliere ist voll: Du hast so viele Eulen, wie es Eulenarten gibt ({max}). Solange das so bleibt, kannst du keine Eule kaufen oder von anderen Spielern geschenkt bekommen, geheilte wilde Eulen der Rettungsstation fliegen in die Freiheit, und geschlüpfte Küken musst du verschenken. Ab mehr als 5 Eulen kannst du einzelne in die Freiheit entlassen.',
     bot_owl_gift_full:
       '{name} wollte dir eine Eule schenken ({species}). Weil deine Voliere schon voll ist, ist sie in die Freiheit davongeflogen.',
     /** v1.4: holiday mode (8.10, 9.12). */
@@ -1826,7 +1836,28 @@ export const de = {
     giftGold: 'Gold',
     giftOwl: 'Eule',
     giftAmount: 'Gold pro Spieler (0,1 bis 100)',
-    giftSpecies: 'Art der Eule (der Spieler gibt ihr einen Namen)',
+    giftSpecies: 'Eulenarten (bei mehreren bekommt jeder Spieler zufällig eine davon)',
+    /** v3.3.0: owl gifts (SPEC 10.8). */
+    giftChick: 'Als Küken verschenken',
+    giftChickHint:
+      'Das Küken wird 7 Tage nach der Ankunft erwachsen. Es fliegt nicht selbst, sondern wird von einer Eule gebracht, die Gold tragen kann (Leiheulen wählt das Postamt passend aus).',
+    giftOwlNeedsLetter:
+      'Eine geschenkte Eule kommt immer mit einem Brief – bitte einen Brief anlegen.',
+    giftOwlLimit: 'Eulen und Küken aus Events ziehen auch bei voller Voliere ein.',
+    speciesTexts: 'Unterschiedliche Brieftexte je Eulenart',
+    speciesTextsHint:
+      'Jeder Spieler bekommt nur den Brief zu seiner Eulenart. Pergament, Bilder, Eule und KI-Kontext gelten für alle.',
+    speciesTextLabel: '{species} · {field}',
+    naming: 'Namensvergabe',
+    namingRecipient: 'Der Empfänger vergibt den Namen',
+    namingStandard:
+      'Zufälliger Name aus der Standardnamensliste (passend zu Geschlecht und Sprache des Empfängers)',
+    namingEvent: 'Zufälliger Name aus einer eigenen Event-Namensliste',
+    namesMale: 'Namen für männliche Eulen (einer pro Zeile)',
+    namesFemale: 'Namen für weibliche Eulen (einer pro Zeile)',
+    namesHint:
+      'Gilt nur für dieses Event, für alle Eulenarten und unabhängig von der Sprache. Jeder Name wird erst einmal vergeben, bevor sich Namen wiederholen.',
+    previewSpecies: 'Eulenart',
     /** v1.3.1: owl biscuits or treats in the letter (pouch of the player). */
     giftBiscuits: 'Eulenkekse',
     giftTreats: 'Leckerlis',
@@ -1870,6 +1901,7 @@ export const de = {
     summaryLetter: 'Brief',
     summaryGold: '{amount} Gold',
     summaryOwl: 'Eule ({species})',
+    summaryChick: 'Küken ({species})',
     summaryBiscuits: '{count} Eulenkekse',
     summaryTreats: '{count} Leckerlis',
     summaryMealworms: '{count} Mehlwürmer',
@@ -1985,6 +2017,15 @@ export const de = {
     admin_info_not_found: 'Dieser Spieler bekommt keine Admin-Info.',
     gift_needs_letter:
       'Eulenkekse, Leckerlis und Mehlwürmer liegen einem Brief bei – bitte einen Brief anlegen.',
+    /** v3.3.0: owl gifts of bot events (SPEC 10.8). */
+    gift_owl_needs_letter:
+      'Eine geschenkte Eule kommt immer mit einem Brief – bitte einen Brief anlegen.',
+    gift_chick_carrier:
+      'Ein Küken bringt eine Eule, die Gold tragen kann. Die eigene Eule dieses Bots kann das nicht – wähle für dieses Event eine Leiheule oder in den Einstellungen eine andere Art.',
+    gift_name_invalid:
+      'Ein Name der Namensliste ist kein gültiger Eulenname (2 bis 20 Zeichen, nur Buchstaben, Ziffern und einzelne Leerzeichen).',
+    gift_names_missing:
+      'Bitte trage für männliche und für weibliche Eulen jeweils mindestens einen Namen ein.',
     stale: 'Inzwischen ist hier ein anderes Konto angemeldet. Bitte lade die Seite neu.',
     account_mismatch: 'Inzwischen ist hier ein anderes Konto angemeldet. Bitte lade die Seite neu.',
     banner_invalid:

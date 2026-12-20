@@ -3,7 +3,7 @@
  * Strict like every schema: exact types, lengths, no unknown fields.
  */
 import * as v from 'valibot';
-import { CENTRAL_BOTS, LETTER } from '../constants.ts';
+import { CENTRAL_BOTS, LETTER, OWL } from '../constants.ts';
 import { Id } from './common.ts';
 
 const Text = (max: number) => v.pipe(v.string(), v.maxLength(max));
@@ -59,11 +59,42 @@ const LetterTexts = v.strictObject({
   follow: Text(LETTER.LARGE_MAX_CHARS),
 });
 
+const LetterSet = v.strictObject({ de: LetterTexts, en: LetterTexts });
+
+/**
+ * v3.3.0: an owl gift of 2 or 3 species may have letter texts of its own per species (keys: the
+ * species of the gift, checked by the server).
+ */
+const SpeciesTexts = v.pipe(
+  v.record(SpeciesId, LetterSet),
+  v.check((record) => Object.keys(record).length <= CENTRAL_BOTS.SPECIES_TEXTS_MAX),
+);
+
 export const EventLetter = v.strictObject({
   parchment: v.picklist(['small', 'large']),
   owlMode: v.picklist(['default', 'own', 'loan']),
-  texts: v.strictObject({ de: LetterTexts, en: LetterTexts }),
+  texts: LetterSet,
   media: v.pipe(v.array(Id), v.maxLength(CENTRAL_BOTS.MEDIA_PER_LETTER)),
+  speciesTexts: v.optional(SpeciesTexts),
+});
+
+/** v3.3.0: one list of owl names of an event (the server checks every name). */
+const GiftNames = v.pipe(
+  v.array(v.pipe(v.string(), v.maxLength(OWL.NAME_MAX_CHARS * 4))),
+  v.maxLength(CENTRAL_BOTS.GIFT_NAMES_MAX * 2),
+);
+
+/**
+ * An owl for every player (SPEC 10.8). v3.3.0: one or several species (each player gets one of
+ * them at random), as adult owls or chicks, named by the recipient or automatically – from the
+ * standard list of names or from a list of the event. One species as a plain string: events and
+ * exports from before v3.3.0.
+ */
+export const OwlGift = v.strictObject({
+  species: v.union([SpeciesId, v.pipe(v.array(SpeciesId), v.minLength(1), v.maxLength(100))]),
+  chick: v.optional(v.boolean()),
+  naming: v.optional(v.picklist(['recipient', 'standard', 'event'])),
+  names: v.optional(v.nullable(v.strictObject({ m: GiftNames, f: GiftNames }))),
 });
 
 export const EventGift = v.union([
@@ -75,7 +106,7 @@ export const EventGift = v.union([
       v.maxValue(CENTRAL_BOTS.GIFT_GOLD_MAX),
     ),
   }),
-  v.strictObject({ species: SpeciesId }),
+  OwlGift,
   // v1.3.1: owl biscuits or treats for the pouch (1–10, SPEC 10.8).
   v.strictObject({
     biscuits: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(CENTRAL_BOTS.GIFT_BAG_MAX)),
@@ -109,8 +140,10 @@ export const EventInput = v.strictObject({
 export const EventContent = v.strictObject({
   letter: v.nullable(
     v.strictObject({
-      texts: v.strictObject({ de: LetterTexts, en: LetterTexts }),
+      texts: LetterSet,
       media: v.pipe(v.array(Id), v.maxLength(CENTRAL_BOTS.MEDIA_PER_LETTER)),
+      /** v3.3.0: the texts per species, if the event has them (the species stay as they are). */
+      speciesTexts: v.optional(SpeciesTexts),
     }),
   ),
   context: Text(CENTRAL_BOTS.CONTEXT_MAX_CHARS),
@@ -226,6 +259,7 @@ export const ExportFile = v.strictObject({
   ),
 });
 
+export type OwlGiftType = v.InferOutput<typeof OwlGift>;
 export type ExportFileType = v.InferOutput<typeof ExportFile>;
 export type EventInputType = v.InferOutput<typeof EventInput>;
 export type EventContentType = v.InferOutput<typeof EventContent>;

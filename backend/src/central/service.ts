@@ -12,7 +12,8 @@ import {
   turnBack,
   type FlightRow,
 } from '../flights/service.ts';
-import { centralBot, eligiblePlayers, eventById } from './model.ts';
+import { centralBot, eligiblePlayers, eventById, giftOwlsOf } from './model.ts';
+import { GiftDrawer } from './gift-draw.ts';
 import { scheduleEventNotice } from '../admin/admin-info-store.ts';
 import { registerCentralFlightHooks, scheduleSpontaneous } from './flights.ts';
 
@@ -57,18 +58,28 @@ export function runEvent(ctx: Context, eventId: string, at: number, after: After
   }
   const sends = event.has_letter === 1 || event.gift_gold !== null || event.gift_species !== null;
   let recipients = 0;
+  // v3.3.0: the owl of every player is drawn now, once (SPEC 10.8).
+  const owls = giftOwlsOf(event);
+  const drawer = owls ? new GiftDrawer(ctx, owls) : null;
   if (sends) {
     for (const userId of eligiblePlayers(ctx, bot.id)) {
-      recipients += ctx.db.run(
-        `INSERT OR IGNORE INTO central_bot_deliveries (id, bot_id, event_id, user_id, state, not_before, created_at)
-         VALUES (?, ?, ?, ?, 'pending', ?, ?)`,
+      const draw = drawer?.draw(userId) ?? null;
+      const added = ctx.db.run(
+        `INSERT OR IGNORE INTO central_bot_deliveries (id, bot_id, event_id, user_id, state, not_before, created_at,
+                                                       gift_species, gift_sex, gift_name)
+         VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)`,
         randomId(),
         bot.id,
         event.id,
         userId,
         at,
         at,
+        draw?.species ?? null,
+        draw?.sex ?? null,
+        draw?.name ?? null,
       ).changes;
+      if (added === 1 && draw) drawer?.keep(draw);
+      recipients += added;
     }
   }
   ctx.db.run(

@@ -416,6 +416,9 @@ export const en: Texts = {
     withOwl: 'Comes with: the owl {owl}',
     withChick: 'Comes with: the chick {owl}',
     withSpecies: 'Comes with: an owl ({species})',
+    withSpeciesNamed: 'Comes with: the owl {owl} ({species})',
+    withSpeciesChick: 'Comes with: a chick ({species})',
+    withSpeciesChickNamed: 'Comes with: the chick {owl} ({species})',
     withItems: 'Comes with: {items}',
     /** v3.1.0: letter drafts (SPEC 8.4). */
     draftSave: 'Save as draft',
@@ -472,6 +475,13 @@ export const en: Texts = {
     owl_gift_received: '{name} has given you the owl {owl}. It lives with you from now on.',
     bot_owl_gift:
       '{name} has given you an owl ({species}). It lives with you from now on and is waiting for its name in the owl overview.',
+    /** v3.3.0: an owl of a bot's event that came with its name, or as a chick. */
+    bot_owl_gift_named:
+      '{name} has given you the owl {owl} ({species}). It lives with you from now on.',
+    bot_owl_gift_chick:
+      '{name} has given you a chick ({species}). It lives with you from now on, waits for its name in the owl overview and will be grown up in {days} days.',
+    bot_owl_gift_chick_named:
+      '{name} has given you the chick {owl} ({species}). It lives with you from now on and will be grown up in {days} days.',
     owl_resting:
       '{owl} ({species}), the owl of {name}, is visiting and rests with you until {until}. Under “Owls” you can look after it, hand it a reply or send it on its way.',
     bot_deleted:
@@ -515,7 +525,7 @@ export const en: Texts = {
     owl_escaped:
       '{owl} grew too bored and has flown off into freedom. Perhaps {owl} now delivers letters somewhere else – but it will not come back.',
     owl_limit:
-      'Your aviary is full: you have as many owls as there are species ({max}). While that remains so, you cannot buy an owl or be given one, healed wild owls of the rescue centre fly off into freedom, and you must give away any chicks that hatch. With more than 5 owls you can set single owls free.',
+      'Your aviary is full: you have as many owls as there are species ({max}). While that remains so, you cannot buy an owl or be given one by other players, healed wild owls of the rescue centre fly off into freedom, and you must give away any chicks that hatch. With more than 5 owls you can set single owls free.',
     bot_owl_gift_full:
       '{name} wanted to give you an owl ({species}). As your aviary is already full, it has flown off into freedom.',
     vacation_started:
@@ -1749,7 +1759,27 @@ export const en: Texts = {
     giftGold: 'Gold',
     giftOwl: 'Owl',
     giftAmount: 'Gold per player (0.1 to 100)',
-    giftSpecies: 'Species of the owl (the player names it)',
+    giftSpecies: 'Owl species (with several, every player gets one of them at random)',
+    /** v3.3.0: owl gifts (SPEC 10.8). */
+    giftChick: 'Give as a chick',
+    giftChickHint:
+      'The chick grows up 7 days after it arrives. It does not fly itself but is brought by an owl that can carry gold (the post office picks a suitable loan owl).',
+    giftOwlNeedsLetter: 'A gifted owl always comes with a letter – please add a letter.',
+    giftOwlLimit: 'Owls and chicks from events move in even when the aviary is full.',
+    speciesTexts: 'Different letter texts per owl species',
+    speciesTextsHint:
+      'Every player gets only the letter for their owl species. Parchment, pictures, owl and AI context are the same for all.',
+    speciesTextLabel: '{species} · {field}',
+    naming: 'Naming',
+    namingRecipient: 'The recipient chooses the name',
+    namingStandard:
+      'Random name from the standard list of names (matching the recipient’s sex and language)',
+    namingEvent: 'Random name from a list of names for this event',
+    namesMale: 'Names for male owls (one per line)',
+    namesFemale: 'Names for female owls (one per line)',
+    namesHint:
+      'Only for this event, for all owl species and whatever the language. Every name is given once before names repeat.',
+    previewSpecies: 'Owl species',
     /** v1.3.1: owl biscuits or treats in the letter (pouch of the player). */
     giftBiscuits: 'Owl biscuits',
     giftTreats: 'Treats',
@@ -1792,6 +1822,7 @@ export const en: Texts = {
     summaryLetter: 'Letter',
     summaryGold: '{amount} gold',
     summaryOwl: 'Owl ({species})',
+    summaryChick: 'Chick ({species})',
     summaryBiscuits: '{count} owl biscuits',
     summaryTreats: '{count} treats',
     summaryMealworms: '{count} mealworms',
@@ -1903,6 +1934,13 @@ export const en: Texts = {
     admin_info_not_found: 'This player does not get the admin info.',
     gift_needs_letter:
       'Owl biscuits, treats and mealworms come with a letter – please add a letter.',
+    /** v3.3.0: owl gifts of bot events (SPEC 10.8). */
+    gift_owl_needs_letter: 'A gifted owl always comes with a letter – please add a letter.',
+    gift_chick_carrier:
+      'A chick is brought by an owl that can carry gold. This bot’s own owl cannot – choose a loan owl for this event or another species in the settings.',
+    gift_name_invalid:
+      'A name in the list of names is not a valid owl name (2 to 20 characters, only letters, digits and single spaces).',
+    gift_names_missing: 'Please enter at least one name for male and one for female owls.',
     stale: 'A different account is signed in here now. Please reload the page.',
     account_mismatch: 'A different account is signed in here now. Please reload the page.',
     banner_invalid:

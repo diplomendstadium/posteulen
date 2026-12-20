@@ -20,6 +20,7 @@
  */
 import { christmasAt } from '../letters/season.ts';
 import { BOTS, LETTER, TIME } from '@posteulen/shared/constants.ts';
+import { cargoOf } from '@posteulen/shared/game/owls.ts';
 import type { Language } from '@posteulen/shared/i18n.ts';
 import type { Context } from '../context.ts';
 import { languageOf } from '../accounts/language.ts';
@@ -42,6 +43,7 @@ import {
   ensurePlayer,
   eventById,
   eventText,
+  giftOwlsOf,
   mediaOf,
   parchmentFor,
   playerEligible,
@@ -212,7 +214,12 @@ export class CentralRunner {
     if (!playerEligible(ctx, bot.id, delivery.user_id)) return this.drop(delivery);
     const event = delivery.event_id ? eventById(ctx, delivery.event_id) : undefined;
     if (delivery.event_id && !event) return this.drop(delivery);
-    const mode = owlModeOf(bot, event?.owl_mode ?? null);
+    // v3.3.0: a chick is carried by an owl that carries gold – a loan owl if the bot's own owl
+    // cannot (SPEC 10.8).
+    const chick = event ? giftOwlsOf(event)?.chick === true : false;
+    const wanted = owlModeOf(bot, event?.owl_mode ?? null);
+    const mode =
+      chick && wanted === 'own' && cargoOf(bot.owl_species ?? '') !== 'gold' ? 'loan' : wanted;
     const out = mode === 'own' ? ownOwlOut(ctx, bot.id, delivery.user_id) : undefined;
     if (out) {
       // Waits for the bot's owl to be back (its end wakes the runner again).
@@ -233,7 +240,7 @@ export class CentralRunner {
     const variant = unanswered.length > 0 ? 'follow' : this.variantFor(bot.id, delivery.user_id);
     if (event) {
       if (event.has_letter === 1) {
-        const planned = eventText(event, variant, language);
+        const planned = eventText(event, variant, language, delivery.gift_species);
         text = planned;
         const filtered = await this.filtered(unanswered);
         if ('problem' in filtered) {
@@ -268,7 +275,17 @@ export class CentralRunner {
       text = result.text;
       personalized = true;
     }
-    this.start(bot, delivery, event, text, personalized ? answered : [], mode, variant, language);
+    this.start(
+      bot,
+      delivery,
+      event,
+      text,
+      personalized ? answered : [],
+      mode,
+      variant,
+      language,
+      chick,
+    );
   }
 
   /**
@@ -292,7 +309,7 @@ export class CentralRunner {
       return;
     }
     const language = delivery.language ?? languageOf(ctx, delivery.user_id);
-    const planned = eventText(event, delivery.variant ?? 'follow', language);
+    const planned = eventText(event, delivery.variant ?? 'follow', language, delivery.gift_species);
     const answered = ctx.db.all<ConversationLetter>(
       `SELECT l.id, l.sender_id, l.sent_at, l.plaintext, l.ai_text, l.owl_name, l.owl_species, f.owl_sex
          FROM central_bot_inbox i
@@ -327,7 +344,10 @@ export class CentralRunner {
       const current = eventById(ctx, event.id);
       if (!fresh || !current) return;
       // Edited again in the meantime: the next round uses the newest text.
-      if (eventText(current, delivery.variant ?? 'follow', language) !== planned) return;
+      if (
+        eventText(current, delivery.variant ?? 'follow', language, fresh.gift_species) !== planned
+      )
+        return;
       // Nothing left for a reaction (filter): the planned text answers the letters as before.
       if (text === null || text === planned) this.plainRewrite(fresh, text === null);
       else {
@@ -349,7 +369,7 @@ export class CentralRunner {
     );
     if (!event || !delivery.letter_id) return;
     const language = delivery.language ?? languageOf(ctx, delivery.user_id);
-    const text = eventText(event, delivery.variant ?? 'follow', language);
+    const text = eventText(event, delivery.variant ?? 'follow', language, delivery.gift_species);
     if (!this.writeLetter(delivery, event, text)) return;
     // Without the AI's reaction the player's letters wait for an answer again (SPEC 10.9).
     if (!reopen) return;
@@ -681,6 +701,7 @@ export class CentralRunner {
     mode: 'own' | 'loan',
     variant: 'first' | 'follow',
     language: Language,
+    chick = false,
   ): void {
     const ctx = this.ctx;
     ctx.db.transaction(() => {
@@ -698,7 +719,7 @@ export class CentralRunner {
       }
       if (mode === 'own' && ownOwlOut(ctx, bot.id, delivery.user_id)) return;
       ensurePlayer(ctx, bot.id, delivery.user_id);
-      const flight = startBotFlight(ctx, current, delivery.user_id, mode, now);
+      const flight = startBotFlight(ctx, current, delivery.user_id, mode, now, chick);
       let letterId: string | null = null;
       if (text !== null && text.trim() !== '') {
         letterId = randomId();

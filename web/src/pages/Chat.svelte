@@ -156,13 +156,22 @@
     if ('gold' in item)
       return { icon: '🪙', text: fill(t.letters.withGold, { amount: goldText(item.gold) }) };
     if ('owl' in item) return { icon: '🦉', text: fill(t.letters.withOwl, { owl: item.owl }) };
+    if ('species' in item) {
+      // v3.3.0: as a chick and with its name, if the bot's event gave it one.
+      const text = item.chick
+        ? item.name
+          ? t.letters.withSpeciesChickNamed
+          : t.letters.withSpeciesChick
+        : item.name
+          ? t.letters.withSpeciesNamed
+          : t.letters.withSpecies;
+      return {
+        icon: item.chick ? '🐣' : '🦉',
+        text: fill(text, { species: speciesName(item.species), owl: item.name ?? '' }),
+      };
+    }
     if ('chick' in item)
       return { icon: '🐣', text: fill(t.letters.withChick, { owl: item.chick }) };
-    if ('species' in item)
-      return {
-        icon: '🦉',
-        text: fill(t.letters.withSpecies, { species: speciesName(item.species) }),
-      };
     const icons = { biscuits: '🍪', treats: '🍬', mealworms: '🪱' } as const;
     return {
       icon: icons[item.bag],

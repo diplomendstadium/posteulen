@@ -53,6 +53,14 @@ export interface EventRow {
   readonly gift_treats: number | null;
   /** v1.5.1: mealworms for the pouch (1–10). */
   readonly gift_mealworms: number | null;
+  /**
+   * v3.3.0: the owl gift as JSON (`GiftOwls`); NULL: an event from before v3.3.0 – then
+   * `gift_species` alone (adult, named by the recipient). `gift_species` always holds the first
+   * species of an owl gift.
+   */
+  readonly gift_owls: string | null;
+  /** v3.3.0: letter texts per species as JSON (`SpeciesTexts`), NULL: the same for everybody. */
+  readonly species_texts: string | null;
   readonly media: string;
   readonly started_at: number | null;
   readonly archived_at: number | null;
@@ -85,6 +93,76 @@ export interface DeliveryRow {
   readonly language: 'de' | 'en' | null;
   /** v1.5.2: 1 = the AI personalises the letter again with the edited event text. */
   readonly rewrite: number;
+  /**
+   * v3.3.0: the owl this player gets from the event – species, sex and name (NULL: the recipient
+   * names it), drawn once when the event runs. NULL species: started before v3.3.0.
+   */
+  readonly gift_species: string | null;
+  readonly gift_sex: 'f' | 'm' | null;
+  readonly gift_name: string | null;
+}
+
+export type Naming = 'recipient' | 'standard' | 'event';
+
+/** v3.3.0: the owl gift of an event (SPEC 10.8). */
+export interface GiftOwls {
+  readonly species: readonly string[];
+  readonly chick: boolean;
+  readonly naming: Naming;
+  /** The names of the event's own list (display form), only with naming `event`. */
+  readonly names: { readonly m: readonly string[]; readonly f: readonly string[] } | null;
+}
+
+export interface LetterSet {
+  readonly de: { readonly first: string; readonly follow: string };
+  readonly en: { readonly first: string; readonly follow: string };
+}
+
+function parsed(raw: string | null): unknown {
+  if (raw === null) return null;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/** v3.3.0: the owl gift of an event, also of one from before v3.3.0 (null: no owl gift). */
+export function giftOwlsOf(event: Pick<EventRow, 'gift_species' | 'gift_owls'>): GiftOwls | null {
+  if (event.gift_species === null) return null;
+  const raw = parsed(event.gift_owls) as Partial<GiftOwls> | null;
+  const species = Array.isArray(raw?.species)
+    ? raw.species.filter((id): id is string => typeof id === 'string')
+    : [];
+  const naming =
+    raw?.naming === 'standard' || raw?.naming === 'event' ? raw.naming : ('recipient' as const);
+  const names =
+    naming === 'event' && raw?.names && Array.isArray(raw.names.m) && Array.isArray(raw.names.f)
+      ? { m: raw.names.m, f: raw.names.f }
+      : null;
+  return {
+    species: species.length > 0 ? species : [event.gift_species],
+    chick: raw?.chick === true,
+    naming: naming === 'event' && !names ? 'recipient' : naming,
+    names,
+  };
+}
+
+/** v3.3.0: the texts per species as a field of a letter view or export (nothing without). */
+export function speciesTextsField(
+  event: Pick<EventRow, 'species_texts'>,
+): { speciesTexts: Record<string, LetterSet> } | Record<string, never> {
+  const sets = speciesTextsOf(event);
+  return sets ? { speciesTexts: { ...sets } } : {};
+}
+
+/** v3.3.0: the letter texts per species of an event (null: the same texts for everybody). */
+export function speciesTextsOf(
+  event: Pick<EventRow, 'species_texts'>,
+): Readonly<Record<string, LetterSet>> | null {
+  const raw = parsed(event.species_texts);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  return raw as Record<string, LetterSet>;
 }
 
 export interface PlayerRow {
@@ -220,18 +298,28 @@ export function countStat(
   }
 }
 
-/** The text of an event letter for a player: variant and language (SPEC 10.8). */
+/**
+ * The text of an event letter for a player: variant and language (SPEC 10.8). v3.3.0: with
+ * letter texts per species, the texts of the species the player gets.
+ */
 export function eventText(
   event: EventRow,
   variant: 'first' | 'follow',
   language: 'de' | 'en',
+  species?: string | null,
 ): string {
-  const texts = {
-    first: { de: event.text_first_de, en: event.text_first_en },
-    follow: { de: event.text_follow_de, en: event.text_follow_en },
-  };
-  const own = texts[variant][language];
-  return own.trim() !== '' ? own : texts[variant][language === 'de' ? 'en' : 'de'];
+  const own = species ? speciesTextsOf(event)?.[species] : undefined;
+  const texts = own
+    ? {
+        first: { de: own.de.first, en: own.en.first },
+        follow: { de: own.de.follow, en: own.en.follow },
+      }
+    : {
+        first: { de: event.text_first_de, en: event.text_first_en },
+        follow: { de: event.text_follow_de, en: event.text_follow_en },
+      };
+  const text = texts[variant][language];
+  return text.trim() !== '' ? text : texts[variant][language === 'de' ? 'en' : 'de'];
 }
 
 /** Bot letters have no fixed length: a text too long for the small parchment goes on a large one. */

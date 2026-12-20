@@ -4,7 +4,7 @@
  * instance of the bot's owl (same name, species and motivation, independent flights); random
  * loan owls are new owls each time and vanish after delivering.
  */
-import { CENTRAL_BOTS, TIME } from '@posteulen/shared/constants.ts';
+import { CENTRAL_BOTS, OWL, TIME } from '@posteulen/shared/constants.ts';
 import { startEnergy } from '@posteulen/shared/game/energy.ts';
 import { randomSex, speciesById } from '@posteulen/shared/game/owls.ts';
 import { anyOwlNames } from '@posteulen/shared/names-data.ts';
@@ -14,7 +14,6 @@ import { languageOf } from '../accounts/language.ts';
 import { credit } from '../gold/ledger.ts';
 import { addToBag } from '../gold/privilege.ts';
 import { addSystemMessage } from '../messages/system.ts';
-import { hasRoom } from '../owls/limit.ts';
 import { assignLook } from '../owls/look.ts';
 import { randomId, utcDay } from '../security/ids.ts';
 import {
@@ -28,7 +27,10 @@ import {
   countStat,
   ensurePlayer,
   eventById,
+  giftOwlsOf,
   type CentralBotRow,
+  type DeliveryRow,
+  type EventRow,
   type OwlMode,
 } from './model.ts';
 
@@ -66,8 +68,12 @@ export function startBotFlight(
   userId: string,
   mode: OwlMode,
   now: number,
+  chick = false,
 ): { flightId: string; arrivesAt: number; owlName: string; species: string } {
-  const pool = SPECIES.filter((species) => !species.mythical);
+  // v3.3.0: a chick goes with an owl that carries gold (SPEC 10.8).
+  const pool = SPECIES.filter(
+    (species) => !species.mythical && (!chick || species.cargo === 'gold'),
+  );
   const own = mode === 'own' && bot.owl_species && bot.owl_name;
   const species = own ? (bot.owl_species ?? '') : pick(ctx, pool).id;
   const name = own ? (bot.owl_name ?? '') : pick(ctx, anyOwlNames(languageOf(ctx, userId)));
@@ -95,15 +101,78 @@ export function startBotFlight(
   return { flightId: id, arrivesAt, owlName: name, species };
 }
 
+type FlightDelivery = Pick<
+  DeliveryRow,
+  'id' | 'event_id' | 'gift_species' | 'gift_sex' | 'gift_name'
+>;
+
 /** The delivery a bot flight belongs to. */
-function deliveryOfFlight(
-  ctx: Context,
-  flightId: string,
-): { id: string; event_id: string | null } | undefined {
-  return ctx.db.get<{ id: string; event_id: string | null }>(
-    'SELECT id, event_id FROM central_bot_deliveries WHERE flight_id = ?',
+function deliveryOfFlight(ctx: Context, flightId: string): FlightDelivery | undefined {
+  return ctx.db.get<FlightDelivery>(
+    'SELECT id, event_id, gift_species, gift_sex, gift_name FROM central_bot_deliveries WHERE flight_id = ?',
     flightId,
   );
+}
+
+/**
+ * v3.3.0: the owl of an event arrives (SPEC 10.8): the species, sex and name drawn for this
+ * player, adult or as a chick that grows up after the days of a gifted chick. Owls of events
+ * move in even when the aviary is full – they never fly off into freedom. An owl that already
+ * has its name is not asked for one.
+ */
+function giveEventOwl(
+  ctx: Context,
+  bot: CentralBotRow,
+  userId: string,
+  event: EventRow,
+  delivery: FlightDelivery | undefined,
+  at: number,
+  after: After,
+  image: boolean,
+): boolean {
+  const gift = giftOwlsOf(event);
+  // Deliveries from before v3.3.0 drew nothing: the event's species, a random sex.
+  const species = speciesById(delivery?.gift_species ?? event.gift_species ?? '');
+  if (!gift || !species) return false;
+  const chick = gift.chick;
+  const name = delivery?.gift_name ?? null;
+  const owlId = randomId();
+  const adultAt = at + OWL.CHICK_ADULT_AT_RECIPIENT_DAYS * TIME.DAY;
+  ctx.db.run(
+    `INSERT INTO owls (id, owner_id, kind, species, sex, name, energy, energy_at, owned_since, created_at,
+                       is_chick, adult_at, hatched_at)
+     VALUES (?, ?, 'own', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    owlId,
+    userId,
+    species.id,
+    delivery?.gift_sex ?? randomSex(ctx.random()),
+    name,
+    chick ? species.maxEnergy : startEnergy(species, ctx.random()),
+    at,
+    utcDay(at),
+    at,
+    chick ? 1 : 0,
+    chick ? adultAt : null,
+    chick ? at : null,
+  );
+  assignLook(ctx, owlId);
+  if (chick) ctx.queue.schedule('chick_adult', owlId, adultAt);
+  addSystemMessage(
+    ctx,
+    userId,
+    'bot_owl_gift',
+    {
+      name: bot.name,
+      species: species.id,
+      ...(name !== null ? { owl: name } : {}),
+      ...(chick ? { chick: 1, days: OWL.CHICK_ADULT_AT_RECIPIENT_DAYS } : {}),
+    },
+    at,
+    after,
+    image ? species.id : null,
+  );
+  after(() => ctx.hub.notify(userId, 'owls'));
+  return true;
 }
 
 /** A bot owl reached its player: letter, gold or owl of the event, exactly one push. */
@@ -167,47 +236,11 @@ function deliver(ctx: Context, flight: FlightRow, stop: RouteStop, at: number, a
     push = 'gold_arrived';
     after(() => ctx.hub.notify(userId, 'profile', 'finance'));
   }
-  if (event?.gift_species) {
-    // Like an owl from a voucher: it moves in at once and waits for its name. v1.4: not at the
-    // most own owls – then it flies off into freedom (9.2.3).
-    const species = speciesById(event.gift_species);
-    if (species && !hasRoom(ctx, userId)) {
-      addSystemMessage(
-        ctx,
-        userId,
-        'bot_owl_gift_full',
-        { name: bot.name, species: species.id },
-        at,
-        after,
-      );
-    } else if (species) {
-      const owlId = randomId();
-      ctx.db.run(
-        `INSERT INTO owls (id, owner_id, kind, species, sex, name, energy, energy_at, owned_since, created_at)
-         VALUES (?, ?, 'own', ?, ?, NULL, ?, ?, ?, ?)`,
-        owlId,
-        userId,
-        species.id,
-        randomSex(ctx.random()),
-        startEnergy(species, ctx.random()),
-        at,
-        utcDay(at),
-        at,
-      );
-      assignLook(ctx, owlId);
-      addSystemMessage(
-        ctx,
-        userId,
-        'bot_owl_gift',
-        { name: bot.name, species: species.id },
-        at,
-        after,
-        letters.length === 0 ? species.id : null,
-      );
-      push = 'owl_gift';
-      after(() => ctx.hub.notify(userId, 'owls'));
-    }
-  }
+  if (
+    event?.gift_species &&
+    giveEventOwl(ctx, bot, userId, event, delivery, at, after, letters.length === 0)
+  )
+    push = 'owl_gift';
   // v1.3.1: owl biscuits or treats (v1.5.1 also mealworms) go into the player's pouch (SPEC
   // 9.1.6, 10.8).
   const bag = event?.gift_biscuits

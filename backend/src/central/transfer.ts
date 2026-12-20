@@ -13,7 +13,13 @@ import { ExportFile, type ExportFileType } from '@posteulen/shared/schemas/bots.
 import type { Context } from '../context.ts';
 import { HttpError } from '../http/errors.ts';
 import { randomId } from '../security/ids.ts';
-import { centralBot, mediaOf, type CentralBotRow, type EventRow } from './model.ts';
+import {
+  centralBot,
+  mediaOf,
+  speciesTextsField,
+  type CentralBotRow,
+  type EventRow,
+} from './model.ts';
 import { keepOrClean, type CleanImage } from '../media/images.ts';
 import { checkNewBotName, eventGift, insertEvent } from './admin.ts';
 import { readZip, writeZip, ZipError, type ZipEntry } from './zip.ts';
@@ -43,6 +49,7 @@ function exportEvent(event: EventRow): ExportFileType['bots'][number]['events'][
               en: { first: event.text_first_en, follow: event.text_follow_en },
             },
             media: mediaOf(event),
+            ...speciesTextsField(event),
           }
         : null,
     gift: eventGift(event),

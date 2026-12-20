@@ -2,10 +2,11 @@
   /** v0.8: planning – the form, below it the planned events in order (SPEC 10.12). */
   import { api, download } from '../../admin/src/lib/api.ts';
   import { message } from '../../admin/src/lib/messages.ts';
-  import { fill, speciesName, t } from '../../admin/src/lib/i18n.svelte.ts';
+  import { fill, t } from '../../admin/src/lib/i18n.svelte.ts';
   import EventForm from './EventForm.svelte';
   import EventReach from './EventReach.svelte';
   import { dateTime, gold } from './lib/format.ts';
+  import { owlGiftSummary } from './lib/gift.ts';
   import type { BotView, EventView } from './lib/types.ts';
 
   let {
@@ -26,8 +27,7 @@
     if (event.letter) parts.push(t.centre.summaryLetter);
     if (event.gift && 'gold' in event.gift)
       parts.push(fill(t.centre.summaryGold, { amount: gold(event.gift.gold) }));
-    if (event.gift && 'species' in event.gift)
-      parts.push(fill(t.centre.summaryOwl, { species: speciesName(event.gift.species) }));
+    if (event.gift && 'species' in event.gift) parts.push(owlGiftSummary(event.gift));
     if (event.gift && 'biscuits' in event.gift)
       parts.push(fill(t.centre.summaryBiscuits, { count: event.gift.biscuits }));
     if (event.gift && 'treats' in event.gift)
