@@ -469,7 +469,8 @@ export function owlView(
         resting: resting
           ? { name: displayName(ctx.db, resting.userId), until: resting.restUntil ?? now }
           : null,
-        purpose: flight.purpose,
+        // v3.3.0: an owl carrying a chick (SPEC 9.9).
+        purpose: flight.chick_id ? 'chick' : flight.purpose,
         recipients: route
           .filter((stop) => stop.type === 'deliver' && stop.status === 'pending')
           .map((stop) => displayName(ctx.db, stop.userId)),

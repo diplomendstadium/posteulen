@@ -3,10 +3,12 @@
    * Give an owl to a contact, optionally with a cover letter (SPEC 9.2.7) – v2.0.1 also a chick
    * that hatched here (9.9). The expected arrival shows as soon as a contact is chosen, as for
    * letters, and goes to the overview with the message after sending.
+   * v3.3.0: a chick goes with an owl that carries gold (SPEC 9.9).
    */
   import { t, fill } from '../lib/i18n.svelte.ts';
   import CoverInput from './CoverInput.svelte';
   import ArrivalChoice from './ArrivalChoice.svelte';
+  import CarrierChoice from './CarrierChoice.svelte';
   import ErrorText from './ErrorText.svelte';
   import { giftEarliest, giftOwl, type Owl } from '../lib/owls.ts';
   import { KeyMismatchError } from '../lib/letters.ts';
@@ -15,7 +17,6 @@
   import { showOwlImage } from '../lib/overlay.svelte.ts';
   import { status } from '../lib/status.svelte.ts';
   import { dateTime } from '../lib/format.ts';
-  import { chickKind, homeLight } from '../lib/season.ts';
 
   let { owl, ondone }: { owl: Owl; ondone: (message: string) => void } = $props();
 
@@ -26,10 +27,13 @@
   /** v1.5.1: planned delivery – the earliest arrival for the chosen contact (SPEC 8.4). */
   let earliest = $state<number | null>(null);
   let arriveAt = $state<number | null>(null);
+  /** v3.3.0: the owl that carries a chick (SPEC 9.9). */
+  let carrier = $state<string | null>(null);
 
   async function loadEarliest(): Promise<void> {
     earliest = null;
-    if (!recipient) return;
+    // A chick: the arrival of the carrier chosen below.
+    if (!recipient || owl.isChick) return;
     const wanted = recipient;
     try {
       const at = await giftEarliest(owl.id, wanted);
@@ -46,18 +50,35 @@
     live.contacts.find((c) => c.userId === id)?.name ?? t.letters.unknown;
 
   async function send(): Promise<void> {
-    if (!recipient || busy) return;
+    if (!recipient || busy || (owl.isChick && !carrier)) return;
     busy = true;
     error = null;
     try {
-      const result = await giftOwl(owl.id, recipient, cover, arriveAt);
+      const result = await giftOwl(
+        owl.id,
+        recipient,
+        cover,
+        arriveAt,
+        owl.isChick ? carrier : null,
+      );
       const arrival = fill(t.owls.giftArrival, {
         name: nameOf(recipient),
         time: dateTime(result.arrivesAt),
       });
+      if (owl.isChick) {
+        // v3.3.0: the owl that carries the chick takes off (SPEC 9.9).
+        const sent = fill(t.owls.chickGiftSent, {
+          owl: result.owl.name,
+          name: owl.name ?? '',
+          recipient: nameOf(recipient),
+        });
+        showOwlImage(result.owl.species, 'departure', `${sent} ${arrival}`);
+        ondone(`${sent} ${arrival}`);
+        return;
+      }
       showOwlImage(
         owl.species,
-        owl.isChick ? chickKind(owl.chickLook, homeLight().day) : 'departure',
+        'departure',
         `${fill(t.owls.departs, { name: owl.name ?? '' })}. ${arrival}`,
       );
       ondone(
@@ -95,6 +116,15 @@
         {contact.name}
       </option>{/each}
   </select>
+  {#if owl.isChick}
+    <CarrierChoice
+      chickId={owl.id}
+      {recipient}
+      id={`gift-carrier-${owl.id}`}
+      bind:value={carrier}
+      onarrival={(at) => (earliest = at)}
+    />
+  {/if}
   <CoverInput bind:value={cover} id={`gift-cover-${owl.id}`} />
   <ArrivalChoice {earliest} bind:value={arriveAt} id={`gift-arrival-${owl.id}`} />
   <!-- v2.0.1: when the owl will be there, as for letters (SPEC 9.2.7). -->
@@ -102,7 +132,11 @@
       {fill(t.owls.giftArrival, { name: nameOf(recipient), time: dateTime(arriveAt ?? earliest) })}
     </p>{/if}
   <ErrorText message={error} />
-  <button class="button" type="submit" disabled={busy || !recipient || !status.online}>
+  <button
+    class="button"
+    type="submit"
+    disabled={busy || !recipient || (owl.isChick && !carrier) || !status.online}
+  >
     {t.owls.giftSend}
   </button>
 </form>

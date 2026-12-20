@@ -73,7 +73,8 @@ export interface Owl {
   };
   readonly absence: {
     /** v2.0.0: 'trade' – a swapped owl, busy elsewhere or on its way here (SPEC 9.13). */
-    readonly purpose: 'letter' | 'gold' | 'gift' | 'trade';
+    /** v3.3.0: 'chick' – carrying a chick to its recipient (SPEC 9.9). */
+    readonly purpose: 'letter' | 'gold' | 'gift' | 'chick' | 'trade';
     readonly recipients: readonly (string | null)[];
     readonly returnsAt: number | null;
     /** Daylight where the owl is right now (v0.3: day or night flight picture). */
@@ -313,22 +314,54 @@ export async function sendGold(
   });
 }
 
-/** Gives an owl away, optionally with a cover letter (SPEC 9.2.7). */
+/**
+ * Gives an owl away, optionally with a cover letter (SPEC 9.2.7). v3.3.0: a chick with the owl
+ * that carries it (`carrier`).
+ */
 export async function giftOwl(
   owlId: string,
   recipient: string,
   cover: string | null,
   arriveAt: number | null = null,
+  carrier: string | null = null,
 ): Promise<{ owl: { name: string; species: string }; arrivesAt: number }> {
   const prepared = await api<PreparedCover>('POST', `/api/owls/${owlId}/gift/prepare`, {
     recipient,
     withCover: cover !== null,
     ...(arriveAt !== null ? { arriveAt } : {}),
+    ...(carrier !== null ? { carrier } : {}),
   });
   return api('POST', `/api/owls/${owlId}/gift/send`, {
     token: prepared.token,
-    ...(await coverFor(prepared, 'cover_owl', cover)),
+    ...(await coverFor(prepared, carrier !== null ? 'cover_chick' : 'cover_owl', cover)),
   });
+}
+
+/** v3.3.0: an owl that could carry a chick to a contact, with its arrival (SPEC 9.9). */
+export interface CarrierChoice {
+  readonly id: string;
+  readonly kind: 'own' | 'loan';
+  readonly offer?: boolean;
+  readonly free?: boolean;
+  readonly name: string;
+  readonly species: string;
+  readonly sex?: 'f' | 'm';
+  readonly price?: number;
+  readonly arrivesAt: number;
+}
+
+export async function chickCarriers(
+  chickId: string,
+  recipient: string,
+  clutchId: string | null = null,
+): Promise<CarrierChoice[]> {
+  return (
+    await api<{ carriers: CarrierChoice[] }>('POST', '/api/chicks/carriers', {
+      chickId,
+      recipient,
+      ...(clutchId !== null ? { clutchId } : {}),
+    })
+  ).carriers;
 }
 
 export interface Transaction {
@@ -347,7 +380,8 @@ export function finance(): Promise<{ gold: number; transactions: Transaction[] }
 export interface MapFlight {
   readonly id: string;
   readonly owl: { readonly name: string; readonly species: string };
-  readonly purpose: 'letter' | 'gold' | 'gift';
+  /** v3.3.0: 'chick' – an owl carrying a chick to its recipient (SPEC 9.9). */
+  readonly purpose: 'letter' | 'gold' | 'gift' | 'chick';
   readonly stops: readonly {
     readonly name: string | null;
     readonly type: 'deliver' | 'home';
@@ -404,12 +438,15 @@ export async function giftChick(
   chickId: string,
   recipient: string,
   cover: string | null,
-  arriveAt: number | null = null,
+  arriveAt: number | null,
+  /** v3.3.0: the owl that carries the chick (SPEC 9.9). */
+  carrier: string,
 ): Promise<{ owl: { name: string; species: string }; arrivesAt: number }> {
   const prepared = await api<PreparedCover>('POST', `/api/clutches/${clutchId}/gift/prepare`, {
     chickId,
     recipient,
     withCover: cover !== null,
+    carrier,
     ...(arriveAt !== null ? { arriveAt } : {}),
   });
   return api('POST', `/api/clutches/${clutchId}/gift/send`, {

@@ -77,14 +77,28 @@ async function brood(): Promise<{ clutchId: string; chicks: string[] }> {
   for (const [index, id] of chicks.entries()) {
     await anna.agent.json('POST', `/api/owls/${id}/name`, { name: `Flaum ${index}` });
   }
+  // v3.3.0: chicks are carried by owls that carry gold (SPEC 9.9) – two Schneeeulen for that.
+  setGold(app, anna, 1000);
+  await buyOwl(app, anna, 'schneeeule', 'Träger Eins');
+  await buyOwl(app, anna, 'schneeeule', 'Träger Zwei');
   return { clutchId: list.clutches[0]!.id, chicks };
+}
+
+/** v3.3.0: the first owl offered to carry the chick (own owls come first). */
+async function carrierOf(chickId: string, clutchId?: string): Promise<string> {
+  const result = await anna.agent.json<{ carriers: { id: string }[] }>(
+    'POST',
+    '/api/chicks/carriers',
+    { chickId, recipient: ben.id, ...(clutchId ? { clutchId } : {}) },
+  );
+  return result.body.carriers[0]!.id;
 }
 
 async function giftChickOfClutch(clutchId: string, chickId: string): Promise<void> {
   const prepared = await anna.agent.json<{ token: string }>(
     'POST',
     `/api/clutches/${clutchId}/gift/prepare`,
-    { chickId, recipient: ben.id, withCover: false },
+    { chickId, recipient: ben.id, withCover: false, carrier: await carrierOf(chickId, clutchId) },
   );
   expect(prepared.status).toBe(200);
   const sent = await anna.agent.json('POST', `/api/clutches/${clutchId}/gift/send`, {
@@ -129,7 +143,7 @@ describe('chicks given away at any time (SPEC 9.9)', () => {
     const prepared = await anna.agent.json<{ token: string; arrivesAt: number }>(
       'POST',
       `/api/owls/${chicks[1]}/gift/prepare`,
-      { recipient: ben.id, withCover: false },
+      { recipient: ben.id, withCover: false, carrier: await carrierOf(chicks[1]!) },
     );
     expect(prepared.status).toBe(200);
     expect(prepared.body.arrivesAt).toBeGreaterThan(app.clock.now);
@@ -168,7 +182,12 @@ describe('chicks given away at any time (SPEC 9.9)', () => {
     const clutchToken = await anna.agent.json<{ token: string }>(
       'POST',
       `/api/clutches/${clutchId}/gift/prepare`,
-      { chickId: chicks[0], recipient: ben.id, withCover: false },
+      {
+        chickId: chicks[0],
+        recipient: ben.id,
+        withCover: false,
+        carrier: await carrierOf(chicks[0]!, clutchId),
+      },
     );
     const crossed = await anna.agent.json('POST', `/api/owls/${chicks[0]}/gift/send`, {
       token: clutchToken.body.token,
@@ -185,7 +204,7 @@ describe('chicks given away at any time (SPEC 9.9)', () => {
     const owlToken = await anna.agent.json<{ token: string }>(
       'POST',
       `/api/owls/${chicks[1]}/gift/prepare`,
-      { recipient: ben.id, withCover: false },
+      { recipient: ben.id, withCover: false, carrier: await carrierOf(chicks[1]!) },
     );
     expect(owlToken.status).toBe(200);
     const misused = await anna.agent.json('POST', `/api/clutches/${clutchId}/gift/send`, {

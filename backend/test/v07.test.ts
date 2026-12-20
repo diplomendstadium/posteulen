@@ -393,7 +393,8 @@ describe('vouchers (v0.7, SPEC 8.10, 13)', () => {
   it('an owl voucher brings an unnamed owl of that species, also beyond the owl limit', async () => {
     const { code } = createVoucher(app.ctx, { kind: 'owl', species: 'phoenix' }, app.clock.now);
     const redeemed = await anna.agent.json('POST', '/api/vouchers/redeem', { code });
-    expect(redeemed.body).toEqual({ kind: 'owl', species: 'phoenix' });
+    // v3.3.0: with the age it comes in (a phoenix always adult).
+    expect(redeemed.body).toEqual({ kind: 'owl', species: 'phoenix', chick: false });
     const owls = await anna.agent.json<{ owls: { species: string; name: string | null }[] }>(
       'GET',
       '/api/owls',

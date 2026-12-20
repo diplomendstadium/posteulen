@@ -739,6 +739,7 @@ export const en: Texts = {
     flyingGold: 'Is bringing gold to {names}.',
     flyingHome: 'Is flying home.',
     flyingGift: 'Is flying to {names} as a gift.',
+    flyingChick: 'Is bringing a chick to {names}.',
     sleepingTo: 'Is asleep on the way to {names}.',
     sleepingHome: 'Is asleep on the way home.',
     /** v1.5.1: planned delivery – the nap shortly before the recipient. */
@@ -763,10 +764,10 @@ export const en: Texts = {
     chickNameTitle: 'What should your chick be called?',
     clutchTitle: '🐣 Important: give a chick away',
     clutchIntro:
-      'With two or three chicks you have to give one of them to a contact – those are the rules of the owlery. Choose by {until} which chick flies to whom; otherwise the lot decides (then without a cover letter). Chicks fly slowly: 10 km/h, with an hour’s rest after every hour of flying.',
+      'With two or three chicks you have to give one of them to a contact – those are the rules of the owlery. Choose by {until} which chick goes to whom; otherwise the lot decides (then without a cover letter, with a free owl of the post office). Chicks do not fly yet themselves: an owl that can carry gold brings them.',
     clutchTitleAll: '🐣 Important: give the chicks away',
     clutchIntroAll:
-      'With these chicks you would have more owls than there are species – so you have to give all of them away, one after the other, to contacts who still have room. Whatever is not given away by {until} is handed out by lot (then without a cover letter). Chicks fly slowly: 10 km/h, with an hour’s rest after every hour of flying.',
+      'With these chicks you would have more owls than there are species – so you have to give all of them away, one after the other, to contacts who still have room. Whatever is not given away by {until} is handed out by lot (then without a cover letter, with a free owl of the post office). Chicks do not fly yet themselves: an owl that can carry gold brings them.',
     clutchChick: 'Which chick?',
     clutchNameFirst: 'Please give the chick a name first.',
     /** v1.5.0: no active contact has room for a chick right now (9.9). */
@@ -866,13 +867,24 @@ export const en: Texts = {
     giftIntro:
       'The owl flies to your contact by itself and belongs to them from its arrival. Gifts cannot be declined.',
     giftIntroChick:
-      'The chick flies to your contact by itself and belongs to them from its arrival. You can give chicks away at any time – it affects neither your other gifts nor the owl bazaar. Whoever receives a chick cannot give it away again. Gifts cannot be declined.',
+      'Chicks do not fly yet themselves: an owl that can carry gold brings the chick to your contact, and it belongs to them from its arrival. You can give chicks away at any time – it affects neither your other gifts nor the owl bazaar. Whoever receives a chick cannot give it away again. Gifts cannot be declined.',
     giftTo: 'To',
     withCover: 'Add a cover letter (short parchment, free)',
     coverText: 'Cover letter',
     giftArrival: 'Arrives at {name}: around {time}',
     giftSend: 'Give away',
     giftSent: '{name} is now flying to {recipient}.',
+    /** v3.3.0: a chick carried by an owl that carries gold (SPEC 9.9). */
+    chickGiftSent: '{owl} is now bringing {name} to {recipient}.',
+    carrier: 'Which owl brings the chick?',
+    carrierHint:
+      'An owl that can carry gold: one of your own or a loan owl from the owl post office (at its usual price). Your own owls fly home afterwards.',
+    carrierLoading: 'Asking the owls …',
+    carrierNone:
+      'No owl can bring the chick right now: you need an owl of your own that can carry gold and is at home, or a suitable loan owl at the owl post office that you can pay for.',
+    carrierLoan: 'Loan owl {owl} – {price}',
+    carrierFree: '{owl} – free owl of the post office',
+    carrierArrival: 'Arrives around {time}',
     overlayClose: 'Close picture',
     departs: '{name} takes off',
     arrives: '{name} has landed',
@@ -1099,6 +1111,7 @@ export const en: Texts = {
     purposeLetter: 'Letter',
     purposeGold: 'Gold',
     purposeGift: 'Gift',
+    purposeChick: 'Chick',
     purposeVacation: 'Holiday',
     vacationOut: 'flying to Inchlonaig, arriving around {time}',
     vacationOutTurn: 'flying towards Inchlonaig and turning back in time, back around {time}',

@@ -108,26 +108,23 @@ test.describe('Stufe 4 (SPEC 7, 9.6–9.9, 17.4)', () => {
     await other.goto('about:blank');
     await page.getByLabel('Welches Küken?').selectOption({ label: 'Daune' });
     await page.getByLabel('An').selectOption({ label: ben.name });
+    // v3.3.0: an owl that carries gold brings the chick – the first one is chosen (SPEC 9.9).
+    await expect(page.getByTestId('carrier-choice').getByRole('radio').first()).toBeChecked();
     await page.getByLabel('Begleitbrief mitgeben (kurzes Pergament, kostenlos)').check();
     await page.getByLabel('Begleitbrief', { exact: true }).fill('Für dich, Daune!');
     await page.getByRole('button', { name: 'Verschenken' }).click();
-    // v1.5.0: its own chick picture, by day or at night (SPEC 9.2.6).
-    await expect(page.getByTestId('owl-overlay')).toHaveAttribute(
-      'data-kind',
-      /^chick\d?(Night)?$/,
+    await expect(page.getByTestId('owl-overlay')).toHaveAttribute('data-kind', 'departure');
+    await expect(page.getByTestId('owl-overlay')).toContainText(
+      `bringt Daune jetzt zu ${ben.name}`,
     );
     await expect(page.getByRole('heading', { name: 'Ein Küken verschenken' })).toHaveCount(0);
     await expect(page.getByTestId('clutch-banner')).toHaveCount(0);
 
-    // v1.1: the chick's landing appears as soon as Ben opens the app.
+    // v1.1: the landing appears as soon as Ben opens the app – v3.3.0: of the carrier.
     await other.goto('/app');
-    await expect(other.getByTestId('owl-overlay')).toHaveAttribute(
-      'data-kind',
-      /^chick\d?(Night)?$/,
-      {
-        timeout: 60_000,
-      },
-    );
+    await expect(other.getByTestId('owl-overlay')).toHaveAttribute('data-kind', 'arrival', {
+      timeout: 60_000,
+    });
     await other.goto('/app/briefe');
     await other.getByRole('link', { name: new RegExp(anna.name) }).click({ timeout: 30_000 });
     await expect(other.getByText('Mit dabei: das Küken Daune')).toBeVisible({ timeout: 30_000 });

@@ -36,6 +36,7 @@ import {
   CoverSend,
   FlightPreview,
   GiftEarliest,
+  ChickCarriers,
   GiftPrepare,
   Loan,
   LOAN_REF_PREFIX,
@@ -84,11 +85,11 @@ import {
   routeOf,
 } from '../flights/service.ts';
 import { isBotId } from '../bots/registry.ts';
+import { carrierChoices, chooseCarrier, mustGive } from '../flights/chick-carry.ts';
 import {
   checkLetters,
   checkRecipients,
   checkSchedule,
-  chooseChick,
   chooseOwl,
   depart,
   guestFlight,
@@ -480,15 +481,50 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     checkRecipients(ctx, me, [body.recipient], now);
     const own = ownOwl(ctx, me, body.owlId);
     const chick = own.is_chick === 1;
+    // v3.3.0: a chick goes with the owl that carries it (SPEC 9.9).
+    if (chick !== (body.carrier !== undefined)) throw new HttpError(400, 'bad_request');
     const planned = planFlight(ctx, {
       holderId: me,
-      owl: chick ? chooseChick(ctx, me, own.id, now) : chooseOwl(ctx, me, own.id, now),
+      owl: body.carrier
+        ? chooseCarrier(
+            ctx,
+            me,
+            body.carrier,
+            own.id,
+            mustGive(ctx, me, own.id, body.clutchId),
+            now,
+          )
+        : chooseOwl(ctx, me, own.id, now),
       recipients: [body.recipient],
       returnsHome: false,
       now,
-      chick,
     });
     return { arrivesAt: planned.route[0]?.arrivesAt ?? now };
+  });
+
+  /**
+   * v3.3.0: the owls that could carry a chick to a contact – own and loan owls that carry gold,
+   * for a chick that must be given away without them the free owl of the post office (SPEC 9.9).
+   */
+  app.post('/api/chicks/carriers', { preHandler: authenticated }, async (request) => {
+    if (ctx.limits.expensive.hit(accountClientKey(request, userOf(request).id), ctx.now()) > 0)
+      throw new HttpError(429, 'rate_limited');
+    const body = parse(ChickCarriers, request.body);
+    const me = userOf(request).id;
+    const now = ctx.now();
+    checkRecipients(ctx, me, [body.recipient], now);
+    const chick = ownOwl(ctx, me, body.chickId);
+    if (chick.is_chick !== 1 || chick.state !== 'home') throw new HttpError(400, 'owl_not_ready');
+    return {
+      carriers: carrierChoices(
+        ctx,
+        me,
+        chick.id,
+        body.recipient,
+        mustGive(ctx, me, chick.id, body.clutchId),
+        now,
+      ),
+    };
   });
 
   /** Give an owl away, optionally with a cover letter (9.2.7). */
@@ -503,6 +539,9 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     // v2.0.1: a chick that hatched here goes at any time, free of the rule for gifts (9.9).
     const chick = owl.is_chick === 1;
     if (!giftable(ctx, owl) || owl.name === null) throw new HttpError(400, 'owl_not_ready');
+    // v3.3.0: a chick goes with an owl that carries gold – an owl only by itself (SPEC 9.9).
+    if (chick !== (body.carrier !== undefined))
+      throw new HttpError(400, chick ? 'carrier_missing' : 'bad_request');
     // v1.3: only active players, one gift of gold or an owl in two weeks (SPEC 9.1.5).
     if (!chick) requireGiftAllowed(ctx, me, now);
     checkRecipients(ctx, me, [body.recipient], now);
@@ -512,11 +551,12 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     checkSchedule(ctx, me, [body.recipient], body.arriveAt);
     const planned = planFlight(ctx, {
       holderId: me,
-      owl: chick ? chooseChick(ctx, me, id, now) : chooseOwl(ctx, me, id, now),
+      owl: body.carrier
+        ? chooseCarrier(ctx, me, body.carrier, id, false, now)
+        : chooseOwl(ctx, me, id, now),
       recipients: [body.recipient],
       returnsHome: false,
       now,
-      ...(chick ? { chick: true } : {}),
       ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
     });
     const letters = body.withCover ? newLetters([body.recipient], now) : [];
@@ -526,13 +566,13 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
       {
         senderId: me,
         purpose: 'gift',
-        owlId: id,
+        owlId: body.carrier ?? id,
         kind: chick ? 'cover_chick' : 'cover_owl',
         parchment: 'small',
         recipients: [body.recipient],
         letters,
         gold: 0,
-        ...(chick ? { chick: true } : {}),
+        ...(chick ? { chick: true, chickId: id } : {}),
         ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
       },
       TOKEN_MS,
@@ -556,7 +596,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
       !token ||
       token.senderId !== me ||
       token.purpose !== 'gift' ||
-      token.owlId !== id ||
+      (token.chickId ?? token.owlId) !== id ||
       token.clutchId !== undefined
     ) {
       throw new HttpError(410, 'letter_token_expired');
@@ -684,13 +724,13 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     checkRecipients(ctx, me, [body.recipient], now);
     requireRoom(ctx, body.recipient);
     checkSchedule(ctx, me, [body.recipient], body.arriveAt);
+    // v3.3.0: an owl that carries gold brings the chick; without one the free owl (SPEC 9.9).
     const planned = planFlight(ctx, {
       holderId: me,
-      owl: chooseChick(ctx, me, body.chickId, now),
+      owl: chooseCarrier(ctx, me, body.carrier, body.chickId, true, now),
       recipients: [body.recipient],
       returnsHome: false,
       now,
-      chick: true,
       ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
     });
     const letters = body.withCover ? newLetters([body.recipient], now) : [];
@@ -700,13 +740,14 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
       {
         senderId: me,
         purpose: 'gift',
-        owlId: body.chickId,
+        owlId: body.carrier,
         kind: 'cover_chick',
         parchment: 'small',
         recipients: [body.recipient],
         letters,
         gold: 0,
         chick: true,
+        chickId: body.chickId,
         clutchId,
         ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
       },

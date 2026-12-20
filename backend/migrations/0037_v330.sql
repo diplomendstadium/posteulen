@@ -13,3 +13,7 @@ ALTER TABLE central_bot_deliveries ADD COLUMN gift_species TEXT;
 ALTER TABLE central_bot_deliveries ADD COLUMN gift_sex TEXT;
 ALTER TABLE central_bot_deliveries ADD COLUMN gift_name TEXT;
 CREATE INDEX central_bot_deliveries_letter ON central_bot_deliveries (letter_id) WHERE letter_id IS NOT NULL;
+
+-- A chick no longer flies itself: an adult owl that carries gold brings it (SPEC 9.9). The
+-- chick of such a flight; NULL for every other flight (and for chick flights from before).
+ALTER TABLE flights ADD COLUMN chick_id TEXT;

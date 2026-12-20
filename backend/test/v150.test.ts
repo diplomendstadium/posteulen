@@ -128,10 +128,21 @@ describe('the looks of chicks (SPEC 9.2.6)', () => {
     const clutch = list.clutches[0]!;
     const chick = list.owls.find((owl) => owl.isChick && owl.chickLook === 0)!;
     await anna.agent.json('POST', `/api/owls/${chick.id}/name`, { name: 'Flaum' });
+    // v3.3.0: an owl that carries gold brings the chick (SPEC 9.9).
+    const carriers = await anna.agent.json<{ carriers: { id: string }[] }>(
+      'POST',
+      '/api/chicks/carriers',
+      { chickId: chick.id, recipient: ben.id, clutchId: clutch.id },
+    );
     const prepared = await anna.agent.json<{ token: string }>(
       'POST',
       `/api/clutches/${clutch.id}/gift/prepare`,
-      { chickId: chick.id, recipient: ben.id, withCover: false },
+      {
+        chickId: chick.id,
+        recipient: ben.id,
+        withCover: false,
+        carrier: carriers.body.carriers[0]!.id,
+      },
     );
     await anna.agent.json('POST', `/api/clutches/${clutch.id}/gift/send`, {
       token: prepared.body.token,

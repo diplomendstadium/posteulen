@@ -772,6 +772,7 @@ export const de = {
     flyingGold: 'Bringt gerade Gold zu {names}.',
     flyingHome: 'Fliegt nach Hause.',
     flyingGift: 'Fliegt als Geschenk zu {names}.',
+    flyingChick: 'Bringt ein Küken zu {names}.',
     sleepingTo: 'Schläft auf dem Weg zu {names}.',
     sleepingHome: 'Schläft auf dem Heimweg.',
     /** v1.5.1: planned delivery – the nap shortly before the recipient. */
@@ -800,11 +801,11 @@ export const de = {
     chickNameTitle: 'Wie soll dein Küken heißen?',
     clutchTitle: '🐣 Wichtig: Ein Küken verschenken',
     clutchIntro:
-      'Bei zwei oder drei Küken musst du eines an einen Kontakt verschenken – so sind die Regeln der Eulerei. Such bis {until} selbst aus, welches Küken zu wem fliegt; sonst entscheidet das Los (dann ohne Begleitbrief). Küken fliegen langsam: 10 km/h, nach jeder Flugstunde eine Stunde Pause.',
+      'Bei zwei oder drei Küken musst du eines an einen Kontakt verschenken – so sind die Regeln der Eulerei. Such bis {until} selbst aus, welches Küken zu wem kommt; sonst entscheidet das Los (dann ohne Begleitbrief, mit einer kostenlosen Eule des Postamts). Küken fliegen noch nicht selbst: Eine Eule, die Gold tragen kann, bringt sie hin.',
     /** v1.4: beyond the most own owls all chicks of the clutch (SPEC 9.9). */
     clutchTitleAll: '🐣 Wichtig: Küken verschenken',
     clutchIntroAll:
-      'Mit diesen Küken hättest du mehr Eulen, als es Eulenarten gibt – deshalb musst du alle verschenken, eines nach dem anderen, an Kontakte, die noch Platz haben. Was bis {until} nicht verschenkt ist, verteilt das Los (dann ohne Begleitbrief). Küken fliegen langsam: 10 km/h, nach jeder Flugstunde eine Stunde Pause.',
+      'Mit diesen Küken hättest du mehr Eulen, als es Eulenarten gibt – deshalb musst du alle verschenken, eines nach dem anderen, an Kontakte, die noch Platz haben. Was bis {until} nicht verschenkt ist, verteilt das Los (dann ohne Begleitbrief, mit einer kostenlosen Eule des Postamts). Küken fliegen noch nicht selbst: Eine Eule, die Gold tragen kann, bringt sie hin.',
     clutchChick: 'Welches Küken?',
     clutchNameFirst: 'Bitte gib dem Küken zuerst einen Namen.',
     /** v1.5.0: no active contact has room for a chick right now (9.9). */
@@ -912,13 +913,24 @@ export const de = {
       'Die Eule fliegt selbst zu deinem Kontakt und gehört ihm ab der Ankunft. Geschenke können nicht abgelehnt werden.',
     /** v2.0.1: a chick goes at any time, free of the rule for gifts (SPEC 9.9). */
     giftIntroChick:
-      'Das Küken fliegt selbst zu deinem Kontakt und gehört ihm ab der Ankunft. Küken kannst du jederzeit verschenken – das berührt weder deine anderen Geschenke noch den Eulenbasar. Wer ein Küken geschenkt bekommt, kann es nicht weiterverschenken. Geschenke können nicht abgelehnt werden.',
+      'Küken fliegen noch nicht selbst: Eine Eule, die Gold tragen kann, bringt das Küken zu deinem Kontakt, und es gehört ihm ab der Ankunft. Küken kannst du jederzeit verschenken – das berührt weder deine anderen Geschenke noch den Eulenbasar. Wer ein Küken geschenkt bekommt, kann es nicht weiterverschenken. Geschenke können nicht abgelehnt werden.',
     giftTo: 'An',
     withCover: 'Begleitbrief mitgeben (kurzes Pergament, kostenlos)',
     coverText: 'Begleitbrief',
     giftArrival: 'Ankunft bei {name}: ca. {time}',
     giftSend: 'Verschenken',
     giftSent: '{name} fliegt jetzt zu {recipient}.',
+    /** v3.3.0: a chick carried by an owl that carries gold (SPEC 9.9). */
+    chickGiftSent: '{owl} bringt {name} jetzt zu {recipient}.',
+    carrier: 'Welche Eule bringt das Küken?',
+    carrierHint:
+      'Eine Eule, die Gold tragen kann: eine eigene oder eine Leiheule aus dem Eulenpostamt (zum üblichen Preis). Eigene Eulen fliegen danach nach Hause.',
+    carrierLoading: 'Die Eulen werden gefragt …',
+    carrierNone:
+      'Gerade kann keine Eule das Küken bringen: Du brauchst eine eigene Eule, die Gold tragen kann und zu Hause ist, oder eine passende Leiheule im Eulenpostamt, die du bezahlen kannst.',
+    carrierLoan: 'Leiheule {owl} – {price}',
+    carrierFree: '{owl} – kostenlose Eule des Postamts',
+    carrierArrival: 'Ankunft ca. {time}',
     overlayClose: 'Bild schließen',
     departs: '{name} fliegt los',
     arrives: '{name} ist gelandet',
@@ -1147,6 +1159,7 @@ export const de = {
     purposeLetter: 'Brief',
     purposeGold: 'Gold',
     purposeGift: 'Geschenk',
+    purposeChick: 'Küken',
     /** v1.4: owls on holiday (SPEC 9.12, 12.1). */
     purposeVacation: 'Urlaub',
     vacationOut: 'fliegt nach Inchlonaig, Ankunft ca. {time}',

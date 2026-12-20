@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GOLD, OWL, TIME } from '@posteulen/shared/constants.ts';
 import * as client from '@posteulen/shared/crypto/opaque-client.ts';
 import { utcDay } from '../src/security/ids.ts';
-import { loanPrice } from '@posteulen/shared/game/owls.ts';
+import { cargoOf, loanPrice } from '@posteulen/shared/game/owls.ts';
 import { loanIdentitiesFor } from '../src/owls/lifecycle.ts';
 import { sendBroadcast } from '../src/admin/operations.ts';
 import { setInactivityDays } from '../src/admin/settings.ts';
@@ -544,12 +544,25 @@ describe('eggs and chicks (SPEC 9.9, 17.2)', () => {
     const flying = chicks.filter((chick) => chick.state === 'gift_flight');
     expect(flying).toHaveLength(1);
     expect(await systemTypes(anna)).toContain('clutch_lot');
-    const flight = app.db.get<{ ends_at: number; profile: string }>(
-      "SELECT ends_at, profile FROM flights WHERE state = 'active'",
+    // v3.3.0: a free owl of the post office that carries gold brings the chick (SPEC 9.9).
+    const flight = app.db.get<{
+      ends_at: number;
+      profile: string;
+      owl_kind: string;
+      owl_species: string;
+      owl_id: string;
+      chick_id: string;
+    }>(
+      "SELECT ends_at, profile, owl_kind, owl_species, owl_id, chick_id FROM flights WHERE state = 'active'",
     );
-    expect(JSON.parse(flight!.profile)).toMatchObject({ mode: 'chick', speedKmh: 10 });
+    expect(JSON.parse(flight!.profile)).toMatchObject({ mode: 'adult' });
+    expect(flight).toMatchObject({ owl_kind: 'loan', chick_id: flying[0]!.id });
+    expect(cargoOf(flight!.owl_species)).toBe('gold');
+    expect(app.db.all('SELECT 1 FROM loan_days WHERE user_id = ?', anna.id)).toEqual([]);
     expect(app.db.all("SELECT 1 FROM letters WHERE kind = 'cover_chick'")).toEqual([]);
     advanceTo(app, flight!.ends_at);
+    // The free owl ends after the handover.
+    expect(owlRow(flight!.owl_id)).toBeUndefined();
     const gift = owlRow(flying[0]!.id)!;
     expect(gift).toMatchObject({ owner_id: ben.id, state: 'home', is_chick: 1 });
     expect(gift.adult_at).toBe(flight!.ends_at + 7 * TIME.DAY);
@@ -581,14 +594,22 @@ describe('eggs and chicks (SPEC 9.9, 17.2)', () => {
           chickId: chick.id,
           recipient: ben.id,
           withCover: false,
+          carrier: 'free',
         })
       ).body,
     ).toMatchObject({ code: 'owl_unnamed' });
     await anna.agent.json('POST', `/api/owls/${chick.id}/name`, { name: 'Flaum' });
+    // v3.3.0: an owl that carries gold brings it – the first one offered (SPEC 9.9).
+    const carriers = await anna.agent.json<{ carriers: { id: string; arrivesAt: number }[] }>(
+      'POST',
+      '/api/chicks/carriers',
+      { chickId: chick.id, recipient: ben.id, clutchId: clutch.id },
+    );
+    const carrier = carriers.body.carriers[0]!;
     const prepared = await anna.agent.json<{ token: string; arrivesAt: number }>(
       'POST',
       `/api/clutches/${clutch.id}/gift/prepare`,
-      { chickId: chick.id, recipient: ben.id, withCover: false },
+      { chickId: chick.id, recipient: ben.id, withCover: false, carrier: carrier.id },
     );
     expect(
       (
@@ -598,9 +619,10 @@ describe('eggs and chicks (SPEC 9.9, 17.2)', () => {
       ).status,
     ).toBe(200);
     expect((await owls(anna)).clutches).toEqual([]);
-    // 255 km at 10 km/h with an hour of rest after every hour of flight: about 2 days.
-    expect(prepared.body.arrivesAt - hatchAt).toBeGreaterThan(40 * TIME.HOUR);
-    app.clock.now += 10 * TIME.HOUR;
+    // The arrival of the carrier – no longer 10 km/h with breaks.
+    expect(prepared.body.arrivesAt).toBe(carrier.arrivesAt);
+    expect(prepared.body.arrivesAt - app.clock.now).toBeLessThan(12 * TIME.HOUR);
+    app.clock.now += 30 * TIME.MINUTE;
     await ben.agent.json('DELETE', `/api/contacts/${anna.id}`);
     const flight = app.db.get<{ ends_at: number }>(
       "SELECT ends_at FROM flights WHERE state = 'active'",

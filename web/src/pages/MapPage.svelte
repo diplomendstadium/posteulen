@@ -190,7 +190,9 @@
       ? t.map.purposeGold
       : flight.purpose === 'gift'
         ? t.map.purposeGift
-        : t.map.purposeLetter;
+        : flight.purpose === 'chick'
+          ? t.map.purposeChick
+          : t.map.purposeLetter;
 
   function whereText(flight: MapFlight, phase: string | undefined, waiting = false): string {
     const next = flight.stops.find((stop) => stop.status === 'pending');

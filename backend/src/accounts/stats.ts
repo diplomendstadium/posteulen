@@ -263,7 +263,7 @@ export function backfillStats(ctx: Context, now: number): number {
       }
       const gift = ctx.db.get<{ at: number | null }>(
         `SELECT MAX(started_at) AS at FROM flights
-          WHERE holder_id = ? AND holder_kind = 'user' AND (purpose = 'gold' OR (purpose = 'gift' AND owl_id IN (SELECT id FROM owls WHERE is_chick = 0)))`,
+          WHERE holder_id = ? AND holder_kind = 'user' AND (purpose = 'gold' OR (purpose = 'gift' AND chick_id IS NULL AND owl_id IN (SELECT id FROM owls WHERE is_chick = 0)))`,
         user.id,
       );
       if (gift?.at) {

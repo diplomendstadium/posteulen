@@ -312,6 +312,8 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
       gift_species: string | null;
       gift_chick: number | null;
       gift_name: string | null;
+      chick_name: string | null;
+      chick_km: number | null;
       gift_biscuits: number | null;
       gift_treats: number | null;
       gift_mealworms: number | null;
@@ -319,9 +321,10 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
       `SELECT l.*, COALESCE(NULLIF(f.gold, 0), e.gift_gold) AS gold_amount, f.owl_kind AS flight_owl_kind, f.holder_id AS flight_holder,
               o.km_flown AS owl_km, COALESCE(d.gift_species, e.gift_species) AS gift_species,
               json_extract(e.gift_owls, '$.chick') AS gift_chick, d.gift_name,
-              e.gift_biscuits, e.gift_treats, e.gift_mealworms
+              e.gift_biscuits, e.gift_treats, e.gift_mealworms, ch.name AS chick_name, ch.km_flown AS chick_km
          FROM letters l LEFT JOIN flights f ON f.id = l.flight_id
          LEFT JOIN owls o ON o.id = f.owl_id
+         LEFT JOIN owls ch ON ch.id = f.chick_id
          LEFT JOIN central_bot_events e ON e.id = l.bot_event_id
          LEFT JOIN central_bot_deliveries d ON d.letter_id = l.id AND l.bot_event_id IS NOT NULL
         WHERE ${where}
@@ -372,7 +375,13 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
           // v1.5.2: what came with the letter (SPEC 8.4) – the same plate for gold, an owl, a chick
           // and what a bot puts into the pouch. The gifts of a control-centre bot are in its event
           // (its flight carries no gold, D-398); they never change after it ran.
-          enclosure: enclosureOf(row, owlName),
+          // v3.3.0: a chick carried by an owl is named itself, not its carrier (SPEC 9.9).
+          enclosure: enclosureOf(
+            row,
+            row.chick_name !== null
+              ? owlLabel({ name: row.chick_name, km_flown: row.chick_km ?? 0 })
+              : owlName,
+          ),
           role: mine ? 'sender' : 'recipient',
           ciphertext: row.ciphertext ? toBase64Url(row.ciphertext) : null,
           // Letters to and from bots are plain text (SPEC 10.1).
@@ -478,9 +487,10 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
       arrives_at: number;
       owl_km: number | null;
       chick_look: number | null;
+      carried: number;
     }>(
       `SELECT l.id, l.sender_id, l.kind, l.owl_name, l.owl_species, l.arrives_at, o.km_flown AS owl_km,
-              o.chick_look
+              o.chick_look, f.chick_id IS NOT NULL AS carried
          FROM letters l LEFT JOIN flights f ON f.id = l.flight_id LEFT JOIN owls o ON o.id = f.owl_id
         WHERE l.recipient_id = ? AND l.recipient_has = 1 AND l.status = 'delivered' AND l.arrival_seen = 0
         ORDER BY l.arrives_at, l.id LIMIT 50`,
@@ -491,7 +501,8 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
         id: row.id,
         owl: owlLabel({ name: row.owl_name, km_flown: row.owl_km ?? 0 }),
         species: row.owl_species,
-        kind: row.kind,
+        // v3.3.0: a chick carried by an owl – the owl that landed is the carrier (SPEC 9.9).
+        kind: row.kind === 'cover_chick' && row.carried === 1 ? 'cover_owl' : row.kind,
         // v1.5.0: a chick shows its chick look (9.2.6).
         chickLook: row.chick_look === 1 || row.chick_look === 2 ? row.chick_look : 0,
         from:

@@ -126,11 +126,18 @@ export interface Context {
 export interface TransportToken {
   readonly senderId: string;
   readonly purpose: 'letter' | 'gold' | 'gift';
-  /** Own or loan owl, or the chick of a chick gift. */
+  /**
+   * Own or loan owl (`loan:<species>`); v3.3.0 for a chick gift the owl that carries it, also
+   * `free` for the free owl of the post office.
+   */
   readonly owlId: string;
   readonly kind: 'letter' | 'cover_gold' | 'cover_owl' | 'cover_chick';
-  /** Gift flight of a chick (9.9). */
+  /** A chick gift (9.9). */
   readonly chick?: boolean;
+  /** v3.3.0: the chick the owl carries (SPEC 9.9). */
+  readonly chickId?: string;
+  /** v3.3.0: the lot after the deadline – always with the free owl of the post office. */
+  readonly lot?: boolean;
   /** v2.0.1: the clutch whose chick must be given away – only that clutch's dialog sends it. */
   readonly clutchId?: string;
   readonly parchment: 'small' | 'large';

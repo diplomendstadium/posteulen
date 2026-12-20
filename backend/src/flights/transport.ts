@@ -10,7 +10,11 @@ import { fromBase64Url, toBase64Url } from '@posteulen/shared/crypto/encoding.ts
 import { WRAPPED_KEY_BYTES } from '@posteulen/shared/crypto/hpke.ts';
 import { ciphertextBytes } from '@posteulen/shared/crypto/letter.ts';
 import { canCarry, maxRecipients, type Load } from '@posteulen/shared/game/owls.ts';
-import { GUEST_REF_PREFIX, LOAN_REF_PREFIX } from '@posteulen/shared/schemas/owls.ts';
+import {
+  FREE_CARRIER_REF,
+  GUEST_REF_PREFIX,
+  LOAN_REF_PREFIX,
+} from '@posteulen/shared/schemas/owls.ts';
 import type { Context, TransportToken } from '../context.ts';
 import { HttpError } from '../http/errors.ts';
 import { randomId, utcDay } from '../security/ids.ts';
@@ -30,6 +34,7 @@ import {
   type Purpose,
   type RouteStop,
 } from './service.ts';
+import { CHICK_LOAD, chooseCarrier, hireFreeCarrier } from './chick-carry.ts';
 import {
   borrow,
   loanIdentitiesFor,
@@ -308,26 +313,6 @@ export function checkLetters(
   return checked.sort((a, b) => order.indexOf(a.letterId) - order.indexOf(b.letterId));
 }
 
-/** A chick for its gift flight: own, at home (9.9). */
-export function chooseChick(ctx: Context, userId: string, chickId: string, now: number): ChosenOwl {
-  const chick = ctx.db.get<OwlRow>(
-    "SELECT * FROM owls WHERE id = ? AND owner_id = ? AND is_chick = 1 AND state = 'home'",
-    chickId,
-    userId,
-  );
-  if (!chick) throw new HttpError(400, 'owl_not_ready');
-  return {
-    id: chick.id,
-    kind: 'own',
-    name: chick.name ?? '',
-    species: chick.species,
-    energy: currentEnergy(ctx, chick, now),
-    motivation: chick.motivation,
-    maxRecipients: 1,
-    returnsHome: false,
-  };
-}
-
 /**
  * Departure (inside a transaction): the owl leaves home, the letters are stored in flight,
  * the plan is simulated and the stops are scheduled.
@@ -354,22 +339,49 @@ export function depart(
       throw new HttpError(400, 'owl_not_ready');
     return departWithReply(ctx, token, letters, now, after);
   }
+  // v3.3.0: a chick is carried by an adult owl that carries gold (SPEC 9.9).
+  const carried = token.chickId;
+  if (carried !== undefined && token.lot !== true) {
+    // Checked before anything is borrowed or paid: the free owl only where it is allowed (the
+    // lot always sends it).
+    chooseCarrier(ctx, token.senderId, token.owlId, carried, token.clutchId !== undefined, now);
+  }
   // A loan owl of the day is borrowed only now, together with the departure (9.6).
-  const loanSpecies = token.chick ? null : loanRefSpecies(token.owlId);
+  const loanSpecies = loanRefSpecies(token.owlId);
   const owlId =
-    loanSpecies === null ? token.owlId : borrow(ctx, token.senderId, loanSpecies, now).id;
+    carried !== undefined && token.owlId === FREE_CARRIER_REF
+      ? hireFreeCarrier(ctx, token.senderId, carried, now)
+      : loanSpecies === null
+        ? token.owlId
+        : borrow(ctx, token.senderId, loanSpecies, now).id;
   // v0.10: letters and gold need an owl that can carry them; a gift owl only carries itself
-  // (and a short cover letter).
+  // (and a short cover letter); v3.3.0 a chick needs an owl that carries gold.
   const load: Load | undefined =
-    token.purpose === 'gift'
-      ? undefined
-      : { parchment: token.parchment, gold: token.purpose === 'gold' };
-  const owl = token.chick
-    ? chooseChick(ctx, token.senderId, owlId, now)
-    : chooseOwl(ctx, token.senderId, owlId, now, load);
+    carried !== undefined
+      ? CHICK_LOAD
+      : token.purpose === 'gift'
+        ? undefined
+        : { parchment: token.parchment, gold: token.purpose === 'gold' };
+  const owl = chooseOwl(ctx, token.senderId, owlId, now, load);
   if (token.recipients.length > owl.maxRecipients) throw new HttpError(400, 'owl_recipients');
+  if (carried !== undefined) {
+    // The chick leaves with its owl; it keeps the energy it has now (SPEC 9.9).
+    const chick = ctx.db.get<OwlRow>(
+      "SELECT * FROM owls WHERE id = ? AND owner_id = ? AND is_chick = 1 AND state = 'home'",
+      carried,
+      token.senderId,
+    );
+    if (!chick) throw new HttpError(400, 'owl_not_ready');
+    ctx.db.run(
+      "UPDATE owls SET state = 'gift_flight', energy = ?, energy_at = ? WHERE id = ?",
+      currentEnergy(ctx, chick, now),
+      now,
+      carried,
+    );
+    leftHome(ctx, carried, now);
+  }
   if (owl.id) {
-    const state = token.purpose === 'gift' ? 'gift_flight' : 'flying';
+    const state = token.purpose === 'gift' && carried === undefined ? 'gift_flight' : 'flying';
     const left = ctx.db.run(
       "UPDATE owls SET state = ?, energy = ?, energy_at = ? WHERE id = ? AND state = 'home'",
       state,
@@ -380,17 +392,19 @@ export function depart(
     if (left.changes !== 1) throw new HttpError(400, 'owl_not_ready');
     leftHome(ctx, owl.id, now);
     // v1.4: off to people with a letter or gold – no longer bored (9.2.9).
-    if (token.purpose !== 'gift' && toPeople(ctx, token.recipients)) resetIdle(ctx, owl.id, now);
+    if ((token.purpose !== 'gift' || carried !== undefined) && toPeople(ctx, token.recipients))
+      resetIdle(ctx, owl.id, now);
   }
   const { id, route } = startFlight(ctx, {
     holderId: token.senderId,
     owl,
     recipients: token.recipients,
-    returnsHome: owl.returnsHome && token.purpose !== 'gift',
+    // v3.3.0: an own owl that carried a chick flies home after the handover.
+    returnsHome: owl.returnsHome && (token.purpose !== 'gift' || carried !== undefined),
     now,
     purpose: token.purpose as Purpose,
     gold: token.gold,
-    chick: token.chick === true,
+    ...(carried !== undefined ? { chickId: carried } : {}),
     // v1.5.1: planned delivery (checked above).
     ...(token.arriveAt !== undefined ? { arriveAt: token.arriveAt } : {}),
     // v0.7: rest at each recipient – letters to people only (not to bots).
@@ -401,6 +415,7 @@ export function depart(
   });
   // v2.0.0: away for more than 48 hours (or given away) – its offer in the bazaar goes (9.13).
   if (owl.id && owl.kind === 'own') pruneOffersOfOwl(ctx, owl.id, now, atOnce);
+  if (carried !== undefined) pruneOffersOfOwl(ctx, carried, now, atOnce);
   for (const letter of letters) {
     const stop = route.find(
       (candidate) => candidate.userId === letter.recipientId && candidate.type === 'deliver',
@@ -525,20 +540,23 @@ export function departWithBotReply(
   return { flightId: guest.flight.id, letterId, arrivesAt, owl };
 }
 
-// The lot of the chick gift (9.9) starts a gift flight without a cover letter.
+// The lot of the chick gift (9.9) starts a gift flight without a cover letter – v3.3.0 always
+// with a free owl of the post office carrying the chick.
 setChickGiftStarter((ctx, input) => {
   depart(
     ctx,
     {
       senderId: input.holderId,
       purpose: 'gift',
-      owlId: input.chickId,
+      owlId: FREE_CARRIER_REF,
       kind: 'cover_chick',
       parchment: 'small',
       recipients: [input.recipient],
       letters: [],
       gold: 0,
       chick: true,
+      chickId: input.chickId,
+      lot: true,
     },
     [],
     input.now,

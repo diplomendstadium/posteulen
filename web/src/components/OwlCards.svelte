@@ -417,7 +417,9 @@
                   ? t.owls.flyingGold
                   : absence.purpose === 'gift'
                     ? t.owls.flyingGift
-                    : t.owls.flyingLetter,
+                    : absence.purpose === 'chick'
+                      ? t.owls.flyingChick
+                      : t.owls.flyingLetter,
                 { names },
               );
     const doing = resting ?? what;

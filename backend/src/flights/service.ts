@@ -39,7 +39,7 @@ import type { NotificationType } from '../push/service.ts';
 import { afterReturnHome, scheduleAdult } from '../owls/lifecycle.ts';
 import { noteVisit } from '../owls/pairs.ts';
 import { addFlownKm, afterFlownKm, creditLanding } from '../owls/distance.ts';
-import { flightOwlLabel } from '../owls/globe.ts';
+import { flightOwlLabel, owlLabel } from '../owls/globe.ts';
 import { countFlightKm } from '../accounts/stats.ts';
 import { letterReachedBot } from '../bots/service.ts';
 
@@ -95,6 +95,16 @@ export interface FlightRow {
    * new holder sees it on the map. NULL (or missing) for every other flight.
    */
   readonly reveal_at?: number | null;
+  /** v3.3.0: the chick this owl carries to its recipient (SPEC 9.9); NULL otherwise. */
+  readonly chick_id?: string | null;
+}
+
+/**
+ * v3.3.0: a chick gift – an owl carrying a chick (`chick_id`), or a chick that flew itself
+ * (flights from before v3.3.0, chick profile).
+ */
+export function isChickGift(flight: FlightRow): boolean {
+  return flight.purpose === 'gift' && (Boolean(flight.chick_id) || isChickFlight(flight));
 }
 
 /** v2.0.0: the flight of a swapped owl to its new holder (it carries no letter, SPEC 9.13). */
@@ -197,8 +207,13 @@ export interface PlanRequest {
   /** Own owls fly home after the last recipient; loan, stand-in and gifted owls do not. */
   readonly returnsHome: boolean;
   readonly now: number;
-  /** A chick on its gift flight (9.9). */
+  /**
+   * A chick flying itself on its gift flight (9.9) – v3.3.0 only for the planning of the
+   * holiday flights of chicks; gifts are carried by an adult owl (`chickId`).
+   */
   readonly chick?: boolean;
+  /** v3.3.0: the chick the owl carries to its recipient (SPEC 9.9). */
+  readonly chickId?: string;
   /** v0.7: rest at each recipient (ms; letters between people only). */
   readonly restMs?: number;
   /** v0.8: the holder is a control-centre bot flying to this player. */
@@ -343,8 +358,8 @@ export function startFlight(
   const id = randomId();
   ctx.db.run(
     `INSERT INTO flights (id, holder_id, holder_kind, bot_peer_id, owl_id, owl_kind, owl_name, owl_species,
-                          purpose, gold, gold_state, profile, route, plan, started_at, ends_at, owl_sex)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                          purpose, gold, gold_state, profile, route, plan, started_at, ends_at, owl_sex, chick_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     request.holderId,
     request.botPeerId ? 'bot' : 'user',
@@ -366,6 +381,7 @@ export function startFlight(
         ? (ctx.db.get<{ sex: 'f' | 'm' }>('SELECT sex FROM owls WHERE id = ?', request.owl.id)
             ?.sex ?? null)
         : null),
+    request.chickId ?? null,
   );
   scheduleStops(ctx, id, planned.route);
   return { id, route: planned.route };
@@ -681,6 +697,28 @@ function arriveSwapped(
   after(() => ctx.hub.notify(flight.holder_id, 'owls', 'profile', 'map'));
 }
 
+/** v3.3.0: a carried chick that came back with its owl (turned back, SPEC 9.9). */
+function chickBack(
+  ctx: Context,
+  chickId: string,
+  holderId: string,
+  at: number,
+  after: After,
+): void {
+  const chick = ctx.db.get<{ hatched_at: number | null }>(
+    "SELECT hatched_at FROM owls WHERE id = ? AND owner_id = ? AND state = 'gift_flight'",
+    chickId,
+    holderId,
+  );
+  if (!chick) return;
+  ctx.db.run("UPDATE owls SET state = 'home' WHERE id = ?", chickId);
+  // A returned chick grows up at home, not before day 14 after hatching (9.9).
+  const adultAt = (chick.hatched_at ?? at) + OWL.CHICK_ADULT_AT_MOTHER_DAYS * TIME.DAY;
+  scheduleAdult(ctx, chickId, Math.max(at, adultAt));
+  sendOwlsOnVacation(ctx, holderId, at, after);
+  after(() => ctx.hub.notify(holderId, 'owls'));
+}
+
 function arriveHome(
   ctx: Context,
   flight: FlightRow,
@@ -692,6 +730,8 @@ function arriveHome(
     central?.arriveHome(ctx, flight, at, after);
     return;
   }
+  // v3.3.0: a chick that was not delivered (the owl turned back) is at home again (SPEC 9.9).
+  if (flight.chick_id) chickBack(ctx, flight.chick_id, flight.holder_id, at, after);
   if (flight.owl_kind === 'own' && isTradeFlight(flight)) {
     arriveSwapped(ctx, flight, stop, at, after);
     return;
@@ -881,36 +921,49 @@ function deliver(ctx: Context, flight: FlightRow, stop: RouteStop, at: number, a
     push = 'gold_arrived';
     after(() => ctx.hub.notify(recipient, 'profile', 'finance'));
   }
-  if (flight.purpose === 'gift' && flight.owl_id) {
+  // v3.3.0: a chick carried by an adult owl changes hands; the owl flies on (home, or it
+  // vanishes as a loan owl). Before, the gifted owl or chick flew itself (SPEC 9.9).
+  const carried = flight.purpose === 'gift' && flight.chick_id ? flight.chick_id : null;
+  const gifted = carried ?? (flight.purpose === 'gift' ? flight.owl_id : null);
+  const giftRow = gifted
+    ? ctx.db.get<OwlRow>("SELECT * FROM owls WHERE id = ? AND state = 'gift_flight'", gifted)
+    : undefined;
+  if (gifted && giftRow) {
     ctx.db.run(
       "UPDATE owls SET owner_id = ?, state = 'home', energy = ?, energy_at = ?, owned_since = ? WHERE id = ?",
       recipient,
-      ownEnergy(flight, stop.energy),
+      // A carried chick did not fly – it keeps the energy it had when it left.
+      carried ? giftRow.energy : ownEnergy(flight, stop.energy),
       at,
       utcDay(at),
-      flight.owl_id,
+      gifted,
     );
-    assignLook(ctx, flight.owl_id);
-    backHome(ctx, flight.owl_id, at);
-    const chick = isChickFlight(flight);
+    assignLook(ctx, gifted);
+    backHome(ctx, gifted, at);
+    const chick = carried !== null || isChickFlight(flight);
     if (chick) {
       // At the recipient a chick grows up 7 days after its arrival (9.9).
-      ctx.db.run('UPDATE owls SET clutch_id = NULL WHERE id = ?', flight.owl_id);
-      scheduleAdult(ctx, flight.owl_id, at + OWL.CHICK_ADULT_AT_RECIPIENT_DAYS * TIME.DAY);
+      ctx.db.run('UPDATE owls SET clutch_id = NULL WHERE id = ?', gifted);
+      scheduleAdult(ctx, gifted, at + OWL.CHICK_ADULT_AT_RECIPIENT_DAYS * TIME.DAY);
     }
+    const label = carried
+      ? owlLabel({ name: giftRow.name, km_flown: giftRow.km_flown })
+      : flightOwlLabel(ctx, flight);
+    // The picture of the gift, not of the carrier (a chick with the look it got here, 9.2.6).
+    const picture = hasCover ? null : giftRow.species;
     addSystemMessage(
       ctx,
       recipient,
       chick ? 'chick_gift_received' : 'owl_gift_received',
-      { name: senderName, owl: flightOwlLabel(ctx, flight), species: flight.owl_species },
+      { name: senderName, owl: label, species: giftRow.species },
       at,
       after,
       // v1.5.0: with the chick look it got at the recipient (9.2.6).
-      chick && image ? `${image}:chick:${chickLookOf(ctx, flight.owl_id)}` : image,
+      chick && picture ? `${picture}:chick:${chickLookOf(ctx, gifted)}` : picture,
     );
     push = chick ? 'chick_gift' : 'owl_gift';
     // v1.4: a new owner – it starts counting afresh; during a holiday on to the island.
-    resetIdle(ctx, flight.owl_id, at);
+    resetIdle(ctx, gifted, at);
     sendOwlsOnVacation(ctx, recipient, at, after);
     after(() => ctx.hub.notify(recipient, 'owls'));
   }
@@ -1174,8 +1227,12 @@ export function turnBack(
       ctx.db.run("UPDATE flights SET gold_state = 'refunded' WHERE id = ?", flight.id);
     }
   }
-  if (flight.purpose === 'gift') {
-    // The gifted owl flies back to the giver and belongs to them again.
+  if (
+    flight.purpose === 'gift' &&
+    !route.some((s) => s.type === 'home' && s.status === 'pending')
+  ) {
+    // The gifted owl flies back to the giver and belongs to them again; v3.3.0: a loan owl
+    // carrying a chick brings it back (an own owl flies home anyway).
     route.push({
       userId: flight.holder_id,
       ...homeOf(ctx, flight.holder_id),
@@ -1193,7 +1250,7 @@ export function turnBack(
       'letter_returned',
       {
         name: displayName(ctx.db, userId) ?? '',
-        cargo: flight.purpose === 'gift' && isChickFlight(flight) ? 'chick' : flight.purpose,
+        cargo: isChickGift(flight) ? 'chick' : flight.purpose,
       },
       now,
       after,

@@ -82,7 +82,8 @@ export function registerFlightRoutes(app: FastifyInstance, ctx: Context): void {
           id: flight.id,
           // v1.3: with 🌍 for an owl that has flown around the Earth (SPEC 9.2.1).
           owl: { name: flightOwlLabel(ctx, flight), species: flight.owl_species },
-          purpose: flight.purpose,
+          // v3.3.0: an owl carrying a chick (SPEC 9.9).
+          purpose: flight.chick_id ? 'chick' : flight.purpose,
           trade: isTradeFlight(flight),
           stops: routeOf(flight).map((stop) => ({
             name: stop.type === 'home' ? null : displayName(ctx.db, stop.userId),

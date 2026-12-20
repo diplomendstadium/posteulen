@@ -20,6 +20,20 @@ export const OwlRef = v.union([
   v.pipe(v.string(), v.regex(/^guest:[A-Za-z0-9_-]{22}$/)),
 ]);
 
+/** v3.3.0: the free owl of the post office that carries a chick of a clutch (SPEC 9.9). */
+export const FREE_CARRIER_REF = 'free';
+
+/**
+ * v3.3.0: the owl that carries a chick (SPEC 9.9): an own or loan owl that carries gold,
+ * `loan:<species>` for a loan owl borrowed on sending, or – only for a chick that must be given
+ * away and without any other choice – the free owl of the post office.
+ */
+export const CarrierRef = v.union([
+  Id,
+  v.picklist(SPECIES.map((species) => `${LOAN_REF_PREFIX}${species.id}`)),
+  v.literal(FREE_CARRIER_REF),
+]);
+
 /**
  * v1.5.1: planned delivery (SPEC 8.4, 9.4.2) – when the owl should arrive at the (first)
  * recipient, in ms since 1970. Missing: as early as possible.
@@ -90,6 +104,8 @@ export const GiftPrepare = v.strictObject({
   recipient: Id,
   withCover: v.boolean(),
   arriveAt: ArriveAt,
+  /** v3.3.0: the owl that carries a chick (needed for chicks, not allowed for owls). */
+  carrier: v.optional(CarrierRef),
 });
 
 /**
@@ -99,6 +115,17 @@ export const GiftPrepare = v.strictObject({
 export const GiftEarliest = v.strictObject({
   owlId: Id,
   recipient: Id,
+  /** v3.3.0: the owl that carries a chick (needed for chicks). */
+  carrier: v.optional(CarrierRef),
+  /** v3.3.0: the chick must be given away (its clutch) – the free owl may carry it. */
+  clutchId: v.optional(Id),
+});
+
+/** v3.3.0: the owls that could carry a chick to a contact, with their arrival (SPEC 9.9). */
+export const ChickCarriers = v.strictObject({
+  chickId: Id,
+  recipient: Id,
+  clutchId: v.optional(Id),
 });
 
 export const CoverSend = v.strictObject({
@@ -115,6 +142,8 @@ export const ChickGiftPrepare = v.strictObject({
   recipient: Id,
   withCover: v.boolean(),
   arriveAt: ArriveAt,
+  /** v3.3.0: the owl that carries the chick (SPEC 9.9). */
+  carrier: CarrierRef,
 });
 
 /** v1.3: an interaction in the rescue centre (SPEC 8.13). */

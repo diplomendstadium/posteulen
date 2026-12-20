@@ -117,14 +117,13 @@ test.describe('Version 2.0.1', () => {
     const card = page.getByTestId('owl-card').filter({ hasText: 'Flaum' });
     await card.getByRole('button', { name: 'Verschenken' }).click();
     await page.getByLabel('An').selectOption({ label: ben.name });
+    // v3.3.0: an owl that carries gold brings it (SPEC 9.9) – its arrival shows.
+    await expect(page.getByTestId('carrier-choice').getByRole('radio').first()).toBeChecked();
     await expect(page.getByTestId('gift-arrival')).toContainText(`Ankunft bei ${ben.name}`);
     await page.getByRole('button', { name: 'Verschenken' }).last().click();
-    await expect(page.getByTestId('owl-overlay')).toHaveAttribute(
-      'data-kind',
-      /^chick\d?(Night)?$/,
-    );
+    await expect(page.getByTestId('owl-overlay')).toHaveAttribute('data-kind', 'departure');
     await expect(page.getByTestId('gift-notice')).toContainText(
-      `Flaum fliegt jetzt zu ${ben.name}.`,
+      `bringt Flaum jetzt zu ${ben.name}.`,
     );
     await expect(page.getByTestId('owl-card').filter({ hasText: 'Flaum' })).toHaveCount(0);
     await page.getByTestId('owl-overlay').click();
