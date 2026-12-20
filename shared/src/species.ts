@@ -16,7 +16,10 @@ export interface Species {
    * lent to the Menagerie, never carries bot letters and has no chick picture.
    */
   readonly mythical?: true;
-  /** v0.8.4: not for sale in the Menagerie (v0.10: no species is any more). */
+  /**
+   * Not for sale in the Menagerie and never a loan owl of the post office (SPEC 9.2.2): players
+   * get such a species only from bots (gift of an event) and vouchers.
+   */
   readonly notForSale?: true;
   /** v0.8.4: a special species bots may use anyway (own bot owl, gift of an event). */
   readonly forBots?: true;
@@ -55,6 +58,10 @@ export const SPECIES: readonly Species[] = [
   // v1.1: 47 km/h, 30 %/h; 36 km/h, 19 %/h (25 km/h and 10 %/h × factor).
   { id: 'ostkreischeule', name: 'Ostkreischeule', nameEn: 'Eastern Screech Owl', imageName: 'Ostkreischeule', price: 47, maxEnergy: 299, speedFactor: 1.88, recoveryFactor: 3.0, cargo: 'short' },
   { id: 'zypernzwergohreule', name: 'Zypern-Zwergohreule', nameEn: 'Cyprus Scops Owl', imageName: 'Zypernzwergohreule', price: 15, maxEnergy: 130, speedFactor: 1.44, recoveryFactor: 1.9, cargo: 'short' },
+  // v3.3.0: two rare species (48 km/h, 22 %/h; 44 km/h, 23 %/h) – neither in the Menagerie nor in
+  // the post office; players get them only from bots and vouchers (SPEC 9.2.2).
+  { id: 'zimtwangenkauz', name: 'Zimtwangenkauz', nameEn: 'Cinnamon-cheeked Owl', imageName: 'Zimtwangenkauz', price: 48, maxEnergy: 425, speedFactor: 1.92, recoveryFactor: 2.2, notForSale: true, cargo: 'long' },
+  { id: 'moosohreule', name: 'Moosohreule', nameEn: 'Moss-eared Owl', imageName: 'Moosohreule', price: 44, maxEnergy: 630, speedFactor: 1.76, recoveryFactor: 2.3, notForSale: true, cargo: 'long' },
 ];
 
 /** The cheapest species to buy (tip in the help, v0.6). */

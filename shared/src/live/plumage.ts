@@ -37,6 +37,9 @@ export const PLUMAGE: Readonly<Record<string, Plumage>> = {
   // Dark
   sperbereule: { body: '#7d6857', wing: '#54412f', line: '#241a12' },
   riesenkauz: { body: '#6f6152', wing: '#4f4338', line: '#231c16' },
+  // Grey-buff with a cinnamon face, and grey-brown with moss-green bands on the wings
+  zimtwangenkauz: { body: '#c2b4a1', wing: '#958571', line: '#7a4421' },
+  moosohreule: { body: '#8d7d60', wing: '#6a6a3c', line: '#2b2416' },
   // White
   schneeeule: { body: '#f7f5ef', wing: '#e3dfd3', line: '#5c5a52' },
   // Fire

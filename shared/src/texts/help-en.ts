@@ -31,6 +31,10 @@ import { teamList } from './help-team.ts';
 
 const gold = (tenths: number): string => `${formatGold(tenths, '.')} gold`;
 const percent = (share: number): string => `${Math.round(share * 100)}%`;
+/** The rare species of bots and vouchers (SPEC 9.2.2), e.g. "Cinnamon-cheeked Owl and Moss-eared Owl". */
+const RARE_EN = SPECIES.filter((species) => species.notForSale)
+  .map((species) => species.nameEn)
+  .join(' and ');
 /** One decimal, rounded half up (v0.5). */
 const decimalEn = (value: number): string => (Math.round(value * 10 + 1e-9) / 10).toFixed(1);
 const hh = (hour: number): string => String(hour).padStart(2, '0');
@@ -357,7 +361,7 @@ const SECTIONS: readonly HelpSection[] = [
     title: 'Menagerie: buying owls',
     blocks: [
       'First you stand in front of the Menagerie in its old stone walls – by day or at night, depending on what it is like at your home right now, and snowy and decorated at Christmas time. The big button “Enter the Menagerie” right below the picture takes you inside: the owls sit in wall niches, on branches and along the spiral staircase while the keeper sweeps next to the counter (inside, too, by day, at night and decorated for Christmas). Below are all owls for sale, sorted by price, the cheapest first. A short description of each tells you where it comes from and what kind of character it is; the values also say what it can carry. Loan owls are at the owl post office.',
-      `Buying: all ${SPECIES.length} species are always available. After buying, you give your owl a name – its randomly rolled sex is already shown then; its energy starts between ${percent(OWL.START_ENERGY_MIN_SHARE)} and ${percent(OWL.START_ENERGY_MAX_SHARE)}. Once you have as many owls of your own as there are species (${SPECIES.length}), you cannot buy any more.`,
+      `Buying: in the Menagerie, every species except ${RARE_EN} is always available. After buying, you give your owl a name – its randomly rolled sex is already shown then; its energy starts between ${percent(OWL.START_ENERGY_MIN_SHARE)} and ${percent(OWL.START_ENERGY_MAX_SHARE)}. Once you have as many owls of your own as there are species (${SPECIES.length}), you cannot buy any more.`,
     ],
   },
   {
@@ -381,6 +385,7 @@ const SECTIONS: readonly HelpSection[] = [
       ),
       `The phoenix is no ordinary owl: it costs ${SPECIES.find((species) => species.id === 'phoenix')?.price ?? 150} gold, flies four times as fast as an owl with factor 1, is never lent out, does not help out at the owl post office and lays no eggs.`,
       `The Great Horned Owl (${SPECIES.find((species) => species.id === 'virginiauhu')?.price ?? 60} gold, 1,300 energy, 65 km/h, 20% recovery per hour) is an ordinary species: you can buy it, borrow it and lend it to the post office, and it lays eggs.`,
+      `The ${RARE_EN} are rare guests: you will find them neither in the Menagerie nor at the post office – only as a gift from a bot or with a voucher. Once you have one, it is an ordinary owl: you can give it away and swap it at the owl bazaar, and females lay eggs.`,
     ],
   },
   {

@@ -82,12 +82,12 @@ describe('menagerie (SPEC 9.6, 9.7)', () => {
     expect(pickTeam(() => 0)).toBe('A');
   });
 
-  it('has four teams with every species but the phoenix exactly once (v1.1)', () => {
+  it('has four teams with every species but the phoenix and the rare ones exactly once', () => {
     const all = Object.values(LOAN_TEAMS).flat();
     expect(Object.keys(LOAN_TEAMS)).toEqual(['A', 'B', 'C', 'D']);
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(
-      SPECIES.filter((species) => !species.mythical)
+      SPECIES.filter((species) => !species.mythical && !species.notForSale)
         .map((species) => species.id)
         .sort(),
     );

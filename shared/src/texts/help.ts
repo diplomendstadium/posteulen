@@ -52,6 +52,10 @@ export interface HelpQuestion {
 
 const gold = (tenths: number): string => `${formatGold(tenths)} Gold`;
 const percent = (share: number): string => `${Math.round(share * 100)} %`;
+/** The rare species of bots and vouchers (SPEC 9.2.2), e.g. „Zimtwangenkauz und Moosohreule“. */
+const RARE_DE = SPECIES.filter((species) => species.notForSale)
+  .map((species) => species.name)
+  .join(' und ');
 /** One decimal with a comma, rounded half up (v0.5). */
 const decimalDe = (value: number): string =>
   (Math.round(value * 10 + 1e-9) / 10).toFixed(1).replace('.', ',');
@@ -378,7 +382,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
     title: 'Menagerie: Eulen kaufen',
     blocks: [
       'Zuerst stehst du vor der Menagerie in ihrem alten Gemäuer – bei Tag oder bei Nacht, je nachdem, wie es gerade an deinem Wohnort ist, und in der Weihnachtszeit verschneit und geschmückt. Mit dem großen Knopf „Menagerie betreten“ gleich unter dem Bild gehst du hinein: Drinnen sitzen die Eulen in Mauernischen, auf Ästen und an der Wendeltreppe, und die Pflegerin fegt neben der Ladentheke (auch drinnen bei Tag, bei Nacht und weihnachtlich geschmückt). Darunter stehen alle Eulen zum Kaufen, nach Preis sortiert, die günstigste zuerst. Zu jeder erzählt eine kleine Beschreibung, woher sie stammt und was für ein Charakter sie ist; bei den Werten steht auch, was sie tragen kann. Leiheulen gibt es im Eulenpostamt.',
-      `Kaufen: Alle ${SPECIES.length} Arten sind immer zu haben. Nach dem Kauf gibst du deiner Eule einen Namen – ihr zufällig gewürfeltes Geschlecht steht dabei schon da. Ihre Energie liegt zu Beginn zwischen ${percent(OWL.START_ENERGY_MIN_SHARE)} und ${percent(OWL.START_ENERGY_MAX_SHARE)}. Hast du schon so viele eigene Eulen, wie es Arten gibt (${SPECIES.length}), kannst du keine mehr kaufen.`,
+      `Kaufen: In der Menagerie sind alle Arten außer ${RARE_DE} immer zu haben. Nach dem Kauf gibst du deiner Eule einen Namen – ihr zufällig gewürfeltes Geschlecht steht dabei schon da. Ihre Energie liegt zu Beginn zwischen ${percent(OWL.START_ENERGY_MIN_SHARE)} und ${percent(OWL.START_ENERGY_MAX_SHARE)}. Hast du schon so viele eigene Eulen, wie es Arten gibt (${SPECIES.length}), kannst du keine mehr kaufen.`,
     ],
   },
   {
@@ -402,6 +406,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
       ),
       `Der Phönix ist keine gewöhnliche Eule: Er kostet ${SPECIES.find((species) => species.id === 'phoenix')?.price ?? 150} Gold, fliegt viermal so schnell wie eine Eule mit Faktor 1, wird nie verliehen, hilft nicht im Eulenpostamt aus und legt keine Eier.`,
       `Der Virginiauhu (${SPECIES.find((species) => species.id === 'virginiauhu')?.price ?? 60} Gold, 1.300 Energie, 65 km/h, 20 % Erholung pro Stunde) ist eine ganz normale Art: Du kannst ihn kaufen, leihen und an das Postamt verleihen, und er legt Eier.`,
+      `${RARE_DE} sind seltene Gäste: Es gibt sie weder in der Menagerie noch im Postamt, sondern nur als Geschenk eines Bots oder per Gutschein. Hast du eine, ist sie eine ganz normale Eule – du kannst sie verschenken und im Eulenbasar tauschen, und Weibchen legen Eier.`,
     ],
   },
   {

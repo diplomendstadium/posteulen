@@ -172,7 +172,7 @@ export const RESCUE = {
   WILD_RANDOM_MAX: 1.3,
   STAY_CHANCE: 0.5,
   /** Never as wild sick owls (SPEC 8.13). */
-  WILD_EXCLUDED: ['phoenix', 'virginiauhu'],
+  WILD_EXCLUDED: ['phoenix', 'virginiauhu', 'zimtwangenkauz', 'moosohreule'],
   /** Early spring of the rescue centre pictures: 15 February to 15 March (SPEC 9.11). */
   EARLY_SPRING_FROM: { month: 2, day: 15 },
   EARLY_SPRING_TO: { month: 3, day: 15 },

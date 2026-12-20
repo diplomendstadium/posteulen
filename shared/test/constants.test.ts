@@ -18,10 +18,10 @@ import {
 import { VERSION } from '../src/version.ts';
 
 describe('species (SPEC Anhang B, 9.2.1)', () => {
-  it('has 21 species (v0.5 the phoenix, v0.8.4 the Virginiauhu, v1.1 two more) with unique ids and image names', () => {
-    expect(SPECIES).toHaveLength(21);
-    expect(new Set(SPECIES.map((s) => s.id)).size).toBe(21);
-    expect(new Set(SPECIES.map((s) => s.imageName)).size).toBe(21);
+  it('has 23 species (the phoenix, the Virginiauhu, two more in v1.1, two rare ones in v3.3.0) with unique ids and image names', () => {
+    expect(SPECIES).toHaveLength(23);
+    expect(new Set(SPECIES.map((s) => s.id)).size).toBe(23);
+    expect(new Set(SPECIES.map((s) => s.imageName)).size).toBe(23);
     // v0.10: the Virginiauhu is an ordinary species (v0.8.4: 80, not for sale; v1.1: 68 gold).
     const virginiauhu = SPECIES.find((s) => s.id === 'virginiauhu');
     expect(virginiauhu).toMatchObject({
@@ -48,7 +48,8 @@ describe('species (SPEC Anhang B, 9.2.1)', () => {
 
   it('keeps all values inside the ranges of SPEC 9.2.1', () => {
     // The Virginiauhu (v0.8.4, for sale since v0.10) stays above the usual ranges on purpose,
-    // and so does the recovery of the Ostkreischeule (v1.1, 30 % per hour, checked below).
+    // and so does the recovery of the Ostkreischeule (v1.1, 30 % per hour) and of the two rare
+    // species (v3.3.0, 22 % and 23 % per hour).
     for (const s of SPECIES.filter(
       (species) => !species.mythical && species.id !== 'virginiauhu',
     )) {
@@ -59,7 +60,12 @@ describe('species (SPEC Anhang B, 9.2.1)', () => {
       expect(s.speedFactor).toBeGreaterThanOrEqual(0.5);
       expect(s.speedFactor).toBeLessThanOrEqual(2);
       expect(s.recoveryFactor).toBeGreaterThanOrEqual(0.5);
-      expect(s.recoveryFactor).toBeLessThanOrEqual(s.id === 'ostkreischeule' ? 3 : 2);
+      const highRecovery: Record<string, number> = {
+        ostkreischeule: 3,
+        zimtwangenkauz: 2.2,
+        moosohreule: 2.3,
+      };
+      expect(s.recoveryFactor).toBeLessThanOrEqual(highRecovery[s.id] ?? 2);
     }
   });
 
@@ -81,7 +87,16 @@ describe('species (SPEC Anhang B, 9.2.1)', () => {
         'zypernzwergohreule',
       ].sort(),
     );
-    expect(by('long')).toEqual(['haubenkauz', 'maskeneule', 'sumpfohreule', 'waldkauz'].sort());
+    expect(by('long')).toEqual(
+      [
+        'haubenkauz',
+        'maskeneule',
+        'moosohreule',
+        'sumpfohreule',
+        'waldkauz',
+        'zimtwangenkauz',
+      ].sort(),
+    );
     expect(by('gold')).toEqual(
       [
         'bartkauz',

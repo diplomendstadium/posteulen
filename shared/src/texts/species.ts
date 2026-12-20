@@ -119,6 +119,8 @@ export const SPECIES_SNACKS: Readonly<Record<string, string>> = {
   ostkreischeule: 'Schlangensnacks',
   zypernzwergohreule: 'Erdnüsse',
   waldohreule: 'geröstete Grillen',
+  zimtwangenkauz: 'Zimtsterne',
+  moosohreule: 'Lebkuchenkrümel',
 };
 
 export const SPECIES_SNACKS_EN: Readonly<Record<string, string>> = {
@@ -143,6 +145,8 @@ export const SPECIES_SNACKS_EN: Readonly<Record<string, string>> = {
   ostkreischeule: 'snake snacks',
   zypernzwergohreule: 'peanuts',
   waldohreule: 'roasted crickets',
+  zimtwangenkauz: 'cinnamon stars',
+  moosohreule: 'gingerbread crumbs',
 };
 
 /** Description of a species in a language (v0.4). */
