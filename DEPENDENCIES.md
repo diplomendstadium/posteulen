@@ -1,14 +1,14 @@
 # PostEulen.de – Abhängigkeiten
 
-> Stand: Version 3.2.0 (2026-12-19): **alle Abhängigkeiten aktualisiert** (Pflicht bei jeder Version, SPEC 0.2 Regel 0) nach der 3-Tage-Regel (D-619; Stichtag 2026-12-16): `fastify` 5.12.10, `@fastify/cookie` 11.1.6, `svelte` 5.61.1, `vite` 8.4.4, `svelte-check` 4.8.1, `typescript-eslint` 8.76.0, `prettier` 3.10.3, `fast-check` 5.0.0 (neue Hauptversion ohne Standard-Export: die Tests importieren mit `import * as fc`); Override `minimatch` bleibt 11.0.13. Die indirekten durch ein neu erzeugtes Lockfile (`rm -rf package-lock.json node_modules */node_modules && npm install --before=2026-12-16T23:59:59Z`; u. a. `rolldown` 1.5.1, `fast-json-stringify` 7.4.2, `@babel/parser` 7.29.20). `three` bleibt 0.187.0 (die Paketversion 1.58.1 auf npm ist ein Überbleibsel von 2013), `typescript` bleibt bei 6.x (D-11). Node.js 26.15.0 ist weiterhin die neueste 26.x; tz-Datenbank 2026f und Natural Earth 5.1.2 sind aktuell. **Neu als Datenquelle:** die Ortsliste der Wohnortsuche aus GeoNames (CC BY 4.0, erzeugt mit `tools/places/build.ts`, siehe unten) – keine Abhängigkeit zur Laufzeit, der Browser lädt sie als eigenen Chunk vom eigenen Server. Die Liveansicht rechnet mit eigenem Code (LAEA-Projektion EPSG:3035 mit Umkehrung in `shared/src/live/laea.ts`, Abdeckungsmaske in `shared/src/live/coverage.ts`, Höhenraster und Kamera in `shared/src/live/terrain.ts` und `camera.ts`) und nutzt im Browser eingebaute Schnittstellen (`fetch`, `createImageBitmap`, Canvas, WebGL 2); `three` 0.187.0 zeichnet das Gelände in 3D (eigener Chunk). Ihre Satellitenbilder (Sentinel-2-Europamosaik des BKG, „Europäische Union, enthält veränderte Copernicus Sentinel-Daten“) und Höhendaten (Terrain Tiles im Open-Data-Angebot von AWS, Terrarium-PNG; Quellen u. a. EU-DEM, SRTM, GMTED2010, ETOPO1, 3DEP – vollständige Liste in `shared/src/live/terrain-credits.ts`) sind keine Abhängigkeit: Der Browser lädt sie erst nach Zustimmung zur Laufzeit. Alle Versionen sind im Lockfile exakt gepinnt (`package-lock.json`). Regel für die Versionswahl: die neueste Version, die mindestens **3 Tage** alt ist; Ausnahmen nur für Sicherheitskorrekturen. `sharp` ist auch Laufzeitabhängigkeit des Backends (Bilder); auf dem Server kommt das Debian-Paket `tor` für den Onion-Dienst dazu. Alle Lizenzen sind OSI-anerkannt bzw. für Schriften die SIL OFL 1.1.
-> `npm audit` vom 2026-12-19: **0 Funde** (Laufzeit- und Entwicklungs-Abhängigkeiten). Regel: Laufzeit 0 Funde Pflicht, Entwicklung blockiert ab „hoch“.
+> Stand: Version 3.2.1 (2026-12-20): **alle Abhängigkeiten aktualisiert** (Pflicht bei jeder Version, SPEC 0.2 Regel 0) nach der 3-Tage-Regel (D-619; Stichtag 2026-12-17): `@playwright/test` 1.66.1 (neue Browser-Builds Chromium 1260 und WebKit 2413), `fast-check` 5.0.1; alle anderen direkten Pakete sind auf dem Stand von 3.2.0 (Stichtag 2026-12-16) weiterhin die neuesten; Override `minimatch` bleibt 11.0.13. Die indirekten durch ein neu erzeugtes Lockfile (`rm -rf package-lock.json node_modules */node_modules && npm install --before=2026-12-17T23:59:59Z`; u. a. `brace-expansion` 5.1.6, `set-cookie-parser` 4.1.1, `magic-string` 1.5.1). `three` bleibt 0.187.0 (die Paketversion 1.58.1 auf npm ist ein Überbleibsel von 2013), `typescript` bleibt bei 6.x, auch nach dem Erscheinen von 7.1.2: typescript-eslint 8.76.0 unterstützt weiter nur `<6.1.0` (D-11). Node.js der Entwicklung: 26.15.1, die neueste 26.x; tz-Datenbank 2026f und Natural Earth 5.1.2 sind aktuell. **Neu als Datenquelle:** die Ortsliste der Wohnortsuche aus GeoNames (CC BY 4.0, erzeugt mit `tools/places/build.ts`, siehe unten) – keine Abhängigkeit zur Laufzeit, der Browser lädt sie als eigenen Chunk vom eigenen Server. Die Liveansicht rechnet mit eigenem Code (LAEA-Projektion EPSG:3035 mit Umkehrung in `shared/src/live/laea.ts`, Abdeckungsmaske in `shared/src/live/coverage.ts`, Höhenraster und Kamera in `shared/src/live/terrain.ts` und `camera.ts`) und nutzt im Browser eingebaute Schnittstellen (`fetch`, `createImageBitmap`, Canvas, WebGL 2); `three` 0.187.0 zeichnet das Gelände in 3D (eigener Chunk). Ihre Satellitenbilder (Sentinel-2-Europamosaik des BKG, „Europäische Union, enthält veränderte Copernicus Sentinel-Daten“) und Höhendaten (Terrain Tiles im Open-Data-Angebot von AWS, Terrarium-PNG; Quellen u. a. EU-DEM, SRTM, GMTED2010, ETOPO1, 3DEP – vollständige Liste in `shared/src/live/terrain-credits.ts`) sind keine Abhängigkeit: Der Browser lädt sie erst nach Zustimmung zur Laufzeit. Alle Versionen sind im Lockfile exakt gepinnt (`package-lock.json`). Regel für die Versionswahl: die neueste Version, die mindestens **3 Tage** alt ist; Ausnahmen nur für Sicherheitskorrekturen. `sharp` ist auch Laufzeitabhängigkeit des Backends (Bilder); auf dem Server kommt das Debian-Paket `tor` für den Onion-Dienst dazu. Alle Lizenzen sind OSI-anerkannt bzw. für Schriften die SIL OFL 1.1.
+> `npm audit` vom 2026-12-20: **0 Funde** (Laufzeit- und Entwicklungs-Abhängigkeiten). Regel: Laufzeit 0 Funde Pflicht, Entwicklung blockiert ab „hoch“.
 > Vollständige Liste aller indirekten Pakete mit Lizenz: `npm run deps:report` (Lizenzen MIT, Apache-2.0, ISC, BSD-2/3-Clause, MPL-2.0, LGPL-3.0-or-later (libvips in sharp, Build und seit v0.8 Bilder der Bots), BlueOak-1.0.0, 0BSD, OFL-1.1).
 
 ## Laufzeit – Backend
 
 | Paket | Version | Lizenz | Zweck |
 |---|---|---|---|
-| Node.js | 26.x LTS „Lithium“ (Entwicklung: 26.15.0, Sicherheitsversion) | MIT | Laufzeit; eingebaut genutzt: `node:sqlite`, `node:crypto`, WebCrypto, Type-Stripping |
+| Node.js | 26.x LTS „Lithium“ (Entwicklung: 26.15.1) | MIT | Laufzeit; eingebaut genutzt: `node:sqlite`, `node:crypto`, WebCrypto, Type-Stripping |
 | `fastify` | 5.12.10 | MIT | HTTP-Server, Routing, Schema-Hooks |
 | `@fastify/cookie` | 11.1.6 | MIT | Cookies lesen und setzen |
 | `pino` | über Fastify | MIT | strukturiertes Logging mit Redaktion (keine eigene Abhängigkeit, kommt mit Fastify) |
@@ -54,8 +54,8 @@ Indirekte Laufzeit-Abhängigkeiten: rund 100 Pakete (vor allem Fastify und Pino)
 | `prettier-plugin-svelte` | 4.2.0 | MIT | Formatierung von Svelte |
 | `vitest` | 5.1.2 | MIT | Unit- und Integrationstests |
 | `@vitest/coverage-v8` | 5.1.2 | MIT | Abdeckung |
-| `fast-check` | 5.0.0 | MIT | Property-based Tests |
-| `@playwright/test` | 1.66.0 | Apache-2.0 | Ende-zu-Ende-Tests, Screenshots (Browser werden nur auf dem Entwicklungsrechner geladen, nie auf dem Server) |
+| `fast-check` | 5.0.1 | MIT | Property-based Tests |
+| `@playwright/test` | 1.66.1 | Apache-2.0 | Ende-zu-Ende-Tests, Screenshots (Browser werden nur auf dem Entwicklungsrechner geladen, nie auf dem Server) |
 | `@axe-core/playwright` (mit `axe-core` 4.14.1) | 4.14.1 | MPL-2.0 | Automatische Prüfung der Barrierefreiheit (WCAG 2.2 AA) in den E2E-Tests (D-93) |
 | `@types/node` | 26.6.12 | MIT | Typen für Node.js |
 | `@types/three` | 0.187.0 | MIT | Typen für three.js |
@@ -122,7 +122,7 @@ Beide Listen lädt der Browser nur auf der Seite „Konto erstellen“ und nur i
 | `shellcheck` 0.10.0 | Debian (nur Entwicklung und Test, D-36) | GPL-3.0 | Skriptprüfung |
 | `qemu-system-x86`, `xorriso` | Debian (nur Entwicklungsrechner) | GPL-2.0 | VM-Test (D-22) |
 
-## Bekannte Funde (`npm audit`, Stand 2026-12-19: keine offenen)
+## Bekannte Funde (`npm audit`, Stand 2026-12-20: keine offenen)
 
 | Paket | Schwere | Advisory | Weg | Bewertung |
 |---|---|---|---|---|
