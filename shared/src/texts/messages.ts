@@ -48,6 +48,16 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.2.1',
+    title: 'Zwei lose Federn: Version 3.2.1',
+    paragraphs: [
+      'Beim Aufräumen nach der großen Begutachtung haben die Eulen noch zwei lose Federn gefunden und wieder eingesteckt:',
+      '• Wer PostEulen zum allerersten Mal öffnet und gleich ein Konto anlegt, behält jetzt alles, was er schon eingetippt hat. Vorher konnte das Formular auf manchen Geräten – vor allem iPhones und iPads – plötzlich wieder leer sein.',
+      '• Nach einem Passwortwechsel bleibst du angemeldet. Manchmal hat dich PostEulen genau in diesem Moment versehentlich abgemeldet.',
+      'Guten Flug und frohes Schreiben!',
+    ],
+  },
+  {
     version: '3.2.0',
     title: 'Der Eulenturm wurde begutachtet: Version 3.2.0',
     paragraphs: [
@@ -669,6 +679,16 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.2.1',
+    title: 'Two loose feathers: version 3.2.1',
+    paragraphs: [
+      'While tidying up after the big inspection, the owls found two more loose feathers and tucked them back in:',
+      '• If you open PostEulen for the very first time and create an account straight away, everything you have already typed now stays put. Before, the form could suddenly be empty again on some devices – above all iPhones and iPads.',
+      '• After changing your password you stay signed in. Sometimes PostEulen signed you out by mistake at exactly that moment.',
+      'Fair winds and happy writing!',
+    ],
+  },
   {
     version: '3.2.0',
     title: 'The owl tower has been inspected: version 3.2.0',
