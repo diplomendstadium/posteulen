@@ -238,7 +238,7 @@ wait_delivered() {
   # v3.3.0: der neueste Brief zwischen Menschen (nach einem Update liegen schon Briefe der vorigen Stufe da);
   # jede Teilstrecke dauert mindestens 5 Minuten (SPEC 9.4.7), also höchstens 8 Minuten warten.
   for _ in $(seq 1 96); do
-    [[ $(sql "SELECT status FROM letters WHERE ciphertext IS NOT NULL ORDER BY sent_at DESC, rowid DESC LIMIT 1") == delivered ]] && return 0
+    [[ $(sql "SELECT status FROM letters WHERE ciphertext IS NOT NULL ORDER BY sent_at DESC, rowid DESC LIMIT 1") == *delivered* ]] && return 0
     sleep 5
   done
   diag
