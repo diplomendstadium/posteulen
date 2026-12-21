@@ -1,7 +1,7 @@
 /**
  * Fixed letters of the Erklärbär (SPEC 10.2): small parchment (at most 800 characters), short,
  * friendly, simple. They contain no names of the user on purpose – the bot chats are sent to
- * OpenAI as context, and requests must not carry names (SPEC 10.5).
+ * the AI provider as context, and requests must not carry names (SPEC 10.5).
  * v0.4: the English letters live in bots-en.ts; `botLetters()` picks by language.
  */
 import { BOT_LETTERS_EN } from './bots-en.ts';

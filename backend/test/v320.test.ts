@@ -214,8 +214,7 @@ describe('bots (audit B-07, B-11)', () => {
     const filtered = await aiTextOf(
       app.ctx,
       { complete: async () => 'limit', listModels: async () => [] },
-      'key',
-      'model',
+      { routes: [{ provider: 'openai', key: 'key', model: 'model', zdr: false }] },
       { plaintext: 'limit' },
       'explainer',
     );

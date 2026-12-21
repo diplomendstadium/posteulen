@@ -7,7 +7,7 @@
   import PasswordForm from './PasswordForm.svelte';
   import TwoFactor from './TwoFactor.svelte';
   import Operations from './Operations.svelte';
-  import OpenAi from './OpenAi.svelte';
+  import AiSettings from './AiSettings.svelte';
   import Vouchers from './Vouchers.svelte';
   import Privileged from './Privileged.svelte';
   import AdminInfo from './AdminInfo.svelte';
@@ -122,7 +122,7 @@
 
 <Banners />
 
-<OpenAi />
+<AiSettings />
 
 <Tor />
 

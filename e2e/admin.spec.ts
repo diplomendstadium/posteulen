@@ -194,11 +194,22 @@ test.describe('Adminpanel (Stufe 1, SPEC 13)', () => {
     await page.getByLabel('Text', { exact: true }).fill('Heute Abend fliegen die Eulen später.');
     await page.getByRole('button', { name: 'An alle senden' }).click();
     await expect(page.getByText('Gesendet an 1 Konten.')).toBeVisible();
-    // OpenAI: the key is write-only; without network the connection test reports the failure.
-    await page.getByLabel('Neuer API-Key').fill('sk-test-0123456789abcdefghij');
-    await page.getByRole('button', { name: 'Key speichern' }).click();
-    await expect(page.getByText(/Key hinterlegt seit/)).toBeVisible();
-    await expect(page.getByLabel('Neuer API-Key')).toHaveValue('');
+    // v3.3.0 KI-Einstellungen: OpenAI active, Zero Data Retention on, fallback off; each key
+    // write-only and on its own.
+    const aiSettings = page.getByTestId('ai-settings');
+    await expect(aiSettings.getByRole('heading', { name: 'KI-Einstellungen' })).toBeVisible();
+    await expect(aiSettings.getByRole('radio', { name: 'OpenAI' })).toBeChecked();
+    await expect(aiSettings.getByTestId('ai-zdr')).toBeChecked();
+    await expect(aiSettings.getByTestId('ai-fallback')).not.toBeChecked();
+    await page.getByLabel('Neuer API-Key für OpenAI').fill('sk-test-0123456789abcdefghij');
+    await page.getByTestId('ai-openai').getByRole('button', { name: 'Key speichern' }).click();
+    await expect(page.getByTestId('ai-openai').getByText(/Key hinterlegt seit/)).toBeVisible();
+    await expect(page.getByLabel('Neuer API-Key für OpenAI')).toHaveValue('');
+    // The model list loads by itself; with a made-up key (or without network) it says why not.
+    await expect(page.getByTestId('ai-openai').getByRole('alert')).toHaveText(
+      /lehnt den Key ab|nicht erreichbar/,
+    );
+    await expect(page.getByTestId('ai-openrouter').getByText('Kein Key hinterlegt.')).toBeVisible();
     await user.goto(`${ISOLATED_WEB_URL}/app/briefe/system`);
     await expect(user.getByText('Heute Abend fliegen die Eulen später.')).toBeVisible();
     // v0.8.2: a timed banner reaches every account in the app and can be hidden there.

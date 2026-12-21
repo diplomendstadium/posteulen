@@ -26,7 +26,15 @@ import type { Context } from '../context.ts';
 import { languageOf } from '../accounts/language.ts';
 import { logError } from '../ops/error-log.ts';
 import { randomId, utcDay } from '../security/ids.ts';
-import { aiModel, loadApiKey, reserveCall, type AiClient, type AiMessage } from '../bots/ai.ts';
+import {
+  completeWith,
+  loadAiAccess,
+  noAccessText,
+  reserveCall,
+  type AiAccess,
+  type AiClient,
+  type AiMessage,
+} from '../bots/ai.ts';
 import { finishReply } from '../bots/replies.ts';
 import { aiTextOf, filterText, aiProblem } from '../bots/filter.ts';
 import {
@@ -410,13 +418,12 @@ export class CentralRunner {
   ): Promise<{ letters: ConversationLetter[] } | AiProblem> {
     if (letters.length === 0) return { letters: [] };
     const ctx = this.ctx;
-    const key = await loadApiKey(ctx);
-    if (!key) return { problem: 'no_key', detail: 'Es ist kein (gültiger) OpenAI-Key hinterlegt.' };
-    const model = aiModel(ctx.db);
+    const access = await loadAiAccess(ctx);
+    if (!access) return { problem: 'no_key', detail: noAccessText(ctx.db) };
     const kept: ConversationLetter[] = [];
     const silent: string[] = [];
     for (const letter of letters) {
-      const filtered = await aiTextOf(ctx, this.client, key, model, letter, 'bots');
+      const filtered = await aiTextOf(ctx, this.client, access, letter, 'bots');
       if ('limit' in filtered) return { problem: 'limit', detail: 'Tageslimit erreicht.' };
       if ('error' in filtered) return { problem: 'error', detail: filtered.error };
       const text = filtered.text;
@@ -440,12 +447,12 @@ export class CentralRunner {
   /** v1.4.3: the safety filter for the test of the control centre (nothing is stored). */
   async filterTest(text: string): Promise<{ text: string } | AiProblem> {
     const ctx = this.ctx;
-    const key = await loadApiKey(ctx);
-    if (!key) return { problem: 'no_key', detail: 'Es ist kein (gültiger) OpenAI-Key hinterlegt.' };
+    const access = await loadAiAccess(ctx);
+    if (!access) return { problem: 'no_key', detail: noAccessText(ctx.db) };
     if (!reserveCall(ctx.db, ctx.now(), 'bots'))
       return { problem: 'limit', detail: 'Tageslimit erreicht.' };
     try {
-      return { text: await filterText(this.client, key, aiModel(ctx.db), text) };
+      return { text: await filterText(this.client, access, text) };
     } catch (error) {
       return { problem: 'error', detail: aiProblem(error) };
     }
@@ -457,14 +464,14 @@ export class CentralRunner {
    */
   async translate(text: string, to: Language): Promise<{ text: string } | AiProblem> {
     const ctx = this.ctx;
-    const key = await loadApiKey(ctx);
-    if (!key) return { problem: 'no_key', detail: 'Es ist kein (gültiger) OpenAI-Key hinterlegt.' };
+    const access = await loadAiAccess(ctx);
+    if (!access) return { problem: 'no_key', detail: noAccessText(ctx.db) };
     if (!reserveCall(ctx.db, ctx.now(), 'bots'))
       return { problem: 'limit', detail: 'Tageslimit erreicht.' };
     try {
-      const raw = await this.client.complete(
-        key,
-        aiModel(ctx.db),
+      const raw = await completeWith(
+        this.client,
+        access,
         [
           { role: 'system', content: translateInstruction(to) },
           { role: 'user', content: text },
@@ -473,7 +480,7 @@ export class CentralRunner {
       );
       const result = finishCentral(raw);
       return result === ''
-        ? { problem: 'error', detail: 'OpenAI lieferte eine leere Antwort.' }
+        ? { problem: 'error', detail: 'Die KI lieferte eine leere Antwort.' }
         : { text: result };
     } catch (error) {
       return { problem: 'error', detail: aiProblem(error) };
@@ -525,7 +532,7 @@ export class CentralRunner {
         severity: 'warning',
         what: 'Ein Brief eines Bots aus dem Kontrollzentrum konnte nicht mit KI angepasst werden.',
         cause,
-        action: `${action} Im Adminpanel OpenAI-Key, Modell und „Verbindung testen“ prüfen.`,
+        action: `${action} Im Adminpanel unter „KI-Einstellungen“ Key, Modell und „Verbindung testen“ prüfen.`,
       },
       this.ctx.now(),
     );
@@ -554,11 +561,10 @@ export class CentralRunner {
     },
   ): Promise<AiResult> {
     const ctx = this.ctx;
-    const key = await loadApiKey(ctx);
-    if (!key) return { problem: 'no_key', detail: 'Es ist kein (gültiger) OpenAI-Key hinterlegt.' };
-    const model = aiModel(ctx.db);
+    const access = await loadAiAccess(ctx);
+    if (!access) return { problem: 'no_key', detail: noAccessText(ctx.db) };
     const memory = userId
-      ? await this.memory(bot, userId, key, model, request.before, request.without)
+      ? await this.memory(bot, userId, access, request.before, request.without)
       : { summary: null, history: [...(request.history ?? [])] };
     if ('problem' in memory) return memory;
     if (!reserveCall(ctx.db, ctx.now(), 'bots'))
@@ -597,10 +603,10 @@ export class CentralRunner {
       },
     ];
     try {
-      const raw = await this.client.complete(key, model, messages, REPLY_TOKENS);
+      const raw = await completeWith(this.client, access, messages, REPLY_TOKENS);
       const text = finishCentral(raw);
       return text === ''
-        ? { problem: 'error', detail: 'OpenAI lieferte eine leere Antwort.' }
+        ? { problem: 'error', detail: 'Die KI lieferte eine leere Antwort.' }
         : { text };
     } catch (error) {
       return { problem: 'error', detail: aiProblem(error) };
@@ -614,8 +620,7 @@ export class CentralRunner {
   private async memory(
     bot: Pick<CentralBotRow, 'id'>,
     userId: string,
-    key: string,
-    model: string,
+    access: AiAccess,
     before = Number.MAX_SAFE_INTEGER,
     without: readonly string[] = [],
   ): Promise<{ summary: string | null; history: AiMessage[] } | AiProblem> {
@@ -648,7 +653,7 @@ export class CentralRunner {
         history.push(item);
         continue;
       }
-      const filtered = await aiTextOf(ctx, this.client, key, model, item, 'bots');
+      const filtered = await aiTextOf(ctx, this.client, access, item, 'bots');
       if ('limit' in filtered) return { problem: 'limit', detail: 'Tageslimit erreicht.' };
       if ('error' in filtered) return { problem: 'error', detail: filtered.error };
       if (filtered.text !== '') history.push({ ...item, plaintext: filtered.text });
@@ -661,9 +666,9 @@ export class CentralRunner {
         (item) =>
           `${item.sender_id === bot.id ? 'Brieffigur' : 'Gegenüber'}: ${item.plaintext ?? ''}`,
       );
-      summary = await this.client.complete(
-        key,
-        model,
+      summary = await completeWith(
+        this.client,
+        access,
         [
           { role: 'system', content: SUMMARY_PROMPT },
           {

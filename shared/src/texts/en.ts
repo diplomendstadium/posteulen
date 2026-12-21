@@ -691,7 +691,7 @@ export const en: Texts = {
     helpLink: 'To the help',
     label: 'Bot',
     notice:
-      'Letters to bots are not end-to-end encrypted. They are stored readably on the server and sent to OpenAI to be answered.',
+      'Letters to bots are not end-to-end encrypted. They are stored readably on the server and sent to an AI provider to be answered (OpenAI or OpenRouter).',
     crisis:
       'Not feeling well? Help is available right away and anonymously: Samaritans (UK and Ireland) 116 123, TelefonSeelsorge Germany 0800 111 0 111, Austria 142, Switzerland 143. In an emergency: 112 (UK: 999).',
     writableFrom: 'You can write to this bot again from {time} (one letter a calendar day).',
@@ -1588,22 +1588,46 @@ export const en: Texts = {
     broadcastConfirm: 'Really send this message to all accounts?',
     broadcastSent: 'Sent to {count} accounts.',
     broadcastsNone: 'No messages to everyone yet.',
-    openaiTitle: 'OpenAI (bots)',
-    openaiIntro:
-      'The key is stored encrypted and never shown again. Bot letters are sent to OpenAI without names and identifiers, with “store: false”.',
-    openaiKeySince: 'Key stored since {date}.',
-    openaiNoKey: 'No key stored – bots cannot reply.',
-    openaiKey: 'New API key',
-    openaiSaveKey: 'Save key',
-    openaiDeleteKey: 'Delete key',
-    openaiDeleteConfirm: 'Really delete the OpenAI key? Bots will then no longer reply.',
-    openaiModel: 'Model',
-    openaiLoadModels: 'Load models from OpenAI',
-    openaiLimit: 'Daily limit of AI calls',
-    openaiUsed: 'Used today: {used} of {limit}',
-    openaiSave: 'Save settings',
-    openaiTest: 'Test connection',
-    openaiTestOk: 'Connection is fine.',
+    /** v3.3.0: the AI settings with OpenAI and OpenRouter (SPEC 13 item 5). */
+    aiTitle: 'AI settings',
+    aiIntro:
+      'The AI writes the letters of the bots, checks letters to bots beforehand and translates event letters. Both keys are stored encrypted and never shown again. Letters go to the active provider without names or identifiers – to OpenAI with “store: false”, to OpenRouter with “Zero Data Retention” only to providers that keep nothing.',
+    aiActive: 'Active provider',
+    aiActiveHint: 'Every AI function uses the active provider with the model chosen there.',
+    aiActiveBadge: 'active',
+    aiKeySince: 'Key stored since {date}.',
+    aiNoKey: 'No key stored.',
+    aiKey: 'New API key for {provider}',
+    aiSaveKey: 'Save key',
+    aiDeleteKey: 'Delete key',
+    aiDeleteConfirm:
+      'Really delete the key of {provider}? If {provider} is the active provider, the bots will no longer reply.',
+    aiModel: 'Model for {provider}',
+    aiModelHint: 'Choose from the list or type the name by hand.',
+    aiModelSearch: 'Search the models of {provider}',
+    aiModelList: 'Models of {provider}',
+    aiModelsLoading: 'Loading the models …',
+    aiModelsCount: 'Matches: {count}',
+    aiModelsNone: 'No model matches the search.',
+    aiModelsReload: 'Load the list again',
+    aiModelZdr: 'no data retention',
+    aiModelNoZdr: 'only with data retention',
+    aiZdr: 'Zero Data Retention: only providers that keep neither prompts nor answers',
+    aiZdrHint:
+      'Recommended and on by default. Models that OpenRouter offers only with data retention do not work with it – PostEulen never turns this setting off by itself and never falls back to such providers.',
+    aiZdrWarning:
+      'Attention: the OpenRouter model “{model}” is only offered by providers that keep data. With “Zero Data Retention” every call with it fails – please choose a model without data retention.',
+    aiFallback: 'If a call fails, try the other provider with its model once',
+    aiFallbackHint:
+      'Off by default. When on, letters also go to the other provider in case of an error – it needs a key and a model for that.',
+    aiLimitsHint: 'The daily limits count the calls of both providers together.',
+    aiLimitExplainer: 'Daily limit of the Explainer Bear',
+    aiUsed: 'Used today: {used} of {limit}',
+    aiBotsLimit: 'Daily limit of the control-centre bots',
+    aiBotsUsed: 'Bots used today: {used} of {limit}',
+    aiSave: 'Save settings',
+    aiTest: 'Test the connection to {provider}',
+    aiTestOk: 'The connection to {provider} is fine.',
     errorsTitle: 'Error log',
     errorsNone: 'No entries.',
     errorCause: 'Cause',
@@ -1628,9 +1652,6 @@ export const en: Texts = {
     bannerDelete: 'Delete',
     bannersNone: 'No banners.',
     bannerPeriod: '{start} to {end}',
-    openaiBotsLimit: 'Daily limit of the control-centre bots',
-    openaiBotsUsed: 'Bots used today: {used} of {limit}',
-    openaiLimitExplainer: 'Daily limit of the Explainer Bear',
     /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
     maintenanceTitle: 'Maintenance mode',
     maintenanceIntro:
@@ -1816,9 +1837,10 @@ export const en: Texts = {
     aiLetter: 'Imagined letter of a player',
     aiRun: 'Test',
     aiResult: 'This is how the bot would write:',
-    aiProblem_no_key: 'No OpenAI key is stored (admin panel).',
+    aiProblem_no_key:
+      'No key or no model is stored for the active AI provider (admin panel, “AI settings”).',
     aiProblem_limit: 'The daily limit of the bots has been reached for today.',
-    aiProblem_error: 'OpenAI did not answer. Please try again later.',
+    aiProblem_error: 'The AI did not answer. Please try again later.',
     aiProblem_filtered:
       'The safety filter removed the whole test letter (drugs, sexuality or violence). The bot does not answer a letter like that.',
     saveEvent: 'Save event',
@@ -1828,7 +1850,7 @@ export const en: Texts = {
     deleteEventConfirm: 'Really delete this event?',
     /** v3.1.0: only one of the four versions of the letter is filled in (SPEC 10.8). */
     oneTextConfirm:
-      'You have filled in only one of the four versions. Use this letter for all four fields (first contact and follow-up, German and English)? If a working OpenAI key is stored, it is translated into the other language automatically.',
+      'You have filled in only one of the four versions. Use this letter for all four fields (first contact and follow-up, German and English)? If working AI access is stored, it is translated into the other language automatically.',
     oneTextUntranslated:
       'The automatic translation did not work – the letter now stands in all four fields in the same language.',
     plannedTitle: 'Planned events (in order)',
@@ -2079,10 +2101,14 @@ export const en: Texts = {
     letter_too_long: 'The text is too long.',
     letter_invalid: 'The text contains characters that are not allowed.',
     letter_empty: 'Please write something.',
-    openai_no_key: 'No OpenAI key has been stored.',
-    openai_failed: 'OpenAI cannot be reached right now.',
-    openai_key_invalid: 'OpenAI rejects the key.',
-    openai_model_unknown: 'OpenAI does not know this model for this key.',
+    /** v3.3.0: AI settings. */
+    ai_no_key: 'No key has been stored for this provider.',
+    ai_no_model: 'No model has been chosen for this provider.',
+    ai_failed: 'The provider cannot be reached right now.',
+    ai_key_invalid: 'The provider rejects the key.',
+    ai_model_unknown: 'The provider does not know this model for this key.',
+    ai_model_no_zdr:
+      'OpenRouter offers this model only through providers that keep data – it cannot be used with “Zero Data Retention”.',
     transfer_remaining: 'After the transfer you must have more than 10.0 gold left.',
     /** v2.0.0: the owl bazaar (SPEC 9.13). */
     bazaar_offer_gone: 'This offer no longer exists.',

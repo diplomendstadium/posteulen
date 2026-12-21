@@ -722,7 +722,7 @@ export const de = {
     helpLink: 'Zur Hilfe',
     label: 'Bot',
     notice:
-      'Briefe an Bots sind nicht Ende-zu-Ende-verschlüsselt. Sie liegen lesbar auf dem Server und werden zum Beantworten an OpenAI übermittelt.',
+      'Briefe an Bots sind nicht Ende-zu-Ende-verschlüsselt. Sie liegen lesbar auf dem Server und werden zum Beantworten an einen KI-Anbieter übermittelt (OpenAI oder OpenRouter).',
     crisis:
       'Geht es dir nicht gut? Hilfe gibt es sofort und anonym: TelefonSeelsorge Deutschland 0800 111 0 111, Österreich 142, Schweiz 143. Im Notfall: 112.',
     writableFrom: 'Diesem Bot kannst du wieder ab {time} schreiben (ein Brief pro Kalendertag).',
@@ -1658,22 +1658,46 @@ export const de = {
     broadcastConfirm: 'Diese Nachricht wirklich an alle Konten senden?',
     broadcastSent: 'Gesendet an {count} Konten.',
     broadcastsNone: 'Noch keine Rundnachrichten.',
-    openaiTitle: 'OpenAI (Bots)',
-    openaiIntro:
-      'Der Key wird verschlüsselt gespeichert und nie wieder angezeigt. Bot-Briefe werden ohne Namen und Kennungen an OpenAI geschickt, mit „store: false“.',
-    openaiKeySince: 'Key hinterlegt seit {date}.',
-    openaiNoKey: 'Kein Key hinterlegt – Bots können nicht antworten.',
-    openaiKey: 'Neuer API-Key',
-    openaiSaveKey: 'Key speichern',
-    openaiDeleteKey: 'Key löschen',
-    openaiDeleteConfirm: 'Den OpenAI-Key wirklich löschen? Bots antworten dann nicht mehr.',
-    openaiModel: 'Modell',
-    openaiLoadModels: 'Modelle von OpenAI laden',
-    openaiLimit: 'Tageslimit für KI-Aufrufe',
-    openaiUsed: 'Heute verbraucht: {used} von {limit}',
-    openaiSave: 'Einstellungen speichern',
-    openaiTest: 'Verbindung testen',
-    openaiTestOk: 'Verbindung in Ordnung.',
+    /** v3.3.0: the AI settings with OpenAI and OpenRouter (SPEC 13 item 5). */
+    aiTitle: 'KI-Einstellungen',
+    aiIntro:
+      'Die KI schreibt die Briefe der Bots, prüft Briefe an Bots vorab und übersetzt Event-Briefe. Beide Keys werden verschlüsselt gespeichert und nie wieder angezeigt. Briefe gehen ohne Namen und Kennungen an den aktiven Anbieter – an OpenAI mit „store: false“, an OpenRouter mit „Zero Data Retention“ nur an Anbieter, die nichts speichern.',
+    aiActive: 'Aktiver Anbieter',
+    aiActiveHint: 'Alle KI-Funktionen nutzen den aktiven Anbieter mit dem dort gewählten Modell.',
+    aiActiveBadge: 'aktiv',
+    aiKeySince: 'Key hinterlegt seit {date}.',
+    aiNoKey: 'Kein Key hinterlegt.',
+    aiKey: 'Neuer API-Key für {provider}',
+    aiSaveKey: 'Key speichern',
+    aiDeleteKey: 'Key löschen',
+    aiDeleteConfirm:
+      'Den Key von {provider} wirklich löschen? Ist {provider} der aktive Anbieter, antworten die Bots danach nicht mehr.',
+    aiModel: 'Modell für {provider}',
+    aiModelHint: 'Aus der Liste wählen oder den Namen von Hand eintragen.',
+    aiModelSearch: 'Modelle von {provider} durchsuchen',
+    aiModelList: 'Modelle von {provider}',
+    aiModelsLoading: 'Die Modelle werden geladen …',
+    aiModelsCount: 'Treffer: {count}',
+    aiModelsNone: 'Kein Modell passt zur Suche.',
+    aiModelsReload: 'Liste neu laden',
+    aiModelZdr: 'ohne Datenspeicherung',
+    aiModelNoZdr: 'nur mit Datenspeicherung',
+    aiZdr: 'Zero Data Retention: nur Anbieter, die Eingaben und Antworten nicht speichern',
+    aiZdrHint:
+      'Empfohlen und voreingestellt. Modelle, die es bei OpenRouter nur mit Datenspeicherung gibt, funktionieren damit nicht – PostEulen schaltet diese Einstellung nie von selbst ab und weicht auch nicht auf solche Anbieter aus.',
+    aiZdrWarning:
+      'Achtung: Das OpenRouter-Modell „{model}“ gibt es nur bei Anbietern, die Daten speichern. Mit „Zero Data Retention“ schlagen alle Aufrufe damit fehl – bitte ein Modell ohne Datenspeicherung wählen.',
+    aiFallback: 'Bei einem Fehler einmal den anderen Anbieter mit seinem Modell versuchen',
+    aiFallbackHint:
+      'Standardmäßig aus. Eingeschaltet gehen Briefe im Fehlerfall auch an den anderen Anbieter – dafür braucht er einen Key und ein Modell.',
+    aiLimitsHint: 'Die Tageslimits zählen die Aufrufe beider Anbieter zusammen.',
+    aiLimitExplainer: 'Tageslimit des Erklärbärs',
+    aiUsed: 'Heute verbraucht: {used} von {limit}',
+    aiBotsLimit: 'Tageslimit der Bots aus dem Kontrollzentrum',
+    aiBotsUsed: 'Bots heute verbraucht: {used} von {limit}',
+    aiSave: 'Einstellungen speichern',
+    aiTest: 'Verbindung zu {provider} testen',
+    aiTestOk: 'Verbindung zu {provider} in Ordnung.',
     errorsTitle: 'Fehlerprotokoll',
     errorsNone: 'Keine Einträge.',
     errorCause: 'Ursache',
@@ -1701,9 +1725,6 @@ export const de = {
     bannerDelete: 'Löschen',
     bannersNone: 'Keine Banner.',
     bannerPeriod: '{start} bis {end}',
-    openaiBotsLimit: 'Tageslimit der Bots aus dem Kontrollzentrum',
-    openaiBotsUsed: 'Bots heute verbraucht: {used} von {limit}',
-    openaiLimitExplainer: 'Tageslimit des Erklärbärs',
     /** v2.0.2: the maintenance mode (SPEC 13 item 17). */
     maintenanceTitle: 'Wartungsmodus',
     maintenanceIntro:
@@ -1895,9 +1916,10 @@ export const de = {
     aiLetter: 'Ausgedachter Spielerbrief',
     aiRun: 'Testen',
     aiResult: 'So würde der Bot schreiben:',
-    aiProblem_no_key: 'Es ist kein OpenAI-Key hinterlegt (Adminpanel).',
+    aiProblem_no_key:
+      'Für den aktiven KI-Anbieter ist kein Key oder kein Modell hinterlegt (Adminpanel, „KI-Einstellungen“).',
     aiProblem_limit: 'Das Tageslimit der Bots ist für heute erreicht.',
-    aiProblem_error: 'OpenAI hat nicht geantwortet. Bitte später erneut versuchen.',
+    aiProblem_error: 'Die KI hat nicht geantwortet. Bitte später erneut versuchen.',
     aiProblem_filtered:
       'Der Vorfilter hat den ganzen Testbrief entfernt (Drogen, Sexualität oder Gewalt). Auf so einen Brief antwortet der Bot nicht.',
     saveEvent: 'Event speichern',
@@ -1907,7 +1929,7 @@ export const de = {
     deleteEventConfirm: 'Dieses Event wirklich löschen?',
     /** v3.1.0: only one of the four versions of the letter is filled in (SPEC 10.8). */
     oneTextConfirm:
-      'Du hast nur eine der vier Fassungen ausgefüllt. Soll dieser Brief für alle vier Felder verwendet werden (Erstkontakt und Folgebrief, Deutsch und Englisch)? Ist ein funktionierender OpenAI-Key hinterlegt, wird er dabei für die andere Sprache automatisch übersetzt.',
+      'Du hast nur eine der vier Fassungen ausgefüllt. Soll dieser Brief für alle vier Felder verwendet werden (Erstkontakt und Folgebrief, Deutsch und Englisch)? Ist ein funktionierender KI-Zugang hinterlegt, wird er dabei für die andere Sprache automatisch übersetzt.',
     oneTextUntranslated:
       'Die automatische Übersetzung hat nicht geklappt – der Brief steht jetzt in allen vier Feldern in derselben Sprache.',
     plannedTitle: 'Geplante Events (chronologisch)',
@@ -2168,10 +2190,14 @@ export const de = {
     letter_too_long: 'Der Text ist zu lang.',
     letter_invalid: 'Der Text enthält Zeichen, die nicht erlaubt sind.',
     letter_empty: 'Bitte schreib etwas.',
-    openai_no_key: 'Es ist kein OpenAI-Key hinterlegt.',
-    openai_failed: 'OpenAI ist gerade nicht erreichbar.',
-    openai_key_invalid: 'OpenAI lehnt den Key ab.',
-    openai_model_unknown: 'Dieses Modell kennt OpenAI für diesen Key nicht.',
+    /** v3.3.0: AI settings. */
+    ai_no_key: 'Für diesen Anbieter ist kein Key hinterlegt.',
+    ai_no_model: 'Für diesen Anbieter ist kein Modell gewählt.',
+    ai_failed: 'Der Anbieter ist gerade nicht erreichbar.',
+    ai_key_invalid: 'Der Anbieter lehnt den Key ab.',
+    ai_model_unknown: 'Dieses Modell kennt der Anbieter für diesen Key nicht.',
+    ai_model_no_zdr:
+      'Dieses Modell gibt es bei OpenRouter nur bei Anbietern, die Daten speichern – mit „Zero Data Retention“ ist es nicht nutzbar.',
     transfer_remaining: 'Nach der Überweisung müssen dir mehr als 10,0 Gold bleiben.',
     /** v2.0.0: the owl bazaar (SPEC 9.13). */
     bazaar_offer_gone: 'Dieses Angebot gibt es nicht mehr.',

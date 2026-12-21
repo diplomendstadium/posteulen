@@ -9,20 +9,28 @@ import {
   BannerCreate,
   Broadcast,
   InactivityUpdate,
+  AiProviderName,
+  AiSettings,
   OpenAiKey,
-  OpenAiSettings,
 } from '@posteulen/shared/schemas/auth.ts';
 import { HttpError, emptyBody } from '../http/errors.ts';
 import {
+  activeProvider,
   aiDailyLimit,
-  aiModel,
+  aiFallback,
   deleteApiKey,
   keySince,
   loadApiKey,
+  openRouterZdr,
+  providerModel,
+  setActiveProvider,
   setAiDailyLimit,
-  setAiModel,
+  setAiFallback,
+  setOpenRouterZdr,
+  setProviderModel,
   storeApiKey,
   usedToday,
+  type AiProvider,
 } from '../bots/ai.ts';
 import type { Context } from '../context.ts';
 import { parse } from '../http/errors.ts';
@@ -195,12 +203,34 @@ export function registerAdminOperations(
     return { ok: true };
   });
 
-  // ── OpenAI (SPEC 13 item 5): the key is never shown again, only "hinterlegt seit" ──
-  app.get('/api/openai', { preHandler: authenticated }, async () => {
+  // ── KI-Einstellungen (SPEC 13 item 5; v3.3.0 OpenAI and OpenRouter): keys are never shown
+  // again, only "hinterlegt seit" ──
+  const providerOf = (request: FastifyRequest): AiProvider =>
+    parse(AiProviderName, (request.params as { provider?: unknown }).provider);
+
+  /** The ZDR list of OpenRouter, kept 10 minutes (about a megabyte; only for the admin panel). */
+  let zdrList: { at: number; ids: ReadonlySet<string> } | null = null;
+  async function zdrIds(key: string): Promise<ReadonlySet<string> | null> {
+    const now = ctx.now();
+    if (zdrList && now - zdrList.at < 10 * TIME.MINUTE) return zdrList.ids;
+    if (!ctx.ai.zdrModels) return null;
+    zdrList = { at: now, ids: new Set(await ctx.ai.zdrModels(key)) };
+    return zdrList.ids;
+  }
+
+  const providerInfo = (provider: AiProvider) => ({
+    keySince: keySince(ctx.db, provider),
+    model: setting(provider),
+  });
+  const setting = (provider: AiProvider): string | null => providerModel(ctx.db, provider);
+
+  app.get('/api/ai', { preHandler: authenticated }, async () => {
     const now = ctx.now();
     return {
-      keySince: keySince(ctx.db),
-      model: aiModel(ctx.db),
+      active: activeProvider(ctx.db),
+      fallback: aiFallback(ctx.db),
+      zdr: openRouterZdr(ctx.db),
+      providers: { openai: providerInfo('openai'), openrouter: providerInfo('openrouter') },
       dailyLimit: aiDailyLimit(ctx.db),
       usedToday: usedToday(ctx.db, now),
       // v0.8: own quota for the bots of the control centre.
@@ -209,60 +239,108 @@ export function registerAdminOperations(
     };
   });
 
-  app.put('/api/openai/key', { preHandler: authenticated }, async (request) => {
+  app.put('/api/ai/:provider/key', { preHandler: authenticated }, async (request) => {
+    const provider = providerOf(request);
     const body = parse(OpenAiKey, request.body);
-    await storeApiKey(ctx, body.key, ctx.now());
+    await storeApiKey(ctx, body.key, ctx.now(), provider);
     // Replies that waited for a key are tried at once.
     ctx.db.run('UPDATE bot_jobs SET due_at = ? WHERE attempts > 0', ctx.now());
     ctx.botReplies.kick();
     ctx.centralBots.kick();
-    return { keySince: keySince(ctx.db) };
+    return { keySince: keySince(ctx.db, provider) };
   });
 
-  app.delete('/api/openai/key', { preHandler: [authenticated, emptyBody] }, async () => {
-    deleteApiKey(ctx.db);
-    return { ok: true };
-  });
+  app.delete(
+    '/api/ai/:provider/key',
+    { preHandler: [authenticated, emptyBody] },
+    async (request) => {
+      deleteApiKey(ctx.db, providerOf(request));
+      return { ok: true };
+    },
+  );
 
-  app.put('/api/openai/settings', { preHandler: authenticated }, async (request) => {
-    const body = parse(OpenAiSettings, request.body);
-    setAiModel(ctx.db, body.model);
-    setAiDailyLimit(ctx.db, body.dailyLimit);
-    if (body.botsDailyLimit !== undefined) setAiDailyLimit(ctx.db, body.botsDailyLimit, 'bots');
-    return {
-      model: body.model,
-      dailyLimit: body.dailyLimit,
-      botsDailyLimit: aiDailyLimit(ctx.db, 'bots'),
-    };
-  });
-
-  /** Model list from the API; the admin may still type a model by hand. */
-  app.get('/api/openai/models', { preHandler: authenticated }, async () => {
-    const key = await loadApiKey(ctx);
-    if (!key) throw new HttpError(400, 'openai_no_key');
-    try {
-      return { models: await ctx.ai.listModels(key) };
-    } catch {
-      throw new HttpError(502, 'openai_failed');
+  app.put('/api/ai/settings', { preHandler: authenticated }, async (request) => {
+    const body = parse(AiSettings, request.body);
+    ctx.db.transaction(() => {
+      setActiveProvider(ctx.db, body.active);
+      if (body.openaiModel !== null) setProviderModel(ctx.db, 'openai', body.openaiModel);
+      if (body.openrouterModel !== null)
+        setProviderModel(ctx.db, 'openrouter', body.openrouterModel);
+      setAiFallback(ctx.db, body.fallback);
+      setOpenRouterZdr(ctx.db, body.zdr);
+      setAiDailyLimit(ctx.db, body.dailyLimit);
+      setAiDailyLimit(ctx.db, body.botsDailyLimit, 'bots');
+    });
+    // A model of OpenRouter without an endpoint free of data retention: said plainly, never
+    // worked around (the calls then fail until the admin chooses another model).
+    const warnings: string[] = [];
+    const model = providerModel(ctx.db, 'openrouter');
+    const key = model && body.zdr ? await loadApiKey(ctx, 'openrouter') : null;
+    if (model && key) {
+      try {
+        const ids = await zdrIds(key);
+        if (ids && !ids.has(model)) warnings.push('ai_model_no_zdr');
+      } catch {
+        // Unknown now – the connection test tells it later.
+      }
     }
+    ctx.botReplies.kick();
+    ctx.centralBots.kick();
+    return { ok: true, warnings };
   });
 
-  /** "Verbindung testen": the key is valid and the model exists. */
-  app.post('/api/openai/test', { preHandler: [authenticated, emptyBody] }, async () => {
-    const key = await loadApiKey(ctx);
-    if (!key) return { ok: false, code: 'openai_no_key' };
+  /**
+   * Model list from the provider; the admin may still type a model by hand. A failure is an
+   * answer with a code (the panel loads the list by itself and shows the reason).
+   */
+  app.get('/api/ai/:provider/models', { preHandler: authenticated }, async (request) => {
+    const provider = providerOf(request);
+    const key = await loadApiKey(ctx, provider);
+    if (!key) return { models: null, code: 'ai_no_key' };
     try {
-      const models = await ctx.ai.listModels(key);
-      const model = aiModel(ctx.db);
-      return models.includes(model) ? { ok: true } : { ok: false, code: 'openai_model_unknown' };
+      const models = await ctx.ai.listModels(key, { provider });
+      const zdr = provider === 'openrouter' ? await zdrIds(key).catch(() => null) : null;
+      return {
+        models: models.map((id) => ({ id, zdr: zdr ? zdr.has(id) : null })),
+      };
     } catch (error) {
       return {
-        ok: false,
-        code:
-          (error as { status?: number | null }).status === 401
-            ? 'openai_key_invalid'
-            : 'openai_failed',
+        models: null,
+        code: (error as { status?: number | null }).status === 401 ? 'ai_key_invalid' : 'ai_failed',
       };
     }
   });
+
+  /**
+   * "Verbindung testen": the key is valid, the model exists and – OpenRouter with Zero Data
+   * Retention – can be reached without data retention. Nothing is generated (costs nothing,
+   * counts nothing).
+   */
+  app.post(
+    '/api/ai/:provider/test',
+    { preHandler: [authenticated, emptyBody] },
+    async (request) => {
+      const provider = providerOf(request);
+      const key = await loadApiKey(ctx, provider);
+      if (!key) return { ok: false, code: 'ai_no_key' };
+      const model = providerModel(ctx.db, provider);
+      if (!model) return { ok: false, code: 'ai_no_model' };
+      try {
+        await ctx.ai.checkKey?.(key, { provider });
+        const models = await ctx.ai.listModels(key, { provider });
+        if (!models.includes(model)) return { ok: false, code: 'ai_model_unknown' };
+        if (provider === 'openrouter' && openRouterZdr(ctx.db)) {
+          const ids = await zdrIds(key);
+          if (ids && !ids.has(model)) return { ok: false, code: 'ai_model_no_zdr' };
+        }
+        return { ok: true };
+      } catch (error) {
+        return {
+          ok: false,
+          code:
+            (error as { status?: number | null }).status === 401 ? 'ai_key_invalid' : 'ai_failed',
+        };
+      }
+    },
+  );
 }

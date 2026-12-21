@@ -228,9 +228,32 @@ export const OpenAiKey = v.strictObject({
   key: v.pipe(v.string(), v.minLength(20), v.maxLength(300), v.regex(/^[A-Za-z0-9_-]+$/)),
 });
 
-export const OpenAiSettings = v.strictObject({
-  model: v.pipe(v.string(), v.minLength(1), v.maxLength(100), v.regex(/^[A-Za-z0-9._:-]+$/)),
-  dailyLimit: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100_000)),
+/** v3.3.0: the two providers of the AI settings (SPEC 10.5, 13 item 5). */
+export const AiProviderName = v.picklist(['openai', 'openrouter']);
+
+/**
+ * A model name as the providers write it – OpenRouter with the maker in front and variants
+ * after a colon ("openai/gpt-5-mini", "meta-llama/llama-4:free").
+ */
+export const AiModelName = v.pipe(
+  v.string(),
+  v.minLength(1),
+  v.maxLength(120),
+  v.regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/),
+);
+
+const Limit = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100_000));
+
+export const AiSettings = v.strictObject({
+  active: AiProviderName,
+  /** The model of each provider (null: none chosen yet). */
+  openaiModel: v.nullable(AiModelName),
+  openrouterModel: v.nullable(AiModelName),
+  /** Try the other provider once when a call fails. */
+  fallback: v.boolean(),
+  /** OpenRouter only with Zero Data Retention. */
+  zdr: v.boolean(),
+  dailyLimit: Limit,
   /** v0.8: quota of the control-centre bots (the Erklärbär has its own). */
-  botsDailyLimit: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100_000))),
+  botsDailyLimit: Limit,
 });

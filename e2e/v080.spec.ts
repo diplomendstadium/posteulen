@@ -123,7 +123,7 @@ test.describe('Bots-Kontrollzentrum (v0.8)', () => {
     );
 
     // v3.1.0: only one of the four texts – after a question it fills all four (without an
-    // OpenAI key copied as it is, otherwise translated). An event far ahead, deleted again.
+    // AI access copied as it is, otherwise translated). An event far ahead, deleted again.
     await page.getByRole('button', { name: 'Neues Event planen' }).click();
     const later = new Date(Date.now() + 30 * 24 * 3_600_000);
     await page

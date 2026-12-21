@@ -19,6 +19,8 @@ export const CONTEXTS = {
 /** Server-side derivations from the root secret (SPEC Anhang L.2). */
 export const SERVER_CONTEXTS = {
   OPENAI_KEY: 'PostEulen/server/openai-key/v1',
+  /** v3.3.0: the API key of OpenRouter (SPEC 10.5). */
+  OPENROUTER_KEY: 'PostEulen/server/openrouter-key/v1',
   NAME_LOCK: 'PostEulen/server/name-lock/v1',
   CONTACT_REQUEST: 'PostEulen/server/contact-request/v1',
   LOAN_NAME: 'PostEulen/server/loan-name/v1',

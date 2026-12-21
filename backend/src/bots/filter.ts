@@ -9,7 +9,15 @@
  */
 import { countCodePoints } from '@posteulen/shared/names.ts';
 import type { Context } from '../context.ts';
-import { AiError, reserveCall, type AiClient, type AiPool } from './ai.ts';
+import {
+  AiError,
+  completeWith,
+  PROVIDER_NAMES,
+  reserveCall,
+  type AiAccess,
+  type AiClient,
+  type AiPool,
+} from './ai.ts';
 import { FILTER_EMPTY, FILTER_PROMPT } from './prompts.ts';
 
 /** Room for a large parchment plus the hidden reasoning of reasoning models. */
@@ -35,24 +43,29 @@ export function aiProblem(error: unknown): string {
   const status = (error as { status?: number | null } | null)?.status ?? null;
   if (error instanceof AiError && error.message === 'filter answer too long')
     return 'Der Vorfilter lieferte statt des bereinigten Briefs einen längeren Text.';
+  // v3.3.0: which provider failed (with the fallback: the last one tried).
+  const name = PROVIDER_NAMES[error instanceof AiError ? error.provider : 'openai'];
+  if (error instanceof AiError && error.provider === 'openrouter' && status === 404)
+    return 'OpenRouter fand für das Modell keinen passenden Anbieter – mit „Zero Data Retention“ nur Anbieter ohne Datenspeicherung. Modell in den KI-Einstellungen prüfen.';
   return status === 401
-    ? 'OpenAI lehnt den Key ab (ungültig oder gesperrt).'
-    : status
-      ? `OpenAI antwortete mit Status ${status}.`
-      : 'OpenAI ist nicht erreichbar oder hat nicht rechtzeitig geantwortet.';
+    ? `${name} lehnt den Key ab (ungültig oder gesperrt).`
+    : status === 402
+      ? `${name} meldet, dass das Guthaben aufgebraucht ist.`
+      : status
+        ? `${name} antwortete mit Status ${status}.`
+        : `${name} ist nicht erreichbar oder hat nicht rechtzeitig geantwortet.`;
 }
 
 /** One call of the filter for a text; throws `AiError` if the answer is no filtered letter. */
 export async function filterText(
   client: AiClient,
-  key: string,
-  model: string,
+  access: AiAccess,
   text: string,
 ): Promise<string> {
   if (text.trim() === '') return '';
-  const raw = await client.complete(
-    key,
-    model,
+  const raw = await completeWith(
+    client,
+    access,
     [
       { role: 'system', content: FILTER_PROMPT },
       { role: 'user', content: text },
@@ -73,8 +86,7 @@ export async function filterText(
 export async function aiTextOf(
   ctx: Context,
   client: AiClient,
-  key: string,
-  model: string,
+  access: AiAccess,
   letter: FilterLetter,
   pool: AiPool,
 ): Promise<Filtered> {
@@ -89,7 +101,7 @@ export async function aiTextOf(
   if (!reserveCall(ctx.db, ctx.now(), pool)) return { limit: true };
   let text: string;
   try {
-    text = await filterText(client, key, model, letter.plaintext ?? '');
+    text = await filterText(client, access, letter.plaintext ?? '');
   } catch (error) {
     return { error: aiProblem(error) };
   }

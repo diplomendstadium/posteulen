@@ -15,7 +15,14 @@ import { sanitizeLetterText } from '@posteulen/shared/text-rules.ts';
 import type { Context } from '../context.ts';
 import { logError } from '../ops/error-log.ts';
 import { utcDay } from '../security/ids.ts';
-import { aiModel, loadApiKey, reserveCall, type AiClient, type AiMessage } from './ai.ts';
+import {
+  completeWith,
+  loadAiAccess,
+  noAccessText,
+  reserveCall,
+  type AiClient,
+  type AiMessage,
+} from './ai.ts';
 import { aiProblem, aiTextOf } from './filter.ts';
 import { carrierNote, SUMMARY_PROMPT, systemPrompt, type CarrierOwl } from './prompts.ts';
 import { languageOf } from '../accounts/language.ts';
@@ -151,7 +158,7 @@ export class BotReplies {
             what: 'Eine Bot-Antwort konnte nicht erzeugt werden.',
             cause: outcome.error,
             action:
-              'Im Adminpanel OpenAI-Key, Modell und „Verbindung testen“ prüfen. Die Antwort wird in 24 Stunden erneut versucht.',
+              'Im Adminpanel unter „KI-Einstellungen“ Key, Modell und „Verbindung testen“ prüfen. Die Antwort wird in 24 Stunden erneut versucht.',
           },
           at,
         );
@@ -183,12 +190,11 @@ export class BotReplies {
       botId,
     );
     if (!bot || !letter || letter.status !== 'delivered' || !letter.plaintext) return 'gone';
-    const key = await loadApiKey(ctx);
-    if (!key) return { error: 'Es ist kein (gültiger) OpenAI-Key hinterlegt.' };
-    const model = aiModel(ctx.db);
+    const access = await loadAiAccess(ctx);
+    if (!access) return { error: noAccessText(ctx.db) };
 
     // v1.4.3: the safety step – first the new letter alone, without any context (SPEC 10.5).
-    const outcome = await aiTextOf(ctx, this.client, key, model, letter, 'explainer');
+    const outcome = await aiTextOf(ctx, this.client, access, letter, 'explainer');
     if ('limit' in outcome) return 'limit';
     if ('error' in outcome) return { error: outcome.error };
     const filtered = outcome.text;
@@ -217,7 +223,7 @@ export class BotReplies {
         history.push(item);
         continue;
       }
-      const filteredItem = await aiTextOf(ctx, this.client, key, model, item, 'explainer');
+      const filteredItem = await aiTextOf(ctx, this.client, access, item, 'explainer');
       if ('limit' in filteredItem) return 'limit';
       if ('error' in filteredItem) return { error: filteredItem.error };
       if (filteredItem.text !== '') history.push({ ...item, plaintext: filteredItem.text });
@@ -226,9 +232,9 @@ export class BotReplies {
       // Older letters go into the summary: one extra call (SPEC 10.5).
       const older = history.slice(0, history.length - BOTS.CONTEXT_LETTERS);
       if (!reserveCall(ctx.db, ctx.now())) return 'limit';
-      summary = await this.client.complete(
-        key,
-        model,
+      summary = await completeWith(
+        this.client,
+        access,
         this.summaryMessages(bot, summary, older),
         SUMMARY_TOKENS,
       );
@@ -245,9 +251,9 @@ export class BotReplies {
     const carrier = carrierOf(ctx, letter.id);
     let raw: string;
     try {
-      raw = await this.client.complete(
-        key,
-        model,
+      raw = await completeWith(
+        this.client,
+        access,
         [
           {
             role: 'system',
@@ -267,7 +273,7 @@ export class BotReplies {
       return { error: aiProblem(error) };
     }
     const text = finishReply(raw);
-    if (text === '') return { error: 'OpenAI lieferte eine leere Antwort.' };
+    if (text === '') return { error: 'Die KI lieferte eine leere Antwort.' };
     if (ctx.maintenance.active()) return 'paused';
     const now = ctx.now();
     const after: (() => void)[] = [];

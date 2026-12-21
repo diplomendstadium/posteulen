@@ -509,7 +509,7 @@ describe('OpenAI client (D-20)', () => {
   });
 });
 
-describe('admin: OpenAI settings (SPEC 13 item 5)', () => {
+describe('admin: AI settings (SPEC 13 item 5)', () => {
   async function adminAgent(): Promise<Agent> {
     const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
     const admin = new Agent(app.adminApi, ADMIN_ORIGIN);
@@ -533,48 +533,58 @@ describe('admin: OpenAI settings (SPEC 13 item 5)', () => {
 
   it('key is write-only and stored encrypted; models, settings and connection test', async () => {
     const admin = await adminAgent();
-    expect((await admin.json('GET', '/api/openai')).body).toMatchObject({
-      keySince: null,
+    const settings = (model: string) => ({
+      active: 'openai',
+      openaiModel: model,
+      openrouterModel: null,
+      fallback: false,
+      zdr: true,
+      dailyLimit: 50,
+      botsDailyLimit: 500,
+    });
+    expect((await admin.json('GET', '/api/ai')).body).toMatchObject({
+      active: 'openai',
+      providers: { openai: { keySince: null } },
       dailyLimit: 200,
       usedToday: 0,
     });
-    expect((await admin.json('POST', '/api/openai/test', {})).body).toEqual({
+    expect((await admin.json('POST', '/api/ai/openai/test', {})).body).toEqual({
       ok: false,
-      code: 'openai_no_key',
+      code: 'ai_no_key',
     });
     const key = 'sk-proj-geheim-1234567890abcdef';
-    expect((await admin.json('PUT', '/api/openai/key', { key })).status).toBe(200);
-    const info = await admin.json<Record<string, unknown>>('GET', '/api/openai');
-    expect(info.body['keySince']).toBe(app.clock.now);
+    expect((await admin.json('PUT', '/api/ai/openai/key', { key })).status).toBe(200);
+    const info = await admin.json<{ providers: { openai: { keySince: number } } }>(
+      'GET',
+      '/api/ai',
+    );
+    expect(info.body.providers.openai.keySince).toBe(app.clock.now);
     expect(JSON.stringify(info.body)).not.toContain('geheim');
     expect(JSON.stringify(app.db.all('SELECT * FROM settings'))).not.toContain('geheim');
-    expect((await admin.json('GET', '/api/openai/models')).body).toEqual({
-      models: ['gpt-6-luna', 'gpt-test'],
+    expect((await admin.json('GET', '/api/ai/openai/models')).body).toEqual({
+      models: [
+        { id: 'gpt-6-luna', zdr: null },
+        { id: 'gpt-test', zdr: null },
+      ],
     });
-    expect((await admin.json('POST', '/api/openai/test', {})).body).toEqual({ ok: true });
-    expect(
-      (await admin.json('PUT', '/api/openai/settings', { model: 'gpt-neu', dailyLimit: 50 }))
-        .status,
-    ).toBe(200);
-    expect((await admin.json('POST', '/api/openai/test', {})).body).toEqual({
+    expect((await admin.json('POST', '/api/ai/openai/test', {})).body).toEqual({ ok: true });
+    expect((await admin.json('PUT', '/api/ai/settings', settings('gpt-neu'))).status).toBe(200);
+    expect((await admin.json('POST', '/api/ai/openai/test', {})).body).toEqual({
       ok: false,
-      code: 'openai_model_unknown',
+      code: 'ai_model_unknown',
     });
-    expect(
-      (await admin.json('PUT', '/api/openai/settings', { model: 'x y', dailyLimit: 50 })).status,
-    ).toBe(400);
-    await admin.json('PUT', '/api/openai/key', { key: 'sk-ungueltig-0000000000000000' });
-    expect((await admin.json('POST', '/api/openai/test', {})).body).toEqual({
+    expect((await admin.json('PUT', '/api/ai/settings', settings('x y'))).status).toBe(400);
+    await admin.json('PUT', '/api/ai/openai/key', { key: 'sk-ungueltig-0000000000000000' });
+    expect((await admin.json('POST', '/api/ai/openai/test', {})).body).toEqual({
       ok: false,
-      code: 'openai_key_invalid',
+      code: 'ai_key_invalid',
     });
-    expect((await admin.json('DELETE', '/api/openai/key')).status).toBe(200);
-    expect((await admin.json('GET', '/api/openai')).body).toMatchObject({
-      keySince: null,
-      model: 'gpt-neu',
+    expect((await admin.json('DELETE', '/api/ai/openai/key')).status).toBe(200);
+    expect((await admin.json('GET', '/api/ai')).body).toMatchObject({
+      providers: { openai: { keySince: null, model: 'gpt-neu' } },
       dailyLimit: 50,
     });
     // Users cannot reach any of it.
-    expect((await anna.agent.json('GET', '/api/openai')).status).toBe(404);
+    expect((await anna.agent.json('GET', '/api/ai')).status).toBe(404);
   });
 });

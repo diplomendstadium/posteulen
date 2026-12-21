@@ -193,12 +193,12 @@ describe('every protected endpoint requires its session (SPEC 17.3)', () => {
     ['PUT', '/api/settings/inactivity'],
     ['GET', '/api/broadcasts'],
     ['POST', '/api/broadcasts'],
-    ['GET', '/api/openai'],
-    ['PUT', '/api/openai/key'],
-    ['DELETE', '/api/openai/key'],
-    ['PUT', '/api/openai/settings'],
-    ['GET', '/api/openai/models'],
-    ['POST', '/api/openai/test'],
+    ['GET', '/api/ai'],
+    ['PUT', '/api/ai/openai/key'],
+    ['DELETE', '/api/ai/openrouter/key'],
+    ['PUT', '/api/ai/settings'],
+    ['GET', '/api/ai/openai/models'],
+    ['POST', '/api/ai/openrouter/test'],
   ];
 
   it.each(userRoutes)('user %s %s → 401', async (method, url) => {
