@@ -235,8 +235,10 @@ lean_checks() {
 account_registered=0
 wait_delivered() {
   local _
-  for _ in $(seq 1 36); do
-    [[ $(sql "SELECT status FROM letters") == *delivered* ]] && return 0
+  # v3.3.0: der neueste Brief zwischen Menschen (nach einem Update liegen schon Briefe der vorigen Stufe da);
+  # jede Teilstrecke dauert mindestens 5 Minuten (SPEC 9.4.7), also höchstens 8 Minuten warten.
+  for _ in $(seq 1 96); do
+    [[ $(sql "SELECT status FROM letters WHERE ciphertext IS NOT NULL ORDER BY sent_at DESC, rowid DESC LIMIT 1") == delivered ]] && return 0
     sleep 5
   done
   diag
@@ -315,8 +317,9 @@ fi
 if has_letter_support; then
   check "Zweites Konto, Koppeln und Brief (Ende-zu-Ende)" letters letters-setup
   check "Absender liest den eigenen Brief" letters letters-check
-  # Beide Konten wohnen am selben Ort: Die Aushilfseule landet sofort, die Warteschlange stellt zu (SPEC 4.5).
-  check "Warteschlange stellt den Brief zu (höchstens 3 Minuten)" wait_delivered
+  # Beide Konten wohnen am selben Ort: Die Aushilfseule dreht eine Runde von 5 Minuten (SPEC 9.4.7),
+  # dann stellt die Warteschlange zu (SPEC 4.5).
+  check "Warteschlange stellt den Brief zu (höchstens 8 Minuten)" wait_delivered
   check "Empfänger liest den Brief" letters letters-check --delivered
 fi
 check "Dienst läuft als posteulen" runs_as_service_user
