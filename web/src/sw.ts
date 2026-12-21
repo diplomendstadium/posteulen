@@ -59,7 +59,10 @@ sw.addEventListener('activate', (event) => {
 });
 
 sw.addEventListener('message', (event) => {
-  if ((event.data as { type?: string } | null)?.type === 'skip-waiting') void sw.skipWaiting();
+  const type = (event.data as { type?: string } | null)?.type;
+  if (type === 'skip-waiting') void sw.skipWaiting();
+  // v3.3.0: which version this service worker belongs to – for an error report (SPEC 8.4.3).
+  if (type === 'version') event.ports[0]?.postMessage({ version: BUILD.split('-')[0] });
 });
 
 sw.addEventListener('fetch', (event) => {

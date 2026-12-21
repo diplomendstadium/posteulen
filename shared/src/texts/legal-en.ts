@@ -56,6 +56,15 @@ export const PRIVACY_SECTIONS_EN: readonly HelpSection[] = [
     ],
   },
   {
+    id: 'fehlerbericht',
+    title: 'Voluntary error reports',
+    blocks: [
+      'If your device cannot show a letter, you can voluntarily send the administrator of this instance an error report – only after you have seen every value in the window before it and agreed. Your consent covers only this one report and is not stored.',
+      'The report contains only fixed technical details from a closed list: the PostEulen version of the app, the server and the cache, browser and system family with main version, kind of device (phone, tablet, computer), whether PostEulen runs as an app or in the browser and is online, error code, step and cause, times rounded to the minute, whether the letter was read, whether keys and the contact vault are there and synced, and which storage and crypto features the browser has. Never included: letter contents or parts of them, attachments, lengths, keys, fingerprints, signatures, passwords, names, account, letter or contact identifiers, IP addresses, location or your browser’s full identification string. Even with it the administrator cannot read your letters; the encryption stays unchanged.',
+      'The report is stored with a case number that is the same for both sides of the same letter but allows no conclusions about other letters. On the letter only the fact that your side already reported is noted (one report per letter). Only the administrator sees the report; tower guards only learn that there is one. It is deleted automatically 30 days after it arrived, earlier if the administrator deletes the entry. The other person learns nothing about it.',
+    ],
+  },
+  {
     id: 'push',
     title: 'Notifications',
     blocks: [

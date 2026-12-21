@@ -4,6 +4,7 @@ import type { Browser, Page, Route } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 import { PASSWORD, registerViaUi } from './account-helpers.ts';
 import { addOwls, setGold } from './db-helpers.ts';
+import { giftHolidayOfDay } from '@posteulen/shared/game/holidays.ts';
 
 /**
  * Version 1.3.0: account switch without reload (SPEC 5.5) – the iPad case. A valid letter of
@@ -277,10 +278,14 @@ test.describe('Version 1.3.0: Oberfläche', () => {
       /^ℹ\s*Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken oder im Eulenbasar tauschen\.$/,
     );
     // v1.5.2: held back only by a gift in the last two weeks – the note says so, with a date.
+    // v2.0.2: not on the gift holidays (Christmas, Easter) – then a recent gift holds nobody back.
     query("UPDATE users SET last_gift_day = date('now') WHERE id = ?", idOf(me.name));
     await page.reload();
+    const holiday = giftHolidayOfDay(new Date().toISOString().slice(0, 10)) !== null;
     await expect(page.getByTestId('gift-rule')).toHaveText(
-      /^ℹ\s*Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt oder getauscht\. Ab dem \d{1,2}\. \p{L}+ um \d\d:\d\d kannst du wieder etwas verschenken\.$/u,
+      holiday
+        ? /^ℹ\s*Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken oder im Eulenbasar tauschen\.$/
+        : /^ℹ\s*Du hast in den letzten zwei Wochen schon Gold oder eine Eule verschenkt oder getauscht\. Ab dem \d{1,2}\. \p{L}+ um \d\d:\d\d kannst du wieder etwas verschenken\.$/u,
     );
   });
 

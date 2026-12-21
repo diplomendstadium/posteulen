@@ -9,6 +9,7 @@ import {
 } from './fixtures.ts';
 import { registerViaUi } from './account-helpers.ts';
 import { shoot } from './screenshot-helpers.ts';
+import { sampleReport } from '../shared/test/diagnosis-fixture.ts';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -210,6 +211,71 @@ test.describe('Adminpanel (Stufe 1, SPEC 13)', () => {
       /lehnt den Key ab|nicht erreichbar/,
     );
     await expect(page.getByTestId('ai-openrouter').getByText('Kein Key hinterlegt.')).toBeVisible();
+    // v3.3.0: an entry with both sides' error reports – side by side, differences marked, hints.
+    const sender = sampleReport('sender');
+    const recipient = sampleReport('recipient');
+    const pair = [
+      {
+        role: 'recipient',
+        receivedAt: Date.now(),
+        backend: recipient.versions.app,
+        data: recipient,
+        text: 'Bericht Empfänger',
+      },
+      {
+        role: 'sender',
+        receivedAt: Date.now(),
+        backend: recipient.versions.app,
+        data: { ...sender, device: { ...sender.device, browser: 'safari', browserVersion: 26 } },
+        text: 'Bericht Absender',
+      },
+    ];
+    await page.route('**/api/errors', (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({
+            json: {
+              entries: [
+                {
+                  id: 999_999,
+                  at: Date.now(),
+                  lastAt: Date.now(),
+                  count: 1,
+                  read: false,
+                  component: 'Briefe (Kryptografie)',
+                  severity: 'error',
+                  what: 'Freiwilliger Fehlerbericht: Ein Gerät konnte einen Brief nicht anzeigen.',
+                  cause: 'Die Signatur passte zu keinem bekannten Schlüssel des Absenders.',
+                  action: 'Bericht aufklappen.',
+                  diagnosis: { caseId: 'ABCDE-FGH23', reports: pair },
+                },
+              ],
+            },
+          })
+        : route.continue(),
+    );
+    await page.reload();
+    await expect(page.getByText('mit Fehlerbericht')).toBeVisible({ timeout: 30_000 });
+    const diagnosis = page.getByTestId('diagnosis-reports');
+    await diagnosis.getByText(/Fall ABCDE-FGH23/).click();
+    await expect(diagnosis.getByTestId('diagnosis-hints')).toContainText('Signatur');
+    // A section with differences is open by itself; the sides' own fields are no difference.
+    await expect(diagnosis.locator('tr[data-differs="yes"]')).toHaveCount(2);
+    const browserRow = diagnosis.locator('tr[data-differs="yes"]', { hasText: 'browser' }).first();
+    await expect(browserRow).toContainText('safari');
+    await expect(browserRow).toContainText('firefox');
+    await expect(diagnosis.getByRole('button', { name: 'Beide Berichte kopieren' })).toBeVisible();
+    await shoot(page, test.info(), 'verwaltung-fehlerbericht');
+    await page.unroute('**/api/errors');
+    // "Alle Fehlermeldungen kopieren": every entry as plain text, whatever is shown.
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+      origin: ISOLATED_ADMIN_URL,
+    });
+    await page.getByRole('button', { name: 'Alle Fehlermeldungen kopieren' }).click();
+    await expect(page.getByTestId('copy-all-result')).toContainText(
+      /Einträge mit allen Fehlerberichten kopiert/,
+    );
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toMatch(/^PostEulen .* – Fehlerprotokoll, exportiert/);
     await user.goto(`${ISOLATED_WEB_URL}/app/briefe/system`);
     await expect(user.getByText('Heute Abend fliegen die Eulen später.')).toBeVisible();
     // v0.8.2: a timed banner reaches every account in the app and can be hidden there.

@@ -33,6 +33,8 @@ import { serverLoad } from './server-load.ts';
 import { readSmall, serverInfo, setAutoUpdate, setOsvCheck } from './server-info.ts';
 import { acceptFindings } from '../ops/ioc.ts';
 import { grantAdminInfo, listAdminInfo, revokeAdminInfo } from './admin-info.ts';
+import { casesOf, errorLogText, reportsOf, reportText } from '../letters/diagnosis.ts';
+import { pruneErrorLog } from '../ops/error-log.ts';
 
 /** v1.4.3: the switch of the nightly automatic updates (SPEC 13 item 13, 16.3). */
 const AutoUpdate = v.strictObject({ enabled: v.boolean() });
@@ -244,29 +246,53 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: Context): void {
   });
 
   // ── Fehlerprotokoll (SPEC 13 item 7) ──
-  app.get('/api/errors', { preHandler: authenticated }, async () => ({
-    entries: ctx.db
-      .all<{
-        id: number;
-        at: number;
-        component: string;
-        severity: string;
-        what: string;
-        cause: string;
-        action: string;
-        read: number;
-        count: number;
-        last_at: number | null;
-      }>(
-        `SELECT id, at, component, severity, what, cause, action, read, count, last_at
-           FROM error_log ORDER BY COALESCE(last_at, at) DESC LIMIT 500`,
-      )
+  app.get('/api/errors', { preHandler: authenticated }, async () => {
+    // v3.3.0: error reports run out 30 days after they arrived – never shown longer.
+    pruneErrorLog(ctx.db, ctx.now());
+    const rows = ctx.db.all<{
+      id: number;
+      at: number;
+      component: string;
+      severity: string;
+      what: string;
+      cause: string;
+      action: string;
+      read: number;
+      count: number;
+      last_at: number | null;
+      diagnosis: number;
+    }>(
+      `SELECT id, at, component, severity, what, cause, action, read, count, last_at, diagnosis
+         FROM error_log ORDER BY COALESCE(last_at, at) DESC LIMIT 500`,
+    );
+    const withReports = rows.filter((row) => row.diagnosis === 1).map((row) => row.id);
+    const reports = reportsOf(ctx.db, withReports);
+    const cases = casesOf(ctx.db, withReports);
+    return {
       // v0.6.1: merged entries carry how often and when last (SPEC 13 item 7).
-      .map(({ last_at: lastAt, ...row }) => ({
+      entries: rows.map(({ last_at: lastAt, diagnosis, ...row }) => ({
         ...row,
         read: row.read === 1,
         lastAt: lastAt ?? row.at,
+        // v3.3.0: the voluntary error reports of this entry (none left: run out after 30 days).
+        ...(diagnosis === 1
+          ? {
+              diagnosis: {
+                caseId: cases.get(row.id) ?? null,
+                reports: (reports.get(row.id) ?? []).map((report) => ({
+                  ...report,
+                  text: reportText(cases.get(row.id) ?? '?', report),
+                })),
+              },
+            }
+          : {}),
       })),
+    };
+  });
+
+  /** v3.3.0: every entry with every report as plain text, whatever the panel shows. */
+  app.get('/api/errors/export', { preHandler: authenticated }, async () => ({
+    text: errorLogText(ctx.db, ctx.now()),
   }));
 
   app.patch('/api/errors/:id', { preHandler: authenticated }, async (request) => {

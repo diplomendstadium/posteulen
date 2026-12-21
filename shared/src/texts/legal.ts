@@ -62,6 +62,15 @@ export const PRIVACY_SECTIONS: readonly HelpSection[] = [
     ],
   },
   {
+    id: 'fehlerbericht',
+    title: 'Freiwillige Fehlerberichte',
+    blocks: [
+      'Kann dein Gerät einen Brief nicht anzeigen, kannst du dem Administrator dieser Instanz freiwillig einen Fehlerbericht senden – nur nachdem du im Fenster davor alle Angaben gesehen und zugestimmt hast. Die Zustimmung gilt nur für diesen einen Bericht und wird nicht gespeichert.',
+      'Der Bericht enthält nur feste technische Angaben aus einer abgeschlossenen Liste: die PostEulen-Version von App, Server und Zwischenspeicher, Browser- und Systemfamilie mit Hauptversion, Geräteart (Telefon, Tablet, Computer), ob PostEulen als App oder im Browser läuft und online ist, Fehlercode, Schritt und Ursache, Zeitpunkte auf die Minute gerundet, ob der Brief gelesen war, ob Schlüssel und Kontakt-Tresor vorhanden und abgeglichen sind und welche Speicher- und Kryptofunktionen der Browser hat. Nie enthalten: Briefinhalte oder Teile davon, Anhänge, Längen, Schlüssel, Fingerabdrücke, Signaturen, Passwörter, Namen, Konto-, Brief- oder Kontaktkennungen, IP-Adressen, Standort oder die vollständige Kennung deines Browsers. Der Administrator kann deine Briefe auch damit nicht lesen; die Verschlüsselung bleibt unverändert.',
+      'Gespeichert wird der Bericht mit einer Fallnummer, die für beide Seiten desselben Briefs gleich ist, aber keine Rückschlüsse auf andere Briefe zulässt. Am Brief wird nur vermerkt, dass deine Seite schon berichtet hat (ein Bericht pro Brief). Den Bericht sieht nur der Administrator; Turmwächter erfahren nur, dass es einen gibt. Er wird 30 Tage nach Eingang automatisch gelöscht, früher, wenn der Administrator den Eintrag löscht. Dein Gegenüber erfährt nichts davon.',
+    ],
+  },
+  {
     id: 'push',
     title: 'Benachrichtigungen',
     blocks: [

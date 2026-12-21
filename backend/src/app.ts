@@ -12,6 +12,7 @@ import { registerUserRoutes } from './auth/user-routes.ts';
 import { registerAdminRoutes } from './admin/admin-routes.ts';
 import { registerContactRoutes } from './contacts/routes.ts';
 import { registerLetterHandlers, registerLetterRoutes } from './letters/routes.ts';
+import { registerDiagnosisRoutes } from './letters/diagnosis.ts';
 import { registerDraftRoutes } from './letters/drafts.ts';
 import { registerPushRoutes } from './push/routes.ts';
 import { PushService } from './push/service.ts';
@@ -222,6 +223,7 @@ export async function createApp(config: Config, options: ContextOptions = {}): P
   registerUserRoutes(userApi, ctx);
   await registerContactRoutes(userApi, ctx);
   registerLetterRoutes(userApi, ctx);
+  registerDiagnosisRoutes(userApi, ctx);
   registerDraftRoutes(userApi, ctx);
   registerPushRoutes(userApi, ctx);
   registerOwlRoutes(userApi, ctx);

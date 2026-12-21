@@ -3,7 +3,7 @@ import type { Enclosure } from '@posteulen/shared/enclosure.ts';
 import { sanitizeLetterText, type Parchment } from '@posteulen/shared/text-rules.ts';
 import type { LetterStyle } from '@posteulen/shared/crypto/letter.ts';
 import { api, ApiError } from './api.ts';
-import { account } from './auth.svelte.ts';
+import { account, onSignOut } from './auth.svelte.ts';
 import { assertCurrent, currentContext, type AccountContext } from './context.ts';
 import {
   checkKeysOnDisplay,
@@ -28,6 +28,8 @@ export interface ApiLetter {
   readonly read: boolean;
   /** v0.5: the recipient could not verify the letter. */
   readonly unreadable?: boolean;
+  /** v3.3.0: this side already sent an error report for the letter (SPEC 8.4.3). */
+  readonly diagnosed?: boolean;
   readonly arrivalSeen: boolean;
   readonly owl: {
     readonly name: string;
@@ -284,9 +286,59 @@ export async function loadConversation(
       ciphertext: fromBase64Url(letter.ciphertext),
       wrap: fromBase64Url(letter.wrap),
     });
-    if (opened.ok) return { ...letter, text: opened.text, style: opened.style };
+    if (opened.ok) {
+      noteOpened(me, letter.id);
+      return { ...letter, text: opened.text, style: opened.style };
+    }
     return { ...letter, text: null, failure: opened.reason };
   }
+}
+
+/**
+ * v3.3.0: what this app session knows about opening letters, for an error report (SPEC 8.4.3) –
+ * in memory only, gone with a reload or sign-out: which letters it opened, and when it first
+ * could not show one.
+ */
+const opened = new Set<string>();
+const firstFailure = new Map<string, number>();
+
+function noteOpened(accountId: string, letterId: string): void {
+  opened.add(`${accountId}/${letterId}`);
+}
+
+/** Notes a letter the chat cannot show (the first time only) and returns when that was. */
+export function noteFailure(accountId: string, letterId: string, now = Date.now()): number {
+  const key = `${accountId}/${letterId}`;
+  const known = firstFailure.get(key);
+  if (known !== undefined) return known;
+  firstFailure.set(key, now);
+  return now;
+}
+
+export function openedBefore(accountId: string, letterId: string): boolean {
+  return opened.has(`${accountId}/${letterId}`);
+}
+
+onSignOut(() => {
+  opened.clear();
+  firstFailure.clear();
+});
+
+/**
+ * v3.3.0: opens one letter of a chat again, with the same checks as the chat (SPEC 8.4.3) –
+ * after the regular synchronisation of the vault. Null if the server no longer lists it.
+ */
+export async function reopenLetter(
+  peerId: string,
+  letterId: string,
+  more: number,
+  context: AccountContext | null = currentContext(),
+): Promise<{ letter: ShownLetter | null; keysPending: boolean }> {
+  const conversation = await loadConversation(peerId, context, more);
+  return {
+    letter: conversation.letters.find((letter) => letter.id === letterId) ?? null,
+    keysPending: conversation.keysPending,
+  };
 }
 
 export { reportableFailures } from './letter-reports.ts';

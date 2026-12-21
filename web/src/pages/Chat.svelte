@@ -7,7 +7,13 @@
   import Link from '../components/Link.svelte';
   import { api } from '../lib/api.ts';
   import { date, dateTime, time } from '../lib/format.ts';
-  import { loadConversation, reportableFailures, type ShownLetter } from '../lib/letters.ts';
+  import {
+    loadConversation,
+    noteFailure,
+    reportableFailures,
+    type ShownLetter,
+  } from '../lib/letters.ts';
+  import LetterDiagnosis from '../components/LetterDiagnosis.svelte';
   import { currentContext, isCurrent } from '../lib/context.ts';
   import { live, markChatRead, refreshTopics } from '../lib/live.svelte.ts';
   import { account } from '../lib/auth.svelte.ts';
@@ -22,6 +28,16 @@
   let { peerId }: { peerId: string } = $props();
 
   let letters = $state<ShownLetter[]>([]);
+  /**
+   * v3.3.0: the keys of the chat were still loading at the last load – letters wait and offer no
+   * error report yet (SPEC 8.4.3).
+   */
+  let keysPending = $state(true);
+  /**
+   * v3.3.0: letters whose error report was started – the report stays below them, also once the
+   * letter is readable again (a report is still possible).
+   */
+  let recovered = $state<Record<string, true>>({});
   /** v1.1: the Christmas parchment pair of this chat (1–4), the same for both sides. */
   let christmasPaper = $state(1);
   /** v0.8.5: a bot picture shown full screen. */
@@ -75,6 +91,11 @@
       const conversation = await loadConversation(peerId, context, more);
       if (ticket !== latestLoad || !isCurrent(context)) return;
       letters = conversation.letters;
+      keysPending = conversation.keysPending;
+      // v3.3.0: when this device first could not show a letter (for an error report).
+      for (const letter of conversation.letters)
+        if (letter.text === null && letter.failure !== 'keys_pending')
+          noteFailure(context.accountId, letter.id);
       older = conversation.older;
       christmasPaper = conversation.christmasPaper;
       loading = false;
@@ -355,6 +376,20 @@
           {/if}
         {/if}
       </article>
+      <!-- v3.3.0: only for a failure on this device, once the regular sync and checks are done
+           (not for the sender's notice that the other side could not read it). -->
+      {#if (letter.text === null && letter.failure !== 'keys_pending' && !keysPending) || recovered[letter.id]}
+        <LetterDiagnosis
+          {peerId}
+          {letter}
+          more={() => more}
+          onstart={() => (recovered[letter.id] = true)}
+          onrecovered={() => {
+            recovered[letter.id] = true;
+            void load();
+          }}
+        />
+      {/if}
       <!-- v1.2: time, parchment, carrier and status below the sheet, on a small plate; the
            parchment holds only the letter. -->
       <div class="under">

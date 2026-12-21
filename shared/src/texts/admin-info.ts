@@ -33,6 +33,9 @@ const DE = {
   errorWhat: 'Was passiert ist: {what}',
   errorCause: 'Wahrscheinliche Ursache: {cause}',
   errorAction: 'Was zu tun ist: {action}',
+  /** v3.3.0: a voluntary error report – only that it exists, never its data. */
+  errorDiagnosis:
+    'Dazu liegt ein ausführlicher Fehlerbericht vor. Ihn sieht nur der Administrator im Adminpanel.',
   feedbackTitle: 'Eulenturm: Nachricht an den Admin',
   feedback: 'Jemand hat dem Admin über die Einstellungen geschrieben (ohne Absender):',
   eventTitle: 'Eulenturm: {bot} schickt bald eine Eule los',
@@ -86,6 +89,9 @@ const EN: typeof DE = {
   errorWhat: 'What happened: {what}',
   errorCause: 'Likely cause: {cause}',
   errorAction: 'What to do: {action}',
+  /** v3.3.0: a voluntary error report – only that it exists, never its data. */
+  errorDiagnosis:
+    'A detailed error report came with it. Only the administrator sees it, in the admin panel.',
   feedbackTitle: 'Owl tower: message to the admin',
   feedback: 'Someone wrote to the admin from the settings (without sender):',
   eventTitle: 'Owl tower: {bot} will soon send an owl',
@@ -158,6 +164,7 @@ export function adminInfoText(
           fill(w.errorWhat, { what: text(params['what']) }),
           fill(w.errorCause, { cause: text(params['cause']) }),
           fill(w.errorAction, { action: text(params['action']) }),
+          ...(params['diagnosis'] === 1 ? [w.errorDiagnosis] : []),
         ],
       };
     case 'admin_info_feedback':
