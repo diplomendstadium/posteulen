@@ -1,5 +1,5 @@
 /**
- * v3.3.0: the device part of an error report (SPEC 8.4.3) – browser and system family with their
+ * v3.3.0: the device part of an error report (SPEC 8.4.2) – browser and system family with their
  * main version, the kind of device, app or browser, online or offline. Nothing else of the
  * browser's own string, no screen size, fonts, languages or other details that tell devices
  * apart.

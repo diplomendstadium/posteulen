@@ -1,5 +1,5 @@
 /**
- * v3.3.0: voluntary error reports for letters that cannot be shown (SPEC 8.4.3, 13 item 7).
+ * v3.3.0: voluntary error reports for letters that cannot be shown (SPEC 8.4.2, 13 item 7).
  *
  * Only the sender or the recipient of a letter may report it, each once – also after reload,
  * on another device, in parallel or after the report was deleted (a flag on the letter, set in

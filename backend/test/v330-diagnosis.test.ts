@@ -1,5 +1,5 @@
 /**
- * v3.3.0: voluntary error reports for letters that cannot be shown (SPEC 8.4.3, 13 item 7) –
+ * v3.3.0: voluntary error reports for letters that cannot be shown (SPEC 8.4.2, 13 item 7) –
  * only participants, once per side, a pseudonymous case ID, never letter contents, IDs or
  * names, 30 days, never merged with other entries, tower guards only learn that there is one.
  */

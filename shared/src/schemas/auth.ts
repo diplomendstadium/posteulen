@@ -223,7 +223,7 @@ export const MaintenancePlanBody = v.strictObject({
   announceAt: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
 });
 
-/** OpenAI settings (SPEC 13 item 5): the key is write-only. */
+/** An API key of the AI settings (SPEC 13 item 5, both providers): write-only. */
 export const OpenAiKey = v.strictObject({
   key: v.pipe(v.string(), v.minLength(20), v.maxLength(300), v.regex(/^[A-Za-z0-9_-]+$/)),
 });

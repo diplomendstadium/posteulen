@@ -48,6 +48,21 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.3.0',
+    title: 'Frischer Wind im Eulenturm: Version 3.3.0',
+    paragraphs: [
+      'Pünktlich zu den Wintertagen haben die Eulen ihr Gefieder aufgeschüttelt und ein paar Dinge neu sortiert:',
+      '• Küken fliegen nicht mehr allein durch die Gegend. Eine Eule, die Gold tragen kann, nimmt sie behutsam mit – deine eigene oder eine Leiheule vom Postamt. Du siehst vorher, wann das Küken ankommt.',
+      '• Jede Strecke dauert jetzt mindestens fünf Minuten. Ist der Weg kürzer, dreht die Eule eine gemütliche Schleife, statt in Windeseile anzukommen.',
+      '• Ziehst du um, erfahren deine bestätigten Kontakte es per Systemnachricht – samt der Entfernung zu ihrem eigenen Zuhause.',
+      '• Unter „Meine Eulen“ steht jetzt, wie viele eigene Eulen du hast und wie viele es höchstens sein dürfen. Gutscheine können jetzt auch ein Küken bringen, und Bots verschenken bei besonderen Anlässen manchmal eine Eule.',
+      '• Die Liveansicht in 3D zeigt auch in sehr breiten Fenstern keine Kanten mehr. Fehlen die Luftbilder, malt PostEulen das Gelände im Stil der Karte, und die Bilder blenden sich sanft ein, sobald sie da sind.',
+      '• Kann dein Gerät einen Brief nicht lesen, kannst du dem Betreiber freiwillig einen Fehlerbericht schicken. Vorher versucht PostEulen es noch einmal, und du siehst genau, was gesendet würde – nie der Brief, keine Namen, keine Schlüssel.',
+      '• Die Bots können jetzt über OpenAI oder OpenRouter antworten. Welcher Anbieter gerade mitliest, steht wie immer unter Datenschutz.',
+      'Guten Flug und frohe Festtage!',
+    ],
+  },
+  {
     version: '3.2.1',
     title: 'Zwei lose Federn: Version 3.2.1',
     paragraphs: [
@@ -679,6 +694,21 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.3.0',
+    title: 'A fresh breeze in the owl tower: version 3.3.0',
+    paragraphs: [
+      'Just in time for the winter days, the owls have fluffed up their feathers and rearranged a few things:',
+      '• Chicks no longer fly around on their own. An owl that can carry gold takes them along gently – your own or a loan owl from the post office. You see beforehand when the chick will arrive.',
+      '• Every leg of a flight now takes at least five minutes. If the way is shorter, the owl flies a leisurely loop instead of arriving in a flash.',
+      '• When you move, your confirmed contacts learn about it by system message – including the distance to their own home.',
+      '• Under “My owls” you now see how many owls of your own you have and the most you may keep. Vouchers can now bring a chick too, and on special occasions bots sometimes give away an owl.',
+      '• The 3D live view no longer shows any edges, even in very wide windows. When the aerial pictures are missing, PostEulen paints the terrain in the style of the map, and the pictures fade in gently as soon as they arrive.',
+      '• If your device cannot read a letter, you can voluntarily send the operator an error report. PostEulen first tries once more, and you see exactly what would be sent – never the letter, no names, no keys.',
+      '• The bots can now answer via OpenAI or OpenRouter. Which provider reads along at the moment is, as always, in the privacy notice.',
+      'Fair winds and happy holidays!',
+    ],
+  },
   {
     version: '3.2.1',
     title: 'Two loose feathers: version 3.2.1',

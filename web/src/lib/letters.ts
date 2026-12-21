@@ -28,7 +28,7 @@ export interface ApiLetter {
   readonly read: boolean;
   /** v0.5: the recipient could not verify the letter. */
   readonly unreadable?: boolean;
-  /** v3.3.0: this side already sent an error report for the letter (SPEC 8.4.3). */
+  /** v3.3.0: this side already sent an error report for the letter (SPEC 8.4.2). */
   readonly diagnosed?: boolean;
   readonly arrivalSeen: boolean;
   readonly owl: {
@@ -295,7 +295,7 @@ export async function loadConversation(
 }
 
 /**
- * v3.3.0: what this app session knows about opening letters, for an error report (SPEC 8.4.3) –
+ * v3.3.0: what this app session knows about opening letters, for an error report (SPEC 8.4.2) –
  * in memory only, gone with a reload or sign-out: which letters it opened, and when it first
  * could not show one.
  */
@@ -325,7 +325,7 @@ onSignOut(() => {
 });
 
 /**
- * v3.3.0: opens one letter of a chat again, with the same checks as the chat (SPEC 8.4.3) –
+ * v3.3.0: opens one letter of a chat again, with the same checks as the chat (SPEC 8.4.2) –
  * after the regular synchronisation of the vault. Null if the server no longer lists it.
  */
 export async function reopenLetter(

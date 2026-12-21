@@ -1,4 +1,4 @@
-/** v3.3.0: device details of the error report – family and main version only (SPEC 8.4.3). */
+/** v3.3.0: device details of the error report – family and main version only (SPEC 8.4.2). */
 import { describe, expect, it } from 'vitest';
 import { deviceOf } from '../src/lib/diagnosis-device.ts';
 

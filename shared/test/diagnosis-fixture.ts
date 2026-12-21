@@ -1,4 +1,4 @@
-/** v3.3.0: a complete, valid error report for tests (SPEC 8.4.3). */
+/** v3.3.0: a complete, valid error report for tests (SPEC 8.4.2). */
 import type { DiagnosisData } from '../src/diagnosis.ts';
 import { VERSION } from '../src/version.ts';
 

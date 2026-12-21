@@ -106,7 +106,7 @@ export interface Context {
   readonly queue: EventQueue;
   /** Set right after creation (needs the context itself). */
   push: PushService;
-  /** OpenAI connection (tests inject a fake, SPEC 10.5). */
+  /** Connection to the AI providers (tests inject a fake, SPEC 10.5). */
   readonly ai: import('./bots/ai.ts').AiClient;
   /** Set right after creation: runs due bot replies outside of transactions. */
   botReplies: import('./bots/replies.ts').BotReplies;
@@ -173,7 +173,7 @@ export interface ContextOptions {
   /** Flight time scale for automated local tests (default 1). */
   readonly flightTimeScale?: number;
   readonly random?: () => number;
-  /** Replaces the OpenAI client (tests). */
+  /** Replaces the AI client (tests). */
   readonly aiClient?: import('./bots/ai.ts').AiClient;
   /** Replaces the network transport of Web Push (tests). */
   readonly pushSender?: import('./push/service.ts').PushSender;

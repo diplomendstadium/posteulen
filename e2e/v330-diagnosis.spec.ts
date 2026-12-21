@@ -6,7 +6,7 @@ import { registerViaUi } from './account-helpers.ts';
 import { addOwls } from './db-helpers.ts';
 
 /**
- * Version 3.3.0: "Fehlerbericht senden" below a letter this device cannot show (SPEC 8.4.3) –
+ * Version 3.3.0: "Fehlerbericht senden" below a letter this device cannot show (SPEC 8.4.2) –
  * only for a failure on this device, a new attempt first, a consent dialog with every value,
  * "Abbrechen" sends nothing, one report per side, never the letter or a name in it.
  */
@@ -70,7 +70,7 @@ function damage(id: string, original: Uint8Array): void {
 
 const reports = () => query<{ n: number }>('SELECT COUNT(*) AS n FROM diagnosis_reports')[0]!.n;
 
-test.describe('Fehlerbericht zu einem unlesbaren Brief (SPEC 8.4.3)', () => {
+test.describe('Fehlerbericht zu einem unlesbaren Brief (SPEC 8.4.2)', () => {
   test.beforeEach(({ browserName }, testInfo) => {
     test.skip(
       browserName !== 'chromium' || testInfo.project.name !== 'chromium-desktop',

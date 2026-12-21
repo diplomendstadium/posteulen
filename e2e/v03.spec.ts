@@ -153,8 +153,8 @@ test.describe('Version 0.3', () => {
     // v0.10: the loan owls are in the post office now.
     await expect(page.getByRole('heading', { name: 'Eulen leihen' })).toHaveCount(0);
     const cards = page.locator('ul.for-sale > li');
-    // v0.10: every species is for sale again (the Virginiauhu too).
-    const byPrice = [...SPECIES].sort(
+    // v0.10: every species is for sale (the Virginiauhu too) – v3.3.0 except the rare ones.
+    const byPrice = SPECIES.filter((species) => !species.notForSale).sort(
       (a, b) => a.price - b.price || a.name.localeCompare(b.name, 'de'),
     );
     await expect(cards.locator('h3')).toHaveText(byPrice.map((species) => species.name));

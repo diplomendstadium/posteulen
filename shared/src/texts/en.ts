@@ -360,7 +360,7 @@ export const en: Texts = {
     monoOption: 'Typewriter font for this letter (for ASCII art)',
     keysLoading: 'Unsealing the letter – one moment, please …',
     invalid: 'The letter got so wet on its way that it can no longer be read.',
-    /** v3.3.0: the voluntary error report for a letter this device cannot show (SPEC 8.4.3). */
+    /** v3.3.0: the voluntary error report for a letter this device cannot show (SPEC 8.4.2). */
     diagnosis: {
       button: 'Send error report',
       sendAnyway: 'Send an error report anyway',
@@ -2259,7 +2259,7 @@ export const en: Texts = {
     letter_too_long: 'The text is too long.',
     letter_invalid: 'The text contains characters that are not allowed.',
     letter_empty: 'Please write something.',
-    /** v3.3.0: error reports (SPEC 8.4.3). */
+    /** v3.3.0: error reports (SPEC 8.4.2). */
     diagnosis_sent: 'You have already sent an error report for this letter.',
     diagnosis_limit: 'You have sent enough error reports for today. Tomorrow you can again.',
     diagnosis_busy: 'A great many error reports are arriving right now. Please try again later.',

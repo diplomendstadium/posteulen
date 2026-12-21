@@ -375,7 +375,7 @@ export const de = {
     monoOption: 'Schreibmaschinenschrift für diesen Brief (für ASCII-Art)',
     keysLoading: 'Der Brief wird gerade entsiegelt – einen Moment bitte …',
     invalid: 'Der Brief ist unterwegs so nass geworden, dass man ihn nicht mehr lesen kann.',
-    /** v3.3.0: the voluntary error report for a letter this device cannot show (SPEC 8.4.3). */
+    /** v3.3.0: the voluntary error report for a letter this device cannot show (SPEC 8.4.2). */
     diagnosis: {
       button: 'Fehlerbericht senden',
       sendAnyway: 'Trotzdem Fehlerbericht senden',
@@ -2350,7 +2350,7 @@ export const de = {
     letter_too_long: 'Der Text ist zu lang.',
     letter_invalid: 'Der Text enthält Zeichen, die nicht erlaubt sind.',
     letter_empty: 'Bitte schreib etwas.',
-    /** v3.3.0: error reports (SPEC 8.4.3). */
+    /** v3.3.0: error reports (SPEC 8.4.2). */
     diagnosis_sent: 'Zu diesem Brief hast du bereits einen Fehlerbericht gesendet.',
     diagnosis_limit: 'Heute hast du schon genug Fehlerberichte gesendet. Morgen geht es wieder.',
     diagnosis_busy:

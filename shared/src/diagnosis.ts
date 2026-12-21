@@ -1,6 +1,6 @@
 /**
  * v3.3.0: the voluntary error report for a letter that cannot be shown on this device (SPEC
- * 8.4.3, 13 item 7). A closed list of fields – every value a fixed word, a version, a small
+ * 8.4.2, 13 item 7). A closed list of fields – every value a fixed word, a version, a small
  * number, a yes/no or a time rounded to the minute – checked strictly in the app and on the
  * server; unknown fields are refused. Never part of it: letter contents or parts of them,
  * attachments, lengths, checksums, keys or fingerprints, signatures, names, IDs, contacts,

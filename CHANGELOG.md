@@ -3,6 +3,49 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v3.3.0 – Frischer Wind im Eulenturm
+
+Neue Arten, Küken mit Überbringer, eine Mindestflugzeit, Eulengeschenke der Bots, eine Liveansicht in 3D ohne Kanten, KI über OpenAI oder OpenRouter und freiwillige Fehlerberichte zu nicht lesbaren Briefen (D-645 bis D-659). Eine Migration (`0037_v330.sql`).
+
+**Eulen:**
+
+- **Zwei seltene Arten (SPEC 9.2.2, Anhang B, D-645):** Zimtwangenkauz (48 km/h, 425 Energie, 22 % Erholung pro Stunde) und Moosohreule (44 km/h, 630 Energie, 23 %), beide für kurzes und langes Pergament, mit vollständigen Bildsätzen, Leckerlis (Zimtsterne, Lebkuchenkrümel) und Farben der Liveansicht. Es gibt sie weder in der Menagerie noch im Postamt und nie wild – nur als Eulengeschenk eines Bots und per Gutschein (auch bei „zufälliger Art“). Die Höchstzahl eigener Eulen wächst damit auf 23. Die Update-Nachricht verschweigt sie absichtlich (D-646).
+- **Gutscheine für Küken (SPEC 13 Punkt 9, D-647):** Ein Gutschein für eine Eule bringt sie wahlweise erwachsen oder als Küken (nach 7 Tagen erwachsen); der Phönix kommt immer erwachsen.
+- **Zahl der eigenen Eulen (SPEC 8.5, D-649):** Ganz unten unter „Meine Eulen“ steht, wie viele eigene Eulen man hat und wie viele höchstens erlaubt sind.
+- **Küken fliegen nicht mehr selbst (SPEC 9.9, D-651):** Eine erwachsene Eule, die Gold tragen kann, bringt sie – eine eigene, die danach heimfliegt, oder eine Leiheule zum üblichen Preis. Muss ein Küken verschenkt werden und gibt es weder eine passende eigene Eule noch Gold für eine Leiheule, leiht das Postamt kostenlos eine; beim Los fliegt immer eine kostenlose Eule. Die Auswahl zeigt je Überbringer die Ankunft. Der Überbringer bekommt allein die Kilometer und bringt das Küken beim Umkehren zurück. In den Urlaub fliegen Küken weiter selbst.
+- **Mindestflugzeit (SPEC 9.4.7, D-652):** Jede Teilstrecke zwischen zwei Halten dauert mindestens 5 Minuten in der Luft; kürzere werden zu einem natürlich gekrümmten Weg in normalem Tempo (Bogen, bei sehr nahen oder gleichen Orten eine Runde). Gilt für alle Flüge, auch Bots, Kükenüberbringer und Urlaub; Kilometer, Energie und Schlaf zählen auf dem ganzen Weg.
+
+**Kontakte und Bots:**
+
+- **Umzug mit Nachricht (SPEC 7.3, D-648):** Bestätigte Kontakte bekommen ohne Push eine Systemnachricht mit der Entfernung zum eigenen Wohnort.
+- **Eulengeschenke der Events (SPEC 10.8, Anhang S, D-650):** eine oder mehrere Arten (je Spieler gleich verteilt), erwachsen oder als Küken, Namen vom Spieler, aus der Standardliste oder aus einer eigenen Liste des Events (jeder Name zuerst einmal); alles wird einmal beim Ausführen gelost und gespeichert. Ein Eulengeschenk kommt immer mit Brief, bei 2 oder 3 Arten mit eigenen Brieftexten je Art. Eulen aus Events ziehen auch bei voller Voliere ein. Ein Küken braucht als Überbringer eine Eule, die Gold trägt.
+- **KI-Einstellungen (SPEC 10.5, 13 Punkt 5, D-655, D-656):** OpenAI und OpenRouter nebeneinander, je eigener verschlüsselter Key, durchsuchbare Modellliste, freie Eingabe und Verbindungstest. Ein aktiver Anbieter für alle KI-Funktionen, auf Wunsch einmaliger Rückgriff auf den anderen; Tageslimits gemeinsam. OpenRouter fragt standardmäßig nur Anbieter mit Zero Data Retention an und umgeht das nie selbst; Modelle mit Datenspeicherung werden deutlich gewarnt. An OpenRouter gehen weder `HTTP-Referer` noch `X-Title`.
+
+**Liveansicht in 3D (SPEC 8.14, D-653, D-654):**
+
+- Keine Kanten mehr in den Ecken großer und breiter Fenster (16:9, 21:9, 32:9, Vollbild): waagerechter Bildwinkel höchstens 100°, die geladene Fläche folgt der Form des Bildschirms, dem Gefälle unter der Eule und dem vorausberechneten Weg der nächsten zwei Minuten (auch Kurven und Runden kurzer Strecken); Auflösung nach Fläche und Gerät (starke Desktop-Geräte 3.072 Pixel), Dunst nur am Ende der geladenen Fläche.
+- Fehlen Satellitenbilder, zeichnet die Ansicht das Gelände aus den Höhen im Stil der Spielkarte; Bilder blenden sich sanft ein, Höhen kommen bei Bedarf allein.
+
+**Freiwillige Fehlerberichte (SPEC 8.4.2, 13 Punkt 7, D-657, D-658):**
+
+- Unter einem Brief, den das eigene Gerät nicht anzeigen kann, steht „Fehlerbericht senden“. Ein Klick versucht es zuerst noch einmal (Tresor-Abgleich, Brief neu laden, dieselben Prüfungen; nichts wird zurückgesetzt). Ist der Brief danach lesbar, erscheint er mit einem Hinweis, ein Bericht bleibt möglich.
+- Ein Einwilligungsfenster zeigt Zweck, Daten, Empfänger, Dauer und jeden einzelnen Wert. Gesendet wird nur nach Zustimmung. Der Bericht enthält nur Angaben aus einer abgeschlossenen, in App und Server streng geprüften Positivliste: Versionen, Browser- und Systemfamilie mit Hauptversion, Geräteart, Fehlercode, Schritt, Ursache, Zeiten auf die Minute, Zustand von Schlüsseln, Tresor und Speicher. Niemals enthalten sind Inhalte, Längen, Schlüssel, Signaturen, Namen, Kennungen, IP-Adressen oder User-Agent-Zeichenketten. Die Verschlüsselung bleibt unverändert.
+- Grenzen: einer je Beteiligtem und Brief (auch parallel und nach dem Löschen), 10 je Konto und Tag, 120 je Stunde auf der Instanz. Die Fall-ID entsteht per HMAC aus der Brief-ID und ist für beide Seiten gleich. Berichte werden 30 Tage nach Eingang gelöscht.
+- Im Adminpanel tragen solche Einträge „mit Fehlerbericht“ und werden nie zusammengefasst. Sie zeigen beide Seiten nebeneinander mit markierten Unterschieden und Hinweisen auf mögliche Ursachen (als Vermutung); Kopieren und JSON gibt es je Bericht und je Paar. „Alle Fehlermeldungen kopieren“ kopiert das ganze Protokoll als Text. Turmwächter erfahren nur, dass ein Bericht vorliegt. Die automatische Meldung nicht lesbarer Briefe bleibt unverändert.
+
+**Dokumentation und Tests:** Datenschutzerklärung DE/EN mit neuem Abschnitt „Freiwillige Fehlerberichte“ und OpenRouter, Hilfe DE/EN, Regelwissen des Erklärbärs, README DE/EN, Startseite. Neue Tests: `shared/test/v330*.test.ts`, `backend/test/v330*.test.ts`, `web/test/v330*.test.ts`, `e2e/v330*.spec.ts` sowie Ergänzungen in `e2e/admin.spec.ts`. Die E2E-Tests der Geschenkregel und des Basar-Tauschs berücksichtigen die Geschenkfeiertage (D-659).
+
+**Abhängigkeiten:** Override `minimatch` 11.0.16, Lockfile neu (Stichtag 2026-12-17); alle direkten Pakete sind weiterhin die neuesten. Neuere `svelte`-, `three`- und `vite`-Versionen sind jünger als drei Tage und kommen mit der nächsten Version.
+
+### Hinweise für Betreiber
+
+- **Update wie immer** mit `sudo posteulen-update`. Die Migration `0037` läuft dabei automatisch: neue Spalten für Gutscheine, Events, Flüge, Urlaub, Briefe, Konten und Fehlerprotokoll sowie die Tabelle `diagnosis_reports`. Ein Zurückspielen der vorigen Version braucht wie immer die Sicherung von vor dem Update.
+- **KI:** Der Bereich im Adminpanel heißt jetzt „KI-Einstellungen“. Ein vorhandener OpenAI-Key und das Modell bleiben erhalten, OpenAI bleibt aktiv – **es ist nichts zu tun**. OpenRouter ist optional; der Server braucht dafür ausgehende Verbindungen zu `openrouter.ai` (Port 443). Die Admin-API heißt jetzt `/api/ai/…` statt `/api/openai/…` (nur relevant für eigene Skripte). Die Geheimnis-Datei bleibt unverändert; der Schlüssel für den OpenRouter-Key wird daraus abgeleitet.
+- **Datenschutzerklärung:** Wer eine eigene Fassung pflegt, ergänzt OpenRouter (OpenRouter, Inc., USA; Zero Data Retention) und die freiwilligen Fehlerberichte (siehe die mitgelieferte Fassung unter „Datenschutz“).
+- **Fehlerprotokoll:** Fehlerberichte erscheinen als eigene Einträge „mit Fehlerbericht“ und werden 30 Tage nach Eingang gelöscht, auch wenn der Eintrag noch steht. Neu: `GET /api/errors/export` (reiner Text aller Einträge).
+- **Bots-Kontrollzentrum:** Bestehende und archivierte Events bleiben, wie sie sind. Neue Eulengeschenke brauchen einen Brief; mit Küken und eigener Bot-Eule muss diese Gold tragen. Exportdateien mit den neuen Feldern (`gift.species` als Liste, `chick`, `naming`, `names`, `speciesTexts`) lassen sich erst ab 3.3.0 importieren; ältere Dateien bleiben gültig.
+- **Laufende Flüge:** Kükenflüge, die vor dem Update losgeflogen sind, enden nach der alten Regel; laufende Flugpläne behalten ihre geraden Teilstrecken. Die Mindestflugzeit gilt für alles, was nach dem Update geplant wird.
+
 ## v3.2.1 – Zwei lose Federn
 
 Zwei Fehler, die beim Prüfen von 3.2.0 in den Ende-zu-Ende-Tests unter WebKit auffielen; beide gab es auch schon vorher (D-642, D-643). Keine Migration, keine neuen Jobs.

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * v3.3.0: "Fehlerbericht senden" below a letter this device could not show (SPEC 8.4.3).
+   * v3.3.0: "Fehlerbericht senden" below a letter this device could not show (SPEC 8.4.2).
    * A click first tries again in the regular way; if the letter is readable again, it shows and
    * a report is still possible. Before anything is sent, a dialog explains purpose, data,
    * recipient and retention and shows every value of exactly this report. Consent holds for

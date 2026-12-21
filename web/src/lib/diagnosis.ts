@@ -1,5 +1,5 @@
 /**
- * v3.3.0: the voluntary error report for a letter this device cannot show (SPEC 8.4.3).
+ * v3.3.0: the voluntary error report for a letter this device cannot show (SPEC 8.4.2).
  *
  * First the app tries again in the regular way – synchronises the vault, loads the letter and
  * opens it with the same checks as the chat; nothing is reset, deleted or overwritten. Then it

@@ -361,7 +361,7 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
           read: mine ? false : row.read === 1,
           // v0.5: the recipient could not verify the letter (instead of "read" for the sender).
           unreadable: row.unreadable === 1,
-          // v3.3.0: this side already sent an error report for the letter (SPEC 8.4.3).
+          // v3.3.0: this side already sent an error report for the letter (SPEC 8.4.2).
           diagnosed: (mine ? row.diag_sender : row.diag_recipient) === 1,
           // v1.0: only the recipient learns this – for the sender it would be a read receipt.
           arrivalSeen: mine ? true : row.arrival_seen === 1,

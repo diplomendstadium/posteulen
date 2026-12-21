@@ -4,6 +4,7 @@ import { expect, test } from './fixtures.ts';
 import { registerViaUi } from './account-helpers.ts';
 import { addOwls, looksActive } from './db-helpers.ts';
 import { expectAccessible } from './a11y-helpers.ts';
+import { giftHolidayOfDay } from '@posteulen/shared/game/holidays.ts';
 
 /**
  * Version 2.0.0: the owl bazaar (SPEC 8.5, 9.13) – the door at the end of "Meine Eulen", the
@@ -82,9 +83,11 @@ test.describe('Version 2.0.0', () => {
       other.getByRole('heading', { name: /Neuzugang heißen\? \(Waldkauz\)/ }),
     ).toBeVisible();
 
-    // Both may not swap now; Anna's offer is gone, and both got a system message.
+    // Both may not swap now (on the gift holidays they may, 9.1.5); Anna's offer is gone, and
+    // both got a system message.
     await page.reload();
-    await expect(page.getByText(/Ab dem .* kannst du wieder tauschen\./)).toBeVisible();
+    if (giftHolidayOfDay(new Date().toISOString().slice(0, 10)) === null)
+      await expect(page.getByText(/Ab dem .* kannst du wieder tauschen\./)).toBeVisible();
     await page.goto('/app/briefe/system');
     await expect(
       page.getByText(/Tausch im Eulenbasar: Helfer 1 zieht zu einem neuen Zuhause/),

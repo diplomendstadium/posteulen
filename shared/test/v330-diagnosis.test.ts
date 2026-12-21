@@ -1,4 +1,4 @@
-/** v3.3.0: the closed field list of the error report (SPEC 8.4.3). */
+/** v3.3.0: the closed field list of the error report (SPEC 8.4.2). */
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import {

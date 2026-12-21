@@ -23,7 +23,7 @@ ALTER TABLE flights ADD COLUMN chick_id TEXT;
 ALTER TABLE owl_vacations ADD COLUMN out_len REAL;
 ALTER TABLE owl_vacations ADD COLUMN back_len REAL;
 
--- Voluntary error reports for letters that cannot be shown (SPEC 8.4.3, 13 item 7). Whether the
+-- Voluntary error reports for letters that cannot be shown (SPEC 8.4.2, 13 item 7). Whether the
 -- sender or the recipient of a letter already sent one: one report per participant and letter,
 -- also after the report itself is gone. Deleted with the letter.
 ALTER TABLE letters ADD COLUMN diag_sender INTEGER NOT NULL DEFAULT 0 CHECK (diag_sender IN (0, 1));

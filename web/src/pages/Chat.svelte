@@ -30,7 +30,7 @@
   let letters = $state<ShownLetter[]>([]);
   /**
    * v3.3.0: the keys of the chat were still loading at the last load – letters wait and offer no
-   * error report yet (SPEC 8.4.3).
+   * error report yet (SPEC 8.4.2).
    */
   let keysPending = $state(true);
   /**
