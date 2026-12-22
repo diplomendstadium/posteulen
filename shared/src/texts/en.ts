@@ -271,6 +271,27 @@ export const en: Texts = {
     printHint: 'Easier to read, for example on small screens.',
     lettersSave: 'Save',
     lettersSaved: 'Saved.',
+    /** v3.3.1: the order of one's own owls (SPEC 8.10). */
+    owlOrderTitle: 'Order of your owls',
+    owlOrderIntro:
+      'How your owls line up: under “My owls” (within “Ready for post” and “Out and about”), when choosing an owl for letters, gold and chicks, at the post office and in the owl bazaar. When choosing, your own owls always come before loan owls, and the first one that fits is preselected.',
+    owlOrderLegend: 'Arrange owls',
+    owlOrderSeniority: 'By seniority (standard)',
+    owlOrderSeniorityHint:
+      'The owl you have had longest first – when out and about, the one that has been away longest.',
+    owlOrderLore: 'Owl lore: tawny owl to phoenix',
+    owlOrderLoreHint: 'By species, cheapest first – then females before males, then by name.',
+    owlOrderLoreDesc: 'Owl lore: phoenix to tawny owl',
+    owlOrderLoreDescHint:
+      'Exactly reversed: dearest species first – then males before females, names from Z to A.',
+    owlOrderLadies: 'Ladies first: tawny owl to phoenix',
+    owlOrderLadiesHint: 'Females before males – then by species, cheapest first, then by name.',
+    owlOrderGentlemen: 'Gentlemen first: phoenix to tawny owl',
+    owlOrderGentlemenHint:
+      'Exactly reversed: males before females – then dearest species first, names from Z to A.',
+    owlOrderSwift: 'Swiftest wings first',
+    owlOrderSwiftHint:
+      'The owl that would fly fastest right now first – the speed of its species with today’s motivation.',
     homeTitle: 'Change home',
     homeIntro:
       'Possible up to 3 times per calendar month. Tap the map (land only). Think carefully about whether you want to choose your real address. Owls on their way to you change course.',

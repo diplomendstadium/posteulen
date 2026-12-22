@@ -22,6 +22,7 @@ import { activeFlightOf, currentEnergy, type OwlRow } from '../owls/model.ts';
 import { leftHome } from '../owls/care.ts';
 import { assignLook } from '../owls/look.ts';
 import { owlLabel } from '../owls/globe.ts';
+import { sortByOwlOrder } from '../owls/order.ts';
 import { isTradeFlight, routeOf, startTradeFlight, type FlightRow } from '../flights/service.ts';
 import { giftHolidayAt } from '@posteulen/shared/game/holidays.ts';
 
@@ -452,12 +453,17 @@ export function bazaarView(ctx: Context, userId: string, now: number, after: Aft
       owls: [],
     };
   }
-  const owls = ctx.db
-    .all<OwlRow>(
-      "SELECT * FROM owls WHERE owner_id = ? AND kind = 'own' ORDER BY created_at, id",
-      userId,
-    )
-    .filter((owl) => owlTradeable(ctx, owl, now));
+  // v3.3.1: one's own owls in the order chosen in the settings (SPEC 8.10).
+  const owls = sortByOwlOrder(
+    ctx,
+    userId,
+    ctx.db
+      .all<OwlRow>(
+        "SELECT * FROM owls WHERE owner_id = ? AND kind = 'own' ORDER BY created_at, id",
+        userId,
+      )
+      .filter((owl) => owlTradeable(ctx, owl, now)),
+  );
   const others = ctx.db.all<OfferRow & { species: string; sex: Sex }>(
     `SELECT bazaar_offers.*, owls.species AS species, owls.sex AS sex
        FROM bazaar_offers JOIN owls ON owls.id = bazaar_offers.owl_id

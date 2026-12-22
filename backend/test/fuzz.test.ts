@@ -171,6 +171,7 @@ describe('every protected endpoint requires its session (SPEC 17.3)', () => {
     ['POST', '/api/clutches/AAAAAAAAAAAAAAAAAAAAAA/gift/send'],
     ['PATCH', '/api/account/name'],
     ['PATCH', '/api/account/home'],
+    ['PATCH', '/api/account/owls'],
     ['POST', '/api/account/delete'],
     ['POST', '/api/bot-letters/send'],
   ];

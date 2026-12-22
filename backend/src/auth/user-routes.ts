@@ -2,6 +2,7 @@
  * Registration, login, logout, re-authentication and password change (SPEC 5.2–5.6, 5.10).
  * The server never sees the password or any unencrypted private key.
  */
+import { owlOrderOf } from '@posteulen/shared/game/owl-order.ts';
 import { DEFAULT_LANGUAGE, isLanguage } from '@posteulen/shared/i18n.ts';
 import { giftAgainAt, giftBlockOf } from '../accounts/stats.ts';
 import { giftHolidayAt } from '@posteulen/shared/game/holidays.ts';
@@ -732,11 +733,12 @@ export function profileOf(ctx: Context, userId: string) {
     bag_mealworms: number;
     hide_paid_care: number;
     scheduled_delivery: number;
+    owl_order: string;
   }>(
     `SELECT name_display, gold, home_lat, home_lon, created_on, home_moves_month, home_moves_count,
             name_changed_year, letter_retention_days, letters_print, language, feedback_sent_on,
             links_clickable, ascii_mode, bag_biscuits, bag_treats, bag_mealworms, hide_paid_care,
-            scheduled_delivery
+            scheduled_delivery, owl_order
        FROM users WHERE id = ?`,
     userId,
   );
@@ -771,6 +773,8 @@ export function profileOf(ctx: Context, userId: string) {
     // v1.5.1: hide paid feeding, planned delivery (SPEC 8.4, 8.10).
     hidePaidCare: row.hide_paid_care === 1,
     scheduledDelivery: row.scheduled_delivery === 1,
+    // v3.3.1: the order of one's own owls (SPEC 8.10).
+    owlOrder: owlOrderOf(row.owl_order),
     privileged: privilegeOf(ctx.db, userId, ctx.now()),
     // v1.4: a planned or running holiday – the banner at the top (SPEC 8.10, 9.12).
     vacation: vacationView(ctx, userId, ctx.now()).current,

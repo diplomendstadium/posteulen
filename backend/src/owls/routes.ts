@@ -111,6 +111,7 @@ import {
   owlView,
   type OwlRow,
 } from './model.ts';
+import { sortByOwlOrder } from './order.ts';
 
 function owlIdParam(params: unknown): string {
   return parse(Id, (params as { id?: unknown }).id);
@@ -381,14 +382,17 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     const me = userOf(request).id;
     const now = ctx.now();
     checkRecipients(ctx, me, body.recipients, now, { allowBots: true });
-    const own = ctx.db
-      .all<OwlRow>(
-        // Own owls first, then loan owls (9.6).
-        "SELECT * FROM owls WHERE owner_id = ? AND state = 'home' ORDER BY kind DESC, created_at, id",
-        me,
-      )
-      .filter(isReady)
-      .map((owl) => owl.id);
+    // Own owls first, then loan owls (9.6); v3.3.1: each in the order the player chose (8.10).
+    const own = sortByOwlOrder(
+      ctx,
+      me,
+      ctx.db
+        .all<OwlRow>(
+          "SELECT * FROM owls WHERE owner_id = ? AND state = 'home' ORDER BY kind DESC, created_at, id",
+          me,
+        )
+        .filter(isReady),
+    ).map((owl) => owl.id);
     // The loan owls of the day, borrowed only on sending (8.4 step 4, 9.6). Since v0.4 also for
     // several recipients; v0.8.5 always, not only when no owl is ready.
     // v0.10: the price depends on the species (0.2 gold for gold carriers).

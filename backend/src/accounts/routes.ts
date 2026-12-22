@@ -9,6 +9,7 @@ import {
   AccountDelete,
   HomeChange,
   LanguageSetting,
+  OwlOrderSetting,
   NameChange,
   LetterSettings,
 } from '@posteulen/shared/schemas/auth.ts';
@@ -220,6 +221,15 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: Context): void 
     ctx.db.run('UPDATE users SET language = ? WHERE id = ?', body.language, me);
     // The Erklärbär's name follows the language; names already rolled keep theirs (9.6).
     ctx.hub.notify(me, 'profile', 'contacts', 'owls', 'map');
+    return { profile: profileOf(ctx, me) };
+  });
+
+  /** v3.3.1: the order of one's own owls (SPEC 8.10); everywhere at once, on every device. */
+  app.patch('/api/account/owls', { preHandler: authenticated }, async (request) => {
+    const body = parse(OwlOrderSetting, request.body);
+    const me = userOf(request).id;
+    ctx.db.run('UPDATE users SET owl_order = ? WHERE id = ?', body.order, me);
+    ctx.hub.notify(me, 'profile', 'owls');
     return { profile: profileOf(ctx, me) };
   });
 

@@ -282,6 +282,27 @@ export const de = {
     printHint: 'Leichter zu lesen, zum Beispiel auf kleinen Bildschirmen.',
     lettersSave: 'Speichern',
     lettersSaved: 'Gespeichert.',
+    /** v3.3.1: the order of one's own owls (SPEC 8.10). */
+    owlOrderTitle: 'Reihenfolge deiner Eulen',
+    owlOrderIntro:
+      'So stehen deine Eulen nebeneinander: unter „Meine Eulen“ (innerhalb von „Bereit für Post“ und „Unterwegs oder beschäftigt“), bei der Eulenwahl für Briefe, Gold und Küken, im Postamt und im Eulenbasar. Bei der Eulenwahl stehen deine eigenen Eulen immer vor Leiheulen, und vorausgewählt ist die erste, die passt.',
+    owlOrderLegend: 'Eulen ordnen',
+    owlOrderSeniority: 'Nach Dienstalter (Standard)',
+    owlOrderSeniorityHint:
+      'Die Eule, die du am längsten hast, zuerst – unterwegs die, die schon am längsten fort ist.',
+    owlOrderLore: 'Eulenkunde: vom Waldkauz zum Phönix',
+    owlOrderLoreHint: 'Nach Art, günstigste zuerst – dann Weibchen vor Männchen, dann nach Name.',
+    owlOrderLoreDesc: 'Eulenkunde: vom Phönix zum Waldkauz',
+    owlOrderLoreDescHint:
+      'Genau umgekehrt: teuerste Art zuerst – dann Männchen vor Weibchen, Namen von Z bis A.',
+    owlOrderLadies: 'Damen zuerst: vom Waldkauz zum Phönix',
+    owlOrderLadiesHint: 'Weibchen vor Männchen – dann nach Art, günstigste zuerst, dann nach Name.',
+    owlOrderGentlemen: 'Herren zuerst: vom Phönix zum Waldkauz',
+    owlOrderGentlemenHint:
+      'Genau umgekehrt: Männchen vor Weibchen – dann teuerste Art zuerst, Namen von Z bis A.',
+    owlOrderSwift: 'Schnellste Schwingen zuerst',
+    owlOrderSwiftHint:
+      'Die Eule, die gerade am schnellsten fliegen würde, zuerst – die Geschwindigkeit ihrer Art mit ihrer heutigen Motivation.',
     homeTitle: 'Wohnort ändern',
     homeIntro:
       'Bis zu 3-mal pro Kalendermonat möglich. Tippe auf die Karte (nur Land). Überlege sorgfältig, ob du deine echte Adresse wählen möchtest. Eulen, die gerade zu dir unterwegs sind, ändern ihren Kurs.',

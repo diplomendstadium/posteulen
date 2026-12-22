@@ -7,6 +7,7 @@
    */
   import { t, fill, speciesName, i18n } from '../lib/i18n.svelte.ts';
   import { overviewOrder } from '@posteulen/shared/game/owls.ts';
+  import { chosenOwlOrder } from '../lib/owl-order.ts';
   import { MAP, TIME } from '@posteulen/shared/constants.ts';
   import Link from '../components/Link.svelte';
   import OwlPicture from '../components/OwlPicture.svelte';
@@ -111,7 +112,10 @@
    * visiting owls, then the ones on their way or busy (SPEC 8.5).
    */
   const named = $derived(owls.filter((owl) => owl.name !== null));
-  const order = $derived(overviewOrder(named, (a, b) => a.localeCompare(b, i18n.lang)));
+  // v3.3.1: within both groups in the order chosen in the settings (SPEC 8.10).
+  const order = $derived(
+    overviewOrder(named, (a, b) => a.localeCompare(b, i18n.lang), chosenOwlOrder<Owl>()),
+  );
   const ready = $derived(
     order.ready.length > 0
       ? { id: 'ready-owls', title: t.owls.readyGroup, list: order.ready }

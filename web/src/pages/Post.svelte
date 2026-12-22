@@ -19,6 +19,7 @@
   import BagNotice from '../components/BagNotice.svelte';
   import { spendableGold } from '../lib/purse.ts';
   import { borrow, listOwls, menagerie, type Offer, type Owl } from '../lib/owls.ts';
+  import { chosenOwlOrder } from '../lib/owl-order.ts';
   import { errorMessage } from '../lib/messages.ts';
   import { live, refreshTopics } from '../lib/live.svelte.ts';
   import { status } from '../lib/status.svelte.ts';
@@ -66,7 +67,12 @@
   });
 
   /** Borrowed owls that already have their name (loan owls always have one). */
-  const borrowed = $derived(owls.filter((owl) => owl.kind === 'loan' && owl.name !== null));
+  // v3.3.1: in the order chosen in the settings (SPEC 8.10).
+  const borrowed = $derived.by(() => {
+    const list = owls.filter((owl) => owl.kind === 'loan' && owl.name !== null);
+    const compare = chosenOwlOrder<Owl>();
+    return compare ? list.sort(compare) : list;
+  });
   const gold = $derived(spendableGold());
   const number = (value: number): string => value.toLocaleString(locale());
 

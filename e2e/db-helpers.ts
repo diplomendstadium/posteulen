@@ -312,3 +312,34 @@ export function homeOf(name: string): { lat: number; lon: number } {
     return { lat: row.lat / 100, lon: row.lon / 100 };
   });
 }
+
+/**
+ * v3.3.1: one named adult owl at home with full energy – `age` in minutes before now, so that
+ * the order of acquisition is fixed (SPEC 8.10).
+ */
+export function addNamedOwl(
+  account: string,
+  owl: { species: string; sex: 'f' | 'm'; name: string; age: number; motivation?: number },
+): void {
+  withDb((db) => {
+    const owner = db.prepare('SELECT id FROM users WHERE name_display = ?').get(account) as
+      { id: string } | undefined;
+    if (!owner) throw new Error(`no account ${account}`);
+    const at = Date.now() - owl.age * 60_000;
+    db.prepare(
+      `INSERT INTO owls (id, owner_id, kind, species, sex, name, energy, energy_at, motivation, owned_since, created_at)
+       VALUES (?, ?, 'own', ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      crypto.randomUUID().replace(/-/g, '').slice(0, 22),
+      owner.id,
+      owl.species,
+      owl.sex,
+      owl.name,
+      SPECIES.find((species) => species.id === owl.species)?.maxEnergy ?? 0,
+      Date.now(),
+      owl.motivation ?? 10,
+      new Date(at).toISOString().slice(0, 10),
+      at,
+    );
+  });
+}

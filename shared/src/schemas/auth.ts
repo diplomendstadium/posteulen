@@ -5,6 +5,7 @@
 import * as v from 'valibot';
 import { LETTER } from '../constants.ts';
 import { LANGUAGES } from '../i18n.ts';
+import { OWL_ORDERS } from '../game/owl-order.ts';
 import { Base64Url, Id, ShortText } from './common.ts';
 
 // Sizes for ristretto255 OPAQUE as produced by @serenity-kit/opaque (base64url, unpadded).
@@ -194,6 +195,11 @@ export const LetterSettings = v.strictObject({
 /** Preferred language of the account (v0.4, settings and flag). */
 export const LanguageSetting = v.strictObject({
   language: v.picklist(LANGUAGES),
+});
+
+/** v3.3.1: the order of one's own owls (SPEC 8.10). */
+export const OwlOrderSetting = v.strictObject({
+  order: v.picklist(OWL_ORDERS),
 });
 
 export const InactivityUpdate = v.strictObject({

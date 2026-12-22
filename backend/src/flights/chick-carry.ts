@@ -27,6 +27,7 @@ import { balance } from '../gold/ledger.ts';
 import { isPrivileged } from '../gold/privilege.ts';
 import { randomId, utcDay } from '../security/ids.ts';
 import { isReady, type OwlRow } from '../owls/model.ts';
+import { sortByOwlOrder } from '../owls/order.ts';
 import { loanProblem, offerOf } from '../owls/lifecycle.ts';
 import { chooseOwl, type ChosenOwl } from './transport.ts';
 import { planFlight } from './service.ts';
@@ -70,12 +71,14 @@ export function freeCarrier(ctx: Context, userId: string, chickId: string, now: 
 
 /** Own owls ready to carry a chick (own and borrowed loan owls that carry gold). */
 function readyCarriers(ctx: Context, userId: string): OwlRow[] {
-  return ctx.db
+  const rows = ctx.db
     .all<OwlRow>(
       "SELECT * FROM owls WHERE owner_id = ? AND state = 'home' AND is_chick = 0 ORDER BY kind DESC, created_at, id",
       userId,
     )
     .filter((owl) => isReady(owl) && cargoOf(owl.species) === 'gold');
+  // v3.3.1: in the order the player chose (SPEC 8.10).
+  return sortByOwlOrder(ctx, userId, rows);
 }
 
 /** Loan owls of today's offer that carry gold and could be borrowed now (and paid). */

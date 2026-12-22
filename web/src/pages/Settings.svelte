@@ -9,6 +9,7 @@
   import { edition } from '../lib/edition.svelte.ts';
   import AccountSettings from '../components/AccountSettings.svelte';
   import LetterSettings from '../components/LetterSettings.svelte';
+  import OwlOrderSettings from '../components/OwlOrderSettings.svelte';
   import LanguageSettings from '../components/LanguageSettings.svelte';
   import VoucherRedeem from '../components/VoucherRedeem.svelte';
   import FeedbackForm from '../components/FeedbackForm.svelte';
@@ -110,6 +111,9 @@
 <FinanceSettings />
 
 <LetterSettings />
+
+<!-- v3.3.1: the order of one's own owls, right below the letters (SPEC 8.10). -->
+<OwlOrderSettings />
 
 <LanguageSettings />
 

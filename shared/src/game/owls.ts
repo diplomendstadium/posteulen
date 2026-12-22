@@ -208,8 +208,15 @@ export interface OverviewOwl {
 export function overviewOrder<T extends OverviewOwl>(
   owls: readonly T[],
   compareNames: (a: string, b: string) => number,
+  /** v3.3.1: the order chosen in the settings within both groups; `null` = standard. */
+  chosen: ((a: T, b: T) => number) | null = null,
 ): { readonly ready: T[]; readonly busy: T[] } {
   const byName = (a: T, b: T): number => compareNames(a.name ?? '', b.name ?? '');
+  if (chosen)
+    return {
+      ready: owls.filter((owl) => owl.ready).sort(chosen),
+      busy: owls.filter((owl) => !owl.ready).sort(chosen),
+    };
   return {
     ready: owls
       .filter((owl) => owl.ready)

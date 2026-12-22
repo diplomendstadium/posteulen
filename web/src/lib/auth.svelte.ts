@@ -17,6 +17,7 @@ import {
 import { announceAuthChange, onAuthChangedElsewhere } from './auth-sync.ts';
 import { solveCaptcha } from './captcha.ts';
 import type { Language } from '@posteulen/shared/i18n.ts';
+import type { OwlOrder } from '@posteulen/shared/game/owl-order.ts';
 import { i18n } from './i18n.svelte.ts';
 
 export interface Profile {
@@ -64,6 +65,8 @@ export interface Profile {
   readonly hidePaidCare?: boolean;
   /** v1.5.1: the planned delivery is switched on (SPEC 8.4, 8.10). */
   readonly scheduledDelivery?: boolean;
+  /** v3.3.1: the order of one's own owls (SPEC 8.10). */
+  readonly owlOrder?: OwlOrder;
   /** v1.3.1: special status set by the admin – unlimited gold (SPEC 9.1.7). */
   readonly privileged?: { readonly until: number | null } | null;
   /** v1.4.3: second factor switched on, backup codes left (SPEC 5.11). */
@@ -574,6 +577,13 @@ export async function changeLetterSettings(settings: {
 }): Promise<void> {
   const context = currentContext();
   const { profile } = await api<{ profile: Profile }>('PATCH', '/api/account/letters', settings);
+  if (context) setProfile(context, profile);
+}
+
+/** v3.3.1: the order of one's own owls (SPEC 8.10) – takes effect at once. */
+export async function changeOwlOrder(order: OwlOrder): Promise<void> {
+  const context = currentContext();
+  const { profile } = await api<{ profile: Profile }>('PATCH', '/api/account/owls', { order });
   if (context) setProfile(context, profile);
 }
 
