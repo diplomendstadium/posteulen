@@ -12,8 +12,7 @@
 {#if route.path !== '/hilfe'}
   <a
     href="/hilfe"
-    class="help"
-    class:onwood
+    class={['help', { onwood }]}
     aria-label={t.nav.help}
     title={t.nav.help}
     data-testid="help-link"

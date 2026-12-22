@@ -9,6 +9,6 @@
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-next": "5.3.1",
     "@fontsource/cinzel-decorative": "5.3.1",
-    "svelte": "5.61.1"
+    "svelte": "5.62.0"
   }
 }

@@ -22,7 +22,7 @@
       spellcheck="false"
       maxlength="32"
       aria-describedby={`${id}-hint`}
-      use:focus
+      {@attach focus}
     />
   {:else}
     <input

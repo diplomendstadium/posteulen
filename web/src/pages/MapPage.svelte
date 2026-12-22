@@ -239,10 +239,10 @@
 >
   {#snippet markers(toSvg, scale)}
     {#if info}
-      {@const view = layout(info, toSvg, scale)}
+      {const view = $derived(layout(info, toSvg, scale))}
       {#each view.contacts as { contact, p, text } (contact.id)}
-        {@const label = view.at(`contact-${contact.id}`)}
-        <g class="contact" class:bot={contact.bot}>
+        {const label = $derived(view.at(`contact-${contact.id}`))}
+        <g class={['contact', { bot: contact.bot }]}>
           {#if contact.bot}
             <!-- Bots: a diamond, distinguishable from people without colour (SPEC 14). -->
             <polygon
@@ -268,7 +268,7 @@
         </text>
       </g>
       {#each view.flying as { flight, p } (flight.id)}
-        {@const label = view.at(`owl-${flight.id}`)}
+        {const label = $derived(view.at(`owl-${flight.id}`))}
         <g class="owl" data-testid="map-owl">
           <circle cx={p.x} cy={p.y} r={SIZE.owl * scale} stroke-width={2.5 * scale} />
           <text
@@ -283,7 +283,7 @@
         </g>
       {/each}
       {#each view.travelling as { entry, p } (entry.id)}
-        {@const label = view.at(`holiday-${entry.id}`)}
+        {const label = $derived(view.at(`holiday-${entry.id}`))}
         <g class="owl" data-testid="map-owl">
           <circle cx={p.x} cy={p.y} r={SIZE.owl * scale} stroke-width={2.5 * scale} />
           <text
@@ -298,7 +298,7 @@
         </g>
       {/each}
       {#if view.island}
-        {@const label = view.at('island')}
+        {const label = $derived(view.at('island'))}
         <!-- v1.4: the owls resting at the owl care station, one mark with their number. -->
         <g class="owl island" data-testid="map-island">
           <rect
@@ -365,7 +365,7 @@
   {:else}
     <ul class="flights">
       {#each owls as { flight, at } (flight.id)}
-        {@const track = { segments: flight.segments }}
+        {const track = $derived({ segments: flight.segments })}
         <li>
           {fill(t.map.flightLine, {
             owl: flight.owl.name,
@@ -378,7 +378,7 @@
         </li>
       {/each}
       {#each holiday as entry (entry.id)}
-        {@const track = { trip: entry.trip }}
+        {const track = $derived({ trip: entry.trip })}
         <li>
           {fill(t.map.flightLine, {
             owl: entry.owl.name,

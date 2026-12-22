@@ -128,7 +128,7 @@
             autocomplete="username"
             maxlength="100"
             bind:value={name}
-            use:autofocus
+            {@attach autofocus}
           />
         </div>
         <PasswordInput

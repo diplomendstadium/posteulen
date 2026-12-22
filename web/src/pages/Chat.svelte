@@ -214,7 +214,7 @@
     const observer = new ResizeObserver(update);
     observer.observe(sheet);
     update();
-    return { destroy: () => observer.disconnect() };
+    return () => observer.disconnect();
   }
 
   /**
@@ -327,16 +327,16 @@
   </p>
 {/if}
 
-<ol class="letters" class:print aria-live="polite" bind:this={list}>
+<ol class={['letters', { print }]} aria-live="polite" bind:this={list}>
   {#each letters as letter (letter.id)}
-    <li class="letter" class:mine={letter.role === 'sender'} data-letter-id={letter.id}>
+    <li class={['letter', { mine: letter.role === 'sender' }]} data-letter-id={letter.id}>
       <article
         class={`sheet ${deckleClass(letter.id)} ${paperClass(letter)}`}
         data-christmas={letter.christmas ? christmasPaper : undefined}
-        use:tilt
+        {@attach tilt}
       >
         {#if enclosure(letter)}
-          {@const plate = enclosure(letter)}
+          {const plate = $derived(enclosure(letter))}
           <p class="enclosure" data-testid="enclosure">
             <span aria-hidden="true">{plate?.icon}</span><span>{plate?.text}</span>
           </p>
@@ -347,7 +347,7 @@
             <!-- v0.8: pictures of a control-centre bot, below the letter, without file names. -->
             <div class="pictures">
               {#each letter.media as id, index (id)}
-                {@const alt = fill(t.bots.pictureAlt, { n: index + 1, name })}
+                {const alt = $derived(fill(t.bots.pictureAlt, { n: index + 1, name }))}
                 <!-- v0.8.5: a tap shows the picture full screen. -->
                 <button
                   type="button"

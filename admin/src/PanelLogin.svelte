@@ -82,7 +82,7 @@
       type="password"
       autocomplete="current-password"
       bind:value={password}
-      use:autofocus
+      {@attach autofocus}
     />
     {#if codeAsked}
       <div data-testid="panel-code">
@@ -98,7 +98,7 @@
           spellcheck="false"
           maxlength="32"
           bind:value={code}
-          use:autofocus
+          {@attach autofocus}
         />
         <p class="hint">{t.twoFactor.codeHint}</p>
       </div>

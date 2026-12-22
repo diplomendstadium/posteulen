@@ -89,7 +89,7 @@
                   name: entry.counterpart ?? '',
                 })}
               </td>
-              <td class="amount" class:minus={entry.amount < 0}>
+              <td class={['amount', { minus: entry.amount < 0 }]}>
                 {entry.amount > 0 ? '+' : '−'}{formatGold(Math.abs(entry.amount))}
               </td>
               <td>

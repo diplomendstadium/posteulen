@@ -509,8 +509,7 @@
 <svelte:window onkeydown={keydown} />
 
 <div
-  class="live"
-  class:asking={step === 'consent'}
+  class={['live', { asking: step === 'consent' }]}
   role="dialog"
   aria-modal="true"
   aria-labelledby="live-title"
@@ -550,9 +549,9 @@
       </p>
     </section>
   {:else}
-    <div class="stage" class:three={showing3d} bind:this={stage}>
+    <div class={['stage', { three: showing3d }]} bind:this={stage}>
       {#key canvasGeneration}
-        <canvas class="terrain" class:shown={showing3d} bind:this={canvas3d} aria-hidden="true"
+        <canvas class={['terrain', { shown: showing3d }]} bind:this={canvas3d} aria-hidden="true"
         ></canvas>
       {/key}
       <canvas bind:this={canvas} aria-hidden="true"></canvas>

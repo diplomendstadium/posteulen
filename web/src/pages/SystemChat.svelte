@@ -238,14 +238,14 @@
 
 <ul class="messages" aria-live="polite" bind:this={list}>
   {#each messages as message (message.id)}
-    {@const long = longMessage(message)}
-    <li class:long={long !== undefined} data-letter-id={message.id}>
+    {const long = $derived(longMessage(message))}
+    <li class={{ long: long !== undefined }} data-letter-id={message.id}>
       <span class="when">{dateTime(message.createdAt)}</span>
       {#if long}
         <h2 class="title">{long.title}</h2>
         {#each long.paragraphs as paragraph, index (index)}
-          {@const parts = linkParts(paragraph)}
-          <p class:item={paragraph.startsWith('• ')}>
+          {const parts = $derived(linkParts(paragraph))}
+          <p class={{ item: paragraph.startsWith('• ') }}>
             {#each parts as part, partIndex (partIndex)}{#if part.link === 'donation'}<a
                   href={DONATION.URL}
                   target="_blank"

@@ -27,10 +27,12 @@
           <span class="name">
             {chat.name ?? t.letters.unknown}
           </span>{#if (chat.owlsResting ?? 0) > 0}<!-- Owls of this peer rest here right now: one 🦉 each (v1.4). -->
-            {@const count = chat.owlsResting ?? 0}
-            {@const resting = fill(
-              count === 1 ? t.letters.owlRestingHere : t.letters.owlsRestingHere,
-              { name: chat.name ?? t.letters.unknown, count },
+            {const count = $derived(chat.owlsResting ?? 0)}
+            {const resting = $derived(
+              fill(count === 1 ? t.letters.owlRestingHere : t.letters.owlsRestingHere, {
+                name: chat.name ?? t.letters.unknown,
+                count,
+              }),
             )}
             <span class="resting" aria-hidden="true" title={resting}>
               {'🦉'.repeat(count)}

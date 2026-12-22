@@ -54,7 +54,7 @@
 </script>
 
 <img
-  class:wide
+  class={{ wide }}
   src={size === 160 && !wide && image.files.s160 ? image.files.s160 : image.files.s480}
   srcset={`${image.files.s160 ? `${image.files.s160} 160w, ` : ''}${image.files.s480} 480w${image.files.s960 ? `, ${image.files.s960} 960w` : ''}`}
   sizes={wide ? '(min-width: 48rem) 29rem, 100vw' : `${size}px`}

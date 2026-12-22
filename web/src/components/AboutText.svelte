@@ -92,7 +92,7 @@
     {#if block.kind === 'heading'}
       <h2>{block.text}</h2>
     {:else if block.kind === 'picture'}
-      {@const shown = picture(block.picture)}
+      {const shown = $derived(picture(block.picture))}
       {#if shown}
         <figure class="picture {block.align}" data-scene={shown.scene}>
           <img

@@ -347,16 +347,16 @@
     {#if info.blocklists.checkedAt === null}
       <p class="hint">{t.admin.blockNone}</p>
     {:else}
-      {@const results = info.blocklists.results}
+      {const results = $derived(info.blocklists.results)}
       {#each groups as group (group)}
         <h4>{groupText(group)}</h4>
-        {@const rows = results.filter((result) => result.group === group)}
+        {const rows = $derived(results.filter((result) => result.group === group))}
         {#if rows.length === 0}
           <p class="hint">{t.admin.blockNoAddress}</p>
         {:else}
           <ul class="lists" data-testid={`blocklists-${group}`}>
             {#each rows as row (`${row.list} ${row.target}`)}
-              <li class:listed={row.state === 'listed'}>
+              <li class={{ listed: row.state === 'listed' }}>
                 <span class="name">{row.name}</span>
                 <span class="target">{row.target}</span>
                 <span class="state">

@@ -27,7 +27,7 @@
 {#if enabled}
   <label for={id}>{t.owls.coverText}</label>
   <textarea {id} rows="4" value={text} oninput={input} aria-describedby={`${id}-count`}></textarea>
-  <p id={`${id}-count`} class="counter" class:over={count > max}>
+  <p id={`${id}-count`} class={['counter', { over: count > max }]}>
     {fill(t.letters.counter, { count, max })}
   </p>
 {/if}

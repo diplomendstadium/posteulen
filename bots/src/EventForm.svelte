@@ -438,7 +438,7 @@
         <p class="hint">{t.centre.speciesTextsHint}</p>
         {#each giftSpecies as id (id)}
           {#if speciesTexts[id]}
-            {@const set = speciesTexts[id]}
+            {const set = $derived(speciesTexts[id])}
             <fieldset class="species-texts" data-testid={`species-texts-${id}`}>
               <legend>{speciesName(id)}</legend>
               {#each fields as [language, variant, label] (label)}

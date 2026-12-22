@@ -164,7 +164,7 @@
     <MapView region="europe" {focus} onpick={(position) => void pick(position)}>
       {#snippet markers(toSvg, scale)}
         {#if profile}
-          {@const now = toSvg(profile.home.lat, profile.home.lon)}
+          {const now = $derived(toSvg(profile.home.lat, profile.home.lon))}
           <rect
             class="current"
             x={now.x - 9 * scale}
@@ -174,7 +174,7 @@
           />
         {/if}
         {#if home}
-          {@const p = toSvg(home.lat, home.lon)}
+          {const p = $derived(toSvg(home.lat, home.lon))}
           <circle class="pin" cx={p.x} cy={p.y} r={10 * scale} stroke-width={3 * scale} />
         {/if}
       {/snippet}

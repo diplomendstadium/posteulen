@@ -54,8 +54,8 @@
   >
     {#snippet markers(toSvg, scale)}
       {#each homes as home (home.id)}
-        {@const p = toSvg(home.lat, home.lon)}
-        {@const size = 10 * scale}
+        {const p = $derived(toSvg(home.lat, home.lon))}
+        {const size = $derived(10 * scale)}
         <rect
           class="home"
           x={p.x - size / 2}
@@ -69,8 +69,8 @@
         </rect>
       {/each}
       {#each owls as owl, index (index)}
-        {@const p = toSvg(owl.lat, owl.lon)}
-        {@const r = 7 * scale}
+        {const p = $derived(toSvg(owl.lat, owl.lon))}
+        {const r = $derived(7 * scale)}
         <path
           class={`owl ${owl.state}`}
           d={shape(owl.state, p.x, p.y, r)}
@@ -84,7 +84,7 @@
         </path>
       {/each}
       {#if marker}
-        {@const p = toSvg(marker.lat, marker.lon)}
+        {const p = $derived(toSvg(marker.lat, marker.lon))}
         <circle class="marker" cx={p.x} cy={p.y} r={11 * scale} stroke-width={3 * scale} />
       {/if}
     {/snippet}

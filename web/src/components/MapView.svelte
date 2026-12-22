@@ -656,10 +656,10 @@
   }
 </script>
 
-<div class="map" class:wide bind:this={wrapper}>
+<div class={['map', { wide }]} bind:this={wrapper}>
   <!-- v1.4.2: the frame clips the map; during a gesture the map inside it is moved as a whole.
      v1.5.3: background on a canvas, names and markers in the SVG above it. -->
-  <div class="frame" class:world={region === 'world'}>
+  <div class={['frame', { world: region === 'world' }]}>
     <div class="stage" bind:this={stage}>
       <canvas class="backdrop" bind:this={backdrop} aria-hidden="true"></canvas>
       <canvas
@@ -706,8 +706,7 @@
         <g class="atlas-names">
           {#each atlasLabels as label (label.key)}
             <text
-              class={`atlas-name ${label.c}`}
-              class:spaced={label.spaced}
+              class={[`atlas-name ${label.c}`, { spaced: label.spaced }]}
               x={label.x}
               y={label.y}
               font-size={label.fontSize}

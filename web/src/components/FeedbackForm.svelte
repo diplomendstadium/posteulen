@@ -75,7 +75,7 @@
         value={text}
         oninput={input}
         aria-describedby="feedback-count"></textarea>
-      <p id="feedback-count" class="counter" class:over={count > FEEDBACK.MAX_CHARS}>
+      <p id="feedback-count" class={['counter', { over: count > FEEDBACK.MAX_CHARS }]}>
         {fill(t.feedback.counter, { count, max: FEEDBACK.MAX_CHARS })}
       </p>
       <ErrorText message={error} />

@@ -91,7 +91,7 @@
         </li>{/each}
     </ul>
     {#each SECTIONS as section (section)}
-      {@const sectionRows = rows.filter((row) => row.section === section)}
+      {const sectionRows = $derived(rows.filter((row) => row.section === section))}
       <details
         class="section"
         open={sectionRows.some((row) => row.differs) || section === 'error' || section === 'retry'}
@@ -106,7 +106,7 @@
           </thead>
           <tbody>
             {#each sectionRows as row (row.field)}
-              <tr class:differs={row.differs} data-differs={row.differs ? 'yes' : undefined}>
+              <tr class={{ differs: row.differs }} data-differs={row.differs ? 'yes' : undefined}>
                 <th scope="row">
                   {row.field}
                   {#if row.differs}<span class="mark">({t.admin.diagDiffers})</span>{/if}

@@ -33,7 +33,7 @@
 </script>
 
 <article class="letter" lang={language} data-testid="letter-preview">
-  <div class="sheet" use:background={parchment}>
+  <div class="sheet" {@attach (node) => background(node, parchment)}>
     <p class="from">{name} · Bot</p>
     <p class="text">{text}</p>
   </div>

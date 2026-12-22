@@ -68,7 +68,7 @@
     id={`purge-password-${eventId}`}
     type="password"
     autocomplete="current-password"
-    use:autofocus
+    {@attach autofocus}
     bind:value={password}
   />
   {#if withCode}

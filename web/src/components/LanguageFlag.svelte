@@ -28,8 +28,7 @@
 
 <button
   type="button"
-  class="flag"
-  class:onwood
+  class={['flag', { onwood }]}
   lang={t.language.switchTo}
   aria-label={t.language.switchLabel}
   title={t.language.switchLabel}

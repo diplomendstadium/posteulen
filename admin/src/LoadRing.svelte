@@ -22,8 +22,7 @@
 
 <div
   bind:this={gauge}
-  class="gauge"
-  class:empty={value === null}
+  class={['gauge', { empty: value === null }]}
   role="meter"
   aria-valuemin="0"
   aria-valuemax="100"

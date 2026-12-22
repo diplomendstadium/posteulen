@@ -16,7 +16,7 @@
 </script>
 
 <!-- v1.3: a letter written in ASCII mode keeps its monospaced font for both sides (SPEC 8.4). -->
-<p class="text" class:mono data-testid={mono ? 'letter-mono' : undefined}>
+<p class={['text', { mono }]} data-testid={mono ? 'letter-mono' : undefined}>
   {#each parts as part, index (index)}
     {#if part.href}{#if clickable}<a
           href={part.href}

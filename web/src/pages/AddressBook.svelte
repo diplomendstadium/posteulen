@@ -120,7 +120,7 @@
     </li>
   {/each}
   {#each live.contacts as contact (contact.userId)}
-    {@const compared = vault.entries[contact.userId]?.entry.compared ?? false}
+    {const compared = $derived(vault.entries[contact.userId]?.entry.compared ?? false)}
     <li class="contact" data-testid="person-contact">
       <span class="name">{contact.name}</span>
       <span class="state">

@@ -58,7 +58,7 @@
       <fieldset>
         <legend>{t.owls.writeContacts}</legend>
         {#each contacts as contact (contact.userId)}
-          {@const on = picked.includes(contact.userId)}
+          {const on = $derived(picked.includes(contact.userId))}
           <label class="option">
             <input
               type="checkbox"
@@ -75,7 +75,7 @@
       <fieldset>
         <legend>{t.owls.writeBots}</legend>
         {#each bots as bot (bot.userId)}
-          {@const on = picked.includes(bot.userId)}
+          {const on = $derived(picked.includes(bot.userId))}
           <label class="option">
             <input
               type="checkbox"

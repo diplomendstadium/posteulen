@@ -417,9 +417,7 @@
     <textarea
       id="letter-text"
       rows="6"
-      class={paper}
-      class:printed
-      class:mono={asciiMode && mono && !bot}
+      class={[paper, { printed, mono: asciiMode && mono && !bot }]}
       data-christmas={christmasNow ? christmasPaper : undefined}
       value={text}
       oninput={input}
@@ -431,7 +429,7 @@
       {t.letters.monoOption}
     </label>
   {/if}
-  <p id="letter-count" class:over={count > max} class="counter" data-parchment={parchment}>
+  <p id="letter-count" class={['counter', { over: count > max }]} data-parchment={parchment}>
     <span class="kind">
       {parchment === 'large' ? t.letters.parchmentLong : t.letters.parchmentShort}
     </span>

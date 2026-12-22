@@ -135,7 +135,7 @@
   }
 </script>
 
-<fieldset class="provider" class:active data-testid={`ai-${provider}`}>
+<fieldset class={['provider', { active }]} data-testid={`ai-${provider}`}>
   <legend>
     {name}
     {#if active}<span class="badge">{t.admin.aiActiveBadge}</span>{/if}
@@ -199,7 +199,10 @@
           onchange={(event) => (model = (event.currentTarget as HTMLSelectElement).value)}
         >
           {#each shown as item (item.id)}
-            <option value={item.id} class:retains={provider === 'openrouter' && item.zdr === false}>
+            <option
+              value={item.id}
+              class={{ retains: provider === 'openrouter' && item.zdr === false }}
+            >
               {item.id}{mark(item)}
             </option>
           {/each}

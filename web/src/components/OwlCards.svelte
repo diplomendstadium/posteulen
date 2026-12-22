@@ -511,9 +511,13 @@
             {fill(t.owls.speed, {
               speed: speedOf(owl),
             })}{#if motivationPercent(owl.motivation) !== 0}<span
-                class="effect"
-                class:up={motivationPercent(owl.motivation) > 0}
-                class:down={motivationPercent(owl.motivation) < 0}
+                class={[
+                  'effect',
+                  {
+                    up: motivationPercent(owl.motivation) > 0,
+                    down: motivationPercent(owl.motivation) < 0,
+                  },
+                ]}
               >
                 {effectOf(owl)}
               </span>{/if}
@@ -522,9 +526,13 @@
             {fill(t.owls.recovery, {
               recovery: recoveryOf(owl),
             })}{#if motivationPercent(owl.motivation) !== 0}<span
-                class="effect"
-                class:up={motivationPercent(owl.motivation) > 0}
-                class:down={motivationPercent(owl.motivation) < 0}
+                class={[
+                  'effect',
+                  {
+                    up: motivationPercent(owl.motivation) > 0,
+                    down: motivationPercent(owl.motivation) < 0,
+                  },
+                ]}
               >
                 {effectOf(owl)}
               </span>{/if}
@@ -534,7 +542,7 @@
         {#if owl.state !== 'flying'}
           <p class="cargo" data-testid="owl-cargo">{t.owls[`cargo_${owl.cargo}`]}</p>
         {/if}
-        <p class="state" class:away={owl.state !== 'home'}>
+        <p class={['state', { away: owl.state !== 'home' }]}>
           <span aria-hidden="true">
             {owl.state === 'home' ? '⌂' : owl.state === 'flying' ? '🦉' : 'ℹ'}
           </span>
@@ -547,11 +555,11 @@
           </p>
         {/if}
         {#if hasActions(owl)}
-          {@const show = shows(owl)}
+          {const show = $derived(shows(owl))}
           <!-- v1.4: only what can be pressed right now (SPEC 8.5); off only while offline. -->
           <div class="actions owl-actions">
             {#if show.live && owl.live}
-              {@const track = owl.live}
+              {const track = $derived(owl.live)}
               <button
                 class="button"
                 type="button"
