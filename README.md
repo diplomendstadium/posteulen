@@ -62,6 +62,7 @@ Wir lassen PostEulen von außen prüfen und legen jeden Bericht vollständig in 
 - **Eine Karte wie aus dem Atlas:** Die Karte sieht aus wie ein handgezeichneter historischer Atlas – Pergament, feine Küsten, schraffierte Gebirge, kleine Wälder, Flüsse und Seen. Bäume und Berge stehen nur an Land, nie im Wasser. Je näher du heranzoomst, desto mehr Landschaften, Flüsse und Meere tragen ihren Namen; rund um Westeuropa bis hin zu Lüneburger Heide, Harz und Schwäbischer Alb. Gezeichnet wird der Hintergrund auf ein Canvas und weit herausgezoomt etwas gröber; beim Zoomen und Verschieben bewegt sich nur das fertige Bild – so bleibt die Karte auch auf älteren Handys flüssig.
 - **Den Wohnort einfach eintippen:** Bei der Registrierung und beim Umzug in den Einstellungen musst du deinen Ort nicht mehr auf der Karte suchen: Tipp seinen Namen ein – „Bamberg“, „Muenchen“ oder „Milano“ gehen alle –, wähle ihn aus der Liste, und der Pin sitzt mitten im Ort. Gesucht wird in einer Liste von rund 60.000 Städten und Dörfern ab 1.000 Einwohnern; sie lädt erst, wenn du tippst, und die Suche läuft ganz auf deinem Gerät – der Server erfährt nur den gewählten Pin. Ein Tipp auf die Karte geht natürlich weiterhin, und ein Fantasie-Wohnort auch.
 - **Wer ist bereit?** Unter „Meine Eulen“ stehen oben alle Eulen, die gleich losfliegen können – eigene und geliehene gemischt, die du am längsten hast zuerst; Leiheulen tragen „(Leiheule)“ hinter dem Namen. Darunter die, die gerade unterwegs oder beschäftigt sind (die am längsten fort ist zuerst), die nächste Heimkehrerin zuerst. Unter dem Namen jeder eigenen Eule steht, wie viele Kilometer sie schon geflogen ist.
+- **Deine Eulen, deine Ordnung:** In den Einstellungen bestimmst du, in welcher Reihenfolge deine Eulen überall im Spiel stehen – nach Dienstalter, nach Eulenkunde vom Waldkauz zum Phönix, Damen zuerst, jeweils auch umgekehrt, oder die schnellsten Schwingen vorn, so wie sie heute gelaunt sind.
 - **Eintreten bitte:** Auch die Menagerie hat jetzt eine Tür. Drinnen sitzen die Eulen in Mauernischen und an der Wendeltreppe, und die Pflegerin fegt gerade. Über dem Briefwechsel steht ein Schreibtisch am Fenster – draußen ziehen die Jahreszeiten vorbei, nachts brennen Kerzen.
 - **Gold mit der Eule:** Kann eine Eule Gold tragen und hast du genug, hat sie in der Eulenübersicht den Knopf „Gold verschicken“. Buchungen und tägliches Gold stehen in den Einstellungen.
 - **Die Eulenrettungsstation:** Hinter einem Holztor am Bach – mit Bildern, die mit den Jahreszeiten wechseln – werden kranke und verletzte Eulen gesund gepflegt. Wird eine deiner Eulen krank, zieht sie dort ein – beim nächsten Besuch zeigt PostEulen sie dir einmal mit ihrem Krankenbild –; unter „Meine Eulen“ siehst du dann ihre leere Stange. Mit Wasser, Streicheln, Medizin, Futter und Leckerli (jedes einmal am Tag, Streicheln so oft du magst) füllt sich ihr Genesungsbalken, bis sie wieder nach Hause darf – wird sie nachts gesund, siehst du sie unter dem Sternenhimmel. Außerdem warten immer zwei wilde kranke Eulen auf Pflege – eine günstigere Art, die recht schnell gesund ist, und eine teurere, die deutlich länger braucht; geht eine, rückt eine derselben Sorte nach. Manche fliegen danach dankbar in die Freiheit, manche bleiben als Posteule bei dir.
@@ -152,7 +153,7 @@ Du willst deine eigene Eulerei aufmachen? Sehr gern. Diese Anleitung erklärt Sc
 
 Die Skripte sprechen Deutsch; Adminpanel und Bots-Kontrollzentrum lassen sich oben rechts auf Englisch umschalten. Die Befehle unten sind in jeder Sprache dieselben.
 
-Stand: **Version 3.3.0** – **Küken** fliegen nicht mehr selbst, eine Eule, die Gold tragen kann, bringt sie; jede Strecke dauert **mindestens fünf Minuten** (kurze als natürlicher Bogen); Kontakte erfahren per Systemnachricht von einem **Umzug**; zwei seltene neue Arten, die es nur von Bots und per Gutschein gibt (die Voliere wächst auf 23); Gutscheine und **Eulengeschenke der Bots** auch als Küken, mit mehreren Arten und automatischen Namen; die **Liveansicht in 3D** ohne Kanten auf breiten Bildschirmen und mit Gelände im Kartenstil, solange Satellitenbilder fehlen; **KI-Einstellungen** mit OpenAI und **OpenRouter** (Zero Data Retention); freiwillige **Fehlerberichte** zu Briefen, die ein Gerät nicht anzeigen kann – und wie bei jeder Version **alle Abhängigkeiten aktualisiert**. Eine Migration; was Betreiber beachten sollten, steht in [CHANGELOG.md](CHANGELOG.md) unter „Hinweise für Betreiber“.
+Stand: **Version 3.3.1** – die **Reihenfolge der eigenen Eulen** ist wählbar (nach Dienstalter, Eulenkunde vom Waldkauz zum Phönix, Damen zuerst, jeweils auch umgekehrt, oder die schnellsten Schwingen zuerst) und gilt überall im Spiel; Installation und jedes Update entfernen den **QEMU-Gastagenten** und schalten **cloud-init** ab, sofern vorhanden; **arm64-Server** sind geprüft, Backups ziehen zwischen Intel/AMD und ARM in beide Richtungen um; ein neuer Test achtet auf **Abstände** zwischen allen Karten; neues Kapitel „[Auf den Schultern von Riesen](#auf-den-schultern-von-riesen)“ – und wie bei jeder Version **alle Abhängigkeiten aktualisiert**. Eine Migration; was Betreiber beachten sollten, steht in [CHANGELOG.md](CHANGELOG.md) unter „Hinweise für Betreiber“.
 
 **Kurzfassung**
 
@@ -164,7 +165,7 @@ Stand: **Version 3.3.0** – **Küken** fliegen nicht mehr selbst, eine Eule, di
 
 ### 1. Voraussetzungen
 
-- Ein VPS mit frisch installiertem Debian 13 (amd64 oder arm64). Mindestens 1 GB Arbeitsspeicher (2 GB empfohlen), 1 CPU-Kern, 10 GB Speicher empfohlen (das Skript bricht erst unter 4 GB freiem Speicher ab). Bei weniger als 2 GB Arbeitsspeicher legt das Skript nach Rückfrage eine Swap-Datei an, damit der Build nicht abbricht. PostEulen ist ausdrücklich für kleine vServer mit 1 GB Arbeitsspeicher und 20 GB Festplatte gedacht: Die Software selbst belegt dauerhaft nur etwa 0,5 GB (zwei gebaute Versionen), dazu kommen Datenbank und Sicherungen. Während eines Updates braucht sie kurzzeitig etwa 4 GB mehr (die Bildquellen werden für den Bau geladen und danach wieder gelöscht).
+- Ein VPS mit frisch installiertem Debian 13, mit Intel/AMD-Prozessor (amd64) oder ARM-Prozessor (arm64) – welche Fassung passt, erkennt das Skript selbst; alles, was PostEulen braucht, gibt es für beide. Mindestens 1 GB Arbeitsspeicher (2 GB empfohlen), 1 CPU-Kern, 10 GB Speicher empfohlen (das Skript bricht erst unter 4 GB freiem Speicher ab). Bei weniger als 2 GB Arbeitsspeicher legt das Skript nach Rückfrage eine Swap-Datei an, damit der Build nicht abbricht. PostEulen ist ausdrücklich für kleine vServer mit 1 GB Arbeitsspeicher und 20 GB Festplatte gedacht: Die Software selbst belegt dauerhaft nur etwa 0,5 GB (zwei gebaute Versionen), dazu kommen Datenbank und Sicherungen. Während eines Updates braucht sie kurzzeitig etwa 4 GB mehr (die Bildquellen werden für den Bau geladen und danach wieder gelöscht).
 - Eine eigene Domain, z. B. `posteulen.de`.
 - Drei DNS-Einträge (A für IPv4 und – wenn der Server eine IPv6-Adresse hat – AAAA für IPv6), die auf die Adresse des Servers zeigen, dazu optional `www`:
 
@@ -200,6 +201,7 @@ Das Skript fragt nur das Nötigste. Alle Fragen lassen sich auch per Parameter b
    - Firewall (ufw): nur 22/tcp (SSH), 80/tcp, 443/tcp und 443/udp (HTTP/3) sind offen – für IPv4 und IPv6 (bei jeder Installation und jedem Update abgeglichen).
    - Automatische Sicherheitsupdates (unattended-upgrades), auch für Node.js und Caddy; betroffene Dienste werden danach automatisch neu gestartet (needrestart).
    - SSH nur noch mit Schlüssel: nur nach Rückfrage und nur, wenn für den angemeldeten Benutzer bereits ein Schlüssel hinterlegt ist (Schutz vor Aussperren). Die Einstellung steht in `/etc/ssh/sshd_config.d/00-posteulen.conf`, damit keine andere Datei sie überstimmt; das Skript prüft mit `sshd -T`, dass sie wirklich gilt.
+   - Schutz gegen Zugriffe beim Serveranbieter: Den QEMU-Gastagenten (`qemu-guest-agent`) entfernt und sperrt es – über ihn könnte der Anbieter im laufenden Server Befehle ausführen, Dateien lesen und Passwörter setzen. cloud-init schaltet es nach der Einrichtung ab (`/etc/cloud/cloud-init.disabled`), damit der Server beim Start keine Einstellungen oder SSH-Schlüssel mehr vom Anbieter übernimmt. Beides nur, wenn es das auf dem Server gibt (ein Raspberry Pi oder ein eigener Rechner hat meist keins von beiden), und bei jedem Update erneut. Die Funktion „Root-Passwort zurücksetzen“ in der Konsole des Anbieters wirkt danach nicht mehr. Braucht ein Umzug oder eine Vergrößerung der Festplatte über das Kundenmenü des Anbieters cloud-init einmal wieder: `sudo rm /etc/cloud/cloud-init.disabled` und neu starten (das nächste Update schaltet es wieder ab). Gegen einen Anbieter mit vollem Zugriff auf die Hardware schützt das nicht vollständig – es macht ihm den Zugriff nur deutlich schwerer.
 4. Es legt den Systembenutzer `posteulen` und diese Verzeichnisse an:
 
    | Pfad | Inhalt |
@@ -385,6 +387,8 @@ Alles, was nach der verwendeten Sicherung geschah, ist verloren. Nutzer müssen 
 
 Beide Wege (A und B) werden bei jeder Version automatisch in einer Debian-13-VM durchgespielt (`npm run test:vm`).
 
+**Umzug zwischen amd64 und arm64:** Datenbank, Sicherungen und Geheimnis-Datei hängen nicht vom Prozessor ab. Ein Umzug von einem Intel/AMD-Server auf einen ARM-Server (oder umgekehrt) ist deshalb einfach Weg B: auf dem neuen Server installieren, Geheimnis-Datei, Onion-Schlüssel und Sicherung wie oben einspielen. Der VM-Test spielt das auf Wunsch mit einem emulierten arm64-Server in beide Richtungen durch (`POSTEULEN_VM_ARM64=1 npm run test:vm`; wegen der Emulation dauert das viele Stunden).
+
 **Die Bots:** Die tägliche Sicherung legt zusätzlich alle Bots als ZIP-Datei in `/var/backups/posteulen/` ab (`posteulen-bots-…-taeglich.zip`, unverschlüsselt, nur für root lesbar, 7 Tage). Sie enthält nur Einstellungen, Events und Bilder der Bots, keine Briefe von Spielern. Nach einer Wiederherstellung aus der Datenbank-Sicherung sind die Bots ohnehin wieder da. Sollen sie auf einen anderen Server: die Datei im Kontrollzentrum unter „Export und Import“ hochladen oder auf dem Server dorthin legen, wo der Dienstbenutzer sie lesen kann, und einspielen:
 
 ```bash
@@ -511,3 +515,29 @@ Voraussetzung: Node.js 26 (z. B. aus <https://deb.nodesource.com> oder <https://
 | `npm run test:vm` | Installations- und Update-Test in einer Debian-13-VM (QEMU/KVM); räumt seinen Laufordner in `~/.cache/posteulen-vm` danach selbst weg |
 
 Weiterführend: [SPEC.md](SPEC.md) (vollständige Spezifikation mit Kernregeln, Lesekarte und technischem Anhang L), [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md) (Entscheidungsprotokoll, Anhang N der SPEC), [PROMPT.md](PROMPT.md) (Bauauftrag für Coding-Agents), [CHANGELOG.md](CHANGELOG.md) (alle Versionen mit Hinweisen für Betreiber), [audits/](audits/) (externe Prüfberichte), [DEPENDENCIES.md](DEPENDENCIES.md) (Abhängigkeiten mit Lizenz).
+
+## Auf den Schultern von Riesen
+
+PostEulen ist ein kleines Projekt. Fast alles, was es kann, beruht auf ausgereifter freier Software und offenen Daten, die andere mit viel Sorgfalt bauen und pflegen – PostEulen setzt sie nur zusammen. Ein großes Dankeschön an alle, die daran mitarbeiten, besonders an:
+
+- **[Debian](https://www.debian.org) und [Linux](https://kernel.org)** – das Fundament jedes PostEulen-Servers, samt der Sicherheitsupdates.
+- **[Node.js](https://nodejs.org)** mit seinem eingebauten **[SQLite](https://sqlite.org)** – führt den Server aus und hält alle Daten in einer einzigen Datei.
+- **[Fastify](https://fastify.dev)** – das Gerüst der Server-Schnittstellen.
+- **[Svelte](https://svelte.dev) und [Vite](https://vite.dev)** – die Oberfläche von App, Adminpanel und Kontrollzentrum und das Werkzeug, das sie baut.
+- **[Caddy](https://caddyserver.com) mit [Let’s Encrypt](https://letsencrypt.org)** – der Webserver vor allem, der die HTTPS-Zertifikate selbst holt und erneuert.
+- **[Tor](https://www.torproject.org)** – der Onion-Dienst für alle, die anonym schreiben möchten.
+- **[libsodium](https://libsodium.org), [OPAQUE](https://github.com/serenity-kit/opaque) (opaque-ke) und [HPKE](https://github.com/dajiaji/hpke-js)** – die Ende-zu-Ende-Verschlüsselung und die Anmeldung, bei der das Passwort den Browser nie verlässt.
+- **[web-push](https://github.com/web-push-libs/web-push)** – Benachrichtigungen ohne fremde Push-Dienste der App-Stores.
+- **[ALTCHA](https://altcha.org)** – der Schutz vor Massenregistrierungen ohne Tracking.
+- **[sharp](https://sharp.pixelplumbing.com) mit libvips** – macht aus den gemalten Eulenbildern handliche Bilder für jedes Gerät.
+- **[three.js](https://threejs.org)** – die Liveansicht in 3D.
+- **[Natural Earth](https://www.naturalearthdata.com) und [GeoNames](https://www.geonames.org)** – Länder, Küsten und Orte der Spielkarte und der Wohnortsuche.
+- **[BKG](https://www.bkg.bund.de) und [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)** – Luftbilder und Höhen für die Liveansicht.
+- **die [tz-Datenbank](https://www.iana.org/time-zones)** – damit jede Eule weiß, wann bei dir Nacht ist.
+- **[SecLists](https://github.com/danielmiessler/SecLists)** – die Liste der Allerwelts-Passwörter, die PostEulen ablehnt.
+- **die Schriften [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/), [Cinzel Decorative](https://github.com/NDISCOVER/Cinzel), [Dancing Script](https://github.com/googlefonts/DancingScript), [Playwrite DE VA](https://github.com/TypeTogether/Playwrite) und [EB Garamond](https://github.com/octaviopardo/EBGaramond12)** – gut lesbar und mit einem Hauch Pergament.
+- **[age](https://age-encryption.org)** – die verschlüsselten Sicherungen.
+- **[OpenSSH](https://www.openssh.com), [ufw](https://launchpad.net/ufw) und [nftables](https://netfilter.org)** – Zugang und Firewall des Servers.
+- **[Vitest](https://vitest.dev), [Playwright](https://playwright.dev), [axe-core](https://github.com/dequelabs/axe-core), [ESLint](https://eslint.org), [Prettier](https://prettier.io), [ShellCheck](https://www.shellcheck.net) und [QEMU](https://www.qemu.org)** – die Tests, die vor jeder Version alles prüfen.
+
+Alle Pakete mit Version und Lizenz stehen in [DEPENDENCIES.md](DEPENDENCIES.md). Danke!

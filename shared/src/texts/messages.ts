@@ -48,6 +48,17 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.3.1',
+    title: 'Ordnung auf der Stange: Version 3.3.1',
+    paragraphs: [
+      'Zwischen den Jahren haben die Eulen ihre Stangen neu verteilt – und dir dabei ein Wörtchen mitzureden gegeben:',
+      '• In den Einstellungen bestimmst du jetzt, in welcher Reihenfolge deine Eulen sitzen: nach Dienstalter wie gewohnt, nach Eulenkunde vom bescheidenen Waldkauz bis zum Phönix, Damen zuerst, alles auch umgekehrt – oder die schnellsten Schwingen ganz vorn, so wie sie heute gelaunt sind. Die Reihenfolge gilt überall, wo deine Eulen nebeneinander stehen: bei „Meine Eulen“, beim Briefeschreiben, bei Gold und Küken, im Postamt und auf dem Basar.',
+      '• Ein paar Karten klebten aneinander wie nasse Federn. Sie haben wieder Luft zum Atmen, und ein Wächter achtet künftig darauf, dass das so bleibt.',
+      '• Hinter den Kulissen hat der Eulenturm seine Fensterläden noch etwas fester verriegelt, und er fühlt sich jetzt auch auf kleinen ARM-Rechnern zu Hause.',
+      'Guten Flug und einen guten Rutsch!',
+    ],
+  },
+  {
     version: '3.3.0',
     title: 'Frischer Wind im Eulenturm: Version 3.3.0',
     paragraphs: [
@@ -694,6 +705,17 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.3.1',
+    title: 'Order on the perch: version 3.3.1',
+    paragraphs: [
+      'Between the years, the owls have rearranged their perches – and given you a say in it:',
+      '• In the settings you now decide in which order your owls sit: by seniority as usual, by owl lore from the humble tawny owl up to the phoenix, ladies first, all of it the other way round too – or the swiftest wings right at the front, as they feel today. The order applies wherever your owls stand side by side: in “My owls”, when writing letters, for gold and chicks, at the post office and in the bazaar.',
+      '• A few cards stuck together like wet feathers. They have room to breathe again, and from now on a watchman makes sure it stays that way.',
+      '• Behind the scenes, the owl tower has bolted its shutters a little tighter, and it now feels at home on small ARM computers too.',
+      'Fair winds and a happy new year!',
+    ],
+  },
   {
     version: '3.3.0',
     title: 'A fresh breeze in the owl tower: version 3.3.0',

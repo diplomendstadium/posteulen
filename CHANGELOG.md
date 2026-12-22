@@ -3,6 +3,33 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v3.3.1 – Ordnung auf der Stange
+
+Eine selbst gewählte Reihenfolge der eigenen Eulen, Schutz gegen Zugriffe beim Serveranbieter, nachgewiesene Unterstützung von arm64-Servern samt Umzug zwischen den Architekturen und ein allgemeiner Test für Abstände (D-660 bis D-666). Eine Migration (`0038_v331.sql`).
+
+**Eulen:**
+
+- **Reihenfolge der eigenen Eulen (SPEC 8.10, D-663, D-664):** Neue Karte „Reihenfolge deiner Eulen“ in den Einstellungen mit sechs Möglichkeiten: „Nach Dienstalter (Standard)“, „Eulenkunde: vom Waldkauz zum Phönix“ (Art nach Preis, dann Weibchen vor Männchen, dann Name), „Eulenkunde: vom Phönix zum Waldkauz“, „Damen zuerst: vom Waldkauz zum Phönix“ (Geschlecht, Art nach Preis, Name), „Herren zuerst: vom Phönix zum Waldkauz“ (die genaue Umkehrung) und „Schnellste Schwingen zuerst“ (aktuelle Geschwindigkeit mit Motivation, Küken zuletzt). Die Wahl gilt sofort und auf allen Geräten in „Meine Eulen“ (Gruppen bleiben), bei der Eulenwahl im Editor (eigene vor Leiheulen), bei den Überbringern für Gold und Küken, bei den geliehenen Eulen im Postamt und im Eulenbasar.
+
+**Oberfläche:**
+
+- **Abstände (SPEC 14, D-665):** Die Karten „KI-Einstellungen“ im Adminpanel und „Export und Import“ im Kontrollzentrum halten wieder Abstand zur nächsten Karte, der Knopf „Wohnort übernehmen“ zur Karte darüber. Ein neuer allgemeiner Test prüft auf allen Seiten der App (Deutsch und Englisch, vier Breiten), im Adminpanel und im Kontrollzentrum, dass keine Karte, kein Rahmen und kein Kasten an seinem Nachbarn klebt.
+
+**Server und Betrieb:**
+
+- **Schutz gegen Zugriffe beim Serveranbieter (SPEC 16.2, D-660, D-661):** Installation und jedes Update entfernen den QEMU-Gastagenten (`qemu-guest-agent`), sperren seine Unit und schalten cloud-init nach der Einrichtung ab (`/etc/cloud/cloud-init.disabled`) – jeweils nur, wenn es das auf dem Server gibt; auf einem Raspberry Pi oder eigenen Rechner ändert sich nichts. Die Einbruchsprüfung kennt die Sperre.
+- **arm64 (SPEC 16.1, D-662):** Der Installer erkennt amd64 und arm64 selbst, der Server baut die passende Fassung aus den Quellen; alle Abhängigkeiten gibt es für beide. Backups lassen sich zwischen beiden Architekturen in beide Richtungen übertragen. Der VM-Test prüft das auf Wunsch (`POSTEULEN_VM_ARM64=1 npm run test:vm`, dauert wegen der Emulation viele Stunden) mit einem Umzug vom amd64- auf einen arm64-Server und einem Backup zurück.
+
+**Dokumentation und Tests:** Hilfe DE/EN, Regelwissen des Erklärbärs, README DE/EN mit neuem Kapitel „Auf den Schultern von Riesen“ und Abschnitten zu Härtung und Umzug. Neue Tests: `shared/test/v331.test.ts`, `backend/test/v331.test.ts` (Einstellung, Eulenwahl, Härtung in einem eigenen Namensraum), `e2e/v331.spec.ts`, `e2e/spacing-helpers.ts` (eingebunden in `e2e/layout.spec.ts`, `e2e/admin.spec.ts`, `e2e/v080.spec.ts`); der VM-Test prüft Gastagent und cloud-init vor und nach Installation und Update.
+
+**Abhängigkeiten:** `svelte` 5.62.0, Override `minimatch` 11.0.19, Lockfile neu (Stichtag 2026-12-19). Svelte 5.62 meldet `use:`, `class:` und `{@const}` als veraltet; alle Komponenten nutzen jetzt Attachments, Klassen-Objekte und `{const … = $derived(…)}` (D-666). Neuere `typescript`-, `typescript-eslint`-, `three`- und `vite`-Versionen sind jünger als drei Tage oder passen noch nicht zusammen und kommen mit einer späteren Version.
+
+### Hinweise für Betreiber
+
+- **Update wie immer** mit `sudo posteulen-update`. Die Migration `0038` läuft dabei automatisch (neue Spalte `users.owl_order`, Standard „Nach Dienstalter“).
+- **QEMU-Gastagent und cloud-init:** Das Update entfernt `qemu-guest-agent`, falls installiert, sperrt ihn und schaltet cloud-init ab, falls vorhanden. Die Funktion „Root-Passwort zurücksetzen“ in der Konsole des Anbieters wirkt danach nicht mehr – der Zugang per SSH-Schlüssel bleibt unverändert. Vor einem Umzug oder einer Vergrößerung der Festplatte über das Kundenmenü des Anbieters kann cloud-init nötig sein: `sudo rm /etc/cloud/cloud-init.disabled`, danach neu starten; das nächste Update schaltet es wieder ab.
+- **Umzug auf einen arm64-Server (oder zurück):** wie jede Wiederherstellung (README, Abschnitt „Sicherungen“) – auf dem neuen Server installieren, Backup und Geheimnis-Datei einspielen; die Architektur spielt keine Rolle.
+
 ## v3.3.0 – Frischer Wind im Eulenturm
 
 Neue Arten, Küken mit Überbringer, eine Mindestflugzeit, Eulengeschenke der Bots, eine Liveansicht in 3D ohne Kanten, KI über OpenAI oder OpenRouter und freiwillige Fehlerberichte zu nicht lesbaren Briefen (D-645 bis D-659). Eine Migration (`0037_v330.sql`).

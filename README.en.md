@@ -64,6 +64,7 @@ We have PostEulen checked from outside and put every report in full into the fol
 - **One owl, many friends:** your own owls and loan owls fly to up to three recipients one after another – on the shortest route. Every ready owl has a “Write a letter” button in the owl overview; when writing, the owl choice is there at once – it only offers the loan owls of the day if none of your owls can carry the letter. In the correspondence every letter shows below it when it arrived or when you sent it, on which parchment and with which owl; your writing field already looks like your letter. When an owl lands with post, you see it as soon as you open the app.
 - **A team of your own:** at the owl post office you first stand outside – “Enter the owl post office” takes you in, where you see the team of the day at work (by day, at night, decorated in Advent). One of four owl teams is on duty every day – drawn for each account separately, never the same one twice in a row – and you can borrow all of its owls – with values, what they carry and the loan fee (0.1 gold, owls that also carry gold 0.2 gold). There you can also look after your borrowed owls and send them off. At the counter you are greeted and told who is ready to travel, and every loan owl introduces itself with a few words. Once a loan is over, its offer disappears until tomorrow.
 - **Who is ready?** Under “My owls”, all owls that can set off right away are at the top – your own and borrowed ones together, the one you have had longest first; loan owls carry “(loan owl)” after their name. Below are the ones that are travelling or busy, the next to come home first. Below the name of each of your own owls you can see how many kilometres it has flown so far.
+- **Your owls, your order:** In the settings you decide in which order your owls stand throughout the game – by seniority, by owl lore from tawny owl to phoenix, ladies first, each also the other way round, or the swiftest wings at the front, as they feel today.
 - **Step inside:** the Menagerie now has a door too. Inside, the owls sit in wall niches and along the spiral staircase while the keeper sweeps. Above your letters stands a desk by the window – outside the seasons go by, and at night the candles are lit.
 - **Gold with the owl:** if an owl can carry gold and you have enough, it has the button “Send gold” in the owl overview. Bookings and the daily gold are in the settings.
 - **The owl rescue centre:** behind a wooden gate by the stream – with pictures that change with the seasons – sick and injured owls are nursed back to health. If one of your owls falls ill, it moves in there – the next time you drop by, PostEulen shows it to you once with its picture –; under “My owls” you then see its empty perch. Water, stroking, medicine, food and snacks (each once a day, stroking as often as you like) fill its recovery bar until it may go home – if it gets well at night, you see it under the stars. There are also always two wild sick owls waiting – one of a cheaper species that is well again fairly quickly and one of a dearer species that takes a good deal longer; when one leaves, a new one of the same sort follows. Some fly gratefully back into freedom afterwards, some stay with you as a post owl.
@@ -154,7 +155,7 @@ You want to open your own owlery? Go ahead. This guide explains step by step how
 
 The scripts speak German; the admin panel and the bots control centre can be switched to English in the top right corner. The commands below are the same in any language.
 
-Version: **3.3.0** – **chicks** no longer fly themselves, an owl that can carry gold brings them; every leg takes **at least five minutes** (short ones as a natural curve); contacts learn about a **move** by system message; two rare new species only to be had from bots and vouchers (the aviary grows to 23); vouchers and **owl gifts of the bots** also as chicks, with several species and automatic names; the **3D live view** without edges on wide screens and with terrain in the style of the map while satellite pictures are missing; **AI settings** with OpenAI and **OpenRouter** (Zero Data Retention); voluntary **error reports** about letters a device cannot show – and, as with every version, **all dependencies updated**. One migration; what operators should note is in [CHANGELOG.md](CHANGELOG.md) under “Hinweise für Betreiber”.
+Version: **3.3.1** – the **order of your own owls** can be chosen (by seniority, owl lore from tawny owl to phoenix, ladies first, each also the other way round, or the swiftest wings first) and applies throughout the game; installation and every update remove the **QEMU guest agent** and switch off **cloud-init** where present; **arm64 servers** are tested, and backups move between Intel/AMD and ARM in both directions; a new test watches the **spacing** between all cards; new chapter “[Standing on the shoulders of giants](#standing-on-the-shoulders-of-giants)” – and, as with every version, **all dependencies updated**. One migration; what operators should note is in [CHANGELOG.md](CHANGELOG.md) under “Hinweise für Betreiber”.
 
 **In short**
 
@@ -166,7 +167,7 @@ Version: **3.3.0** – **chicks** no longer fly themselves, an owl that can carr
 
 ### 1. Requirements
 
-- A VPS with a freshly installed Debian 13 (amd64 or arm64). At least 1 GB of RAM (2 GB recommended), 1 CPU core, 10 GB of storage recommended (the script only stops below 4 GB of free storage). With less than 2 GB of RAM the script offers to create a swap file so that the build does not fail. PostEulen is explicitly meant for small virtual servers with 1 GB of RAM and a 20 GB disk: the software itself permanently takes only about 0.5 GB (two built versions), plus the database and backups. During an update it briefly needs about 4 GB more (the image sources are downloaded for the build and deleted again afterwards).
+- A VPS with a freshly installed Debian 13, with an Intel/AMD processor (amd64) or an ARM processor (arm64) – the script recognises which build fits by itself; everything PostEulen needs exists for both. At least 1 GB of RAM (2 GB recommended), 1 CPU core, 10 GB of storage recommended (the script only stops below 4 GB of free storage). With less than 2 GB of RAM the script offers to create a swap file so that the build does not fail. PostEulen is explicitly meant for small virtual servers with 1 GB of RAM and a 20 GB disk: the software itself permanently takes only about 0.5 GB (two built versions), plus the database and backups. During an update it briefly needs about 4 GB more (the image sources are downloaded for the build and deleted again afterwards).
 - Your own domain, e.g. `posteulen.de`.
 - Three DNS records (A for IPv4 and – if the server has an IPv6 address – AAAA for IPv6) pointing to the server’s address, plus `www` if you like:
 
@@ -202,6 +203,7 @@ The script only asks what is necessary. All questions can also be answered with 
    - Firewall (ufw): only 22/tcp (SSH), 80/tcp, 443/tcp and 443/udp (HTTP/3) are open – for IPv4 and IPv6 (checked again at every installation and update).
    - Automatic security updates (unattended-upgrades), also for Node.js and Caddy; affected services are restarted automatically afterwards (needrestart).
    - SSH with keys only: only after asking and only if a key is already stored for the logged-in user (protection against locking yourself out). The setting is in `/etc/ssh/sshd_config.d/00-posteulen.conf` so that no other file overrides it; the script checks with `sshd -T` that it really applies.
+   - Protection against access by the server provider: it removes and blocks the QEMU guest agent (`qemu-guest-agent`) – through it the provider could run commands, read files and set passwords inside the running server. It switches cloud-init off after the setup (`/etc/cloud/cloud-init.disabled`), so that the server no longer takes settings or SSH keys from the provider when it starts. Both only if the server has them (a Raspberry Pi or your own computer usually has neither), and again with every update. The provider console's “reset root password” function no longer works afterwards. If moving the server or enlarging its disk through the provider's customer menu ever needs cloud-init again: `sudo rm /etc/cloud/cloud-init.disabled` and reboot (the next update switches it off again). This does not fully protect against a provider with full access to the hardware – it only makes access considerably harder.
 4. It creates the system user `posteulen` and these directories:
 
    | Path | Content |
@@ -388,6 +390,8 @@ Everything that happened after the backup used is lost. Users have to sign in ag
 
 Both ways (A and B) are played through automatically in a Debian 13 VM for every version (`npm run test:vm`).
 
+**Moving between amd64 and arm64:** the database, backups and secrets file do not depend on the processor. Moving from an Intel/AMD server to an ARM server (or the other way round) is therefore simply way B: install on the new server, then put back the secrets file, onion keys and backup as above. On request the VM test plays this through in both directions with an emulated arm64 server (`POSTEULEN_VM_ARM64=1 npm run test:vm`; because of the emulation it takes many hours).
+
 **The bots:** The daily backup additionally puts all bots as a ZIP file into `/var/backups/posteulen/` (`posteulen-bots-…-taeglich.zip`, unencrypted, readable by root only, 7 days). It only contains settings, events and pictures of the bots, no letters of players. After restoring the database backup the bots are back anyway. To move them to another server: upload the file in the control centre under “Export and import”, or put it on the server where the service user can read it, and import it:
 
 ```bash
@@ -514,3 +518,29 @@ Requirement: Node.js 26 (e.g. from <https://deb.nodesource.com> or <https://node
 | `npm run test:vm` | installation and update test in a Debian 13 VM (QEMU/KVM); removes its run folder in `~/.cache/posteulen-vm` afterwards |
 
 Further reading (in German): [SPEC.md](SPEC.md) (full specification with core rules, reading map and technical appendix L), [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md) (decision log, appendix N of the SPEC), [PROMPT.md](PROMPT.md) (build brief for coding agents), [CHANGELOG.md](CHANGELOG.md) (all versions with notes for operators), [audits/](audits/) (external audit reports), [DEPENDENCIES.md](DEPENDENCIES.md) (dependencies with licences).
+
+## Standing on the shoulders of giants
+
+PostEulen is a small project. Almost everything it can do rests on mature free software and open data that others build and maintain with great care – PostEulen merely puts them together. A big thank-you to everyone who works on them, especially:
+
+- **[Debian](https://www.debian.org) and [Linux](https://kernel.org)** – the foundation of every PostEulen server, including the security updates.
+- **[Node.js](https://nodejs.org)** with its built-in **[SQLite](https://sqlite.org)** – runs the server and keeps all data in a single file.
+- **[Fastify](https://fastify.dev)** – the framework of the server interfaces.
+- **[Svelte](https://svelte.dev) and [Vite](https://vite.dev)** – the interface of the app, admin panel and control centre, and the tool that builds it.
+- **[Caddy](https://caddyserver.com) with [Let’s Encrypt](https://letsencrypt.org)** – the web server in front of everything, which fetches and renews the HTTPS certificates by itself.
+- **[Tor](https://www.torproject.org)** – the onion service for everyone who wants to write anonymously.
+- **[libsodium](https://libsodium.org), [OPAQUE](https://github.com/serenity-kit/opaque) (opaque-ke) and [HPKE](https://github.com/dajiaji/hpke-js)** – the end-to-end encryption and the sign-in in which the password never leaves the browser.
+- **[web-push](https://github.com/web-push-libs/web-push)** – notifications without the app stores' push services.
+- **[ALTCHA](https://altcha.org)** – protection against mass registrations without tracking.
+- **[sharp](https://sharp.pixelplumbing.com) with libvips** – turns the painted owl pictures into handy images for every device.
+- **[three.js](https://threejs.org)** – the 3D live view.
+- **[Natural Earth](https://www.naturalearthdata.com) and [GeoNames](https://www.geonames.org)** – countries, coasts and places of the game map and the home search.
+- **[BKG](https://www.bkg.bund.de) and [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)** – aerial pictures and elevations for the live view.
+- **the [tz database](https://www.iana.org/time-zones)** – so that every owl knows when it is night where you live.
+- **[SecLists](https://github.com/danielmiessler/SecLists)** – the list of everyday passwords that PostEulen refuses.
+- **the fonts [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/), [Cinzel Decorative](https://github.com/NDISCOVER/Cinzel), [Dancing Script](https://github.com/googlefonts/DancingScript), [Playwrite DE VA](https://github.com/TypeTogether/Playwrite) and [EB Garamond](https://github.com/octaviopardo/EBGaramond12)** – easy to read, with a touch of parchment.
+- **[age](https://age-encryption.org)** – the encrypted backups.
+- **[OpenSSH](https://www.openssh.com), [ufw](https://launchpad.net/ufw) and [nftables](https://netfilter.org)** – access to and firewall of the server.
+- **[Vitest](https://vitest.dev), [Playwright](https://playwright.dev), [axe-core](https://github.com/dequelabs/axe-core), [ESLint](https://eslint.org), [Prettier](https://prettier.io), [ShellCheck](https://www.shellcheck.net) and [QEMU](https://www.qemu.org)** – the tests that check everything before every version.
+
+All packages with version and licence are listed in [DEPENDENCIES.md](DEPENDENCIES.md) (in German). Thank you!
