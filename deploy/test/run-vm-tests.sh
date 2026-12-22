@@ -128,6 +128,8 @@ echo "Vorige Stufe: ${previous:-keine}"
 
 # v1.4.2: startet eine frische VM (neue Platte); eine laufende wird vorher beendet.
 # v3.3.1: $1 = arm64 startet eine emulierte arm64-VM (UEFI, ohne KVM, entsprechend langsam).
+# CPU-Modell Neoverse N1 (wie ARM-Server bei Hostern): mit „-cpu max“ übersetzte Node 26 in QEMU 10
+# den TypeScript-Code mancher großer Dateien falsch (Syntaxfehler beim Start).
 start_vm() {
   local arch=${1:-amd64} image=$IMAGE tries=60
   [[ $arch == arm64 ]] && image=$IMAGE_ARM64 tries=400
@@ -154,7 +156,7 @@ UD
     -drive "file=$run_dir/seed.iso,media=cdrom")
   if [[ $arch == arm64 ]]; then
     cp "$AAVMF_VARS" "$run_dir/vars.fd"
-    machine=(qemu-system-aarch64 -machine virt -cpu max -accel 'tcg,thread=multi' -smp 4
+    machine=(qemu-system-aarch64 -machine virt -cpu neoverse-n1 -accel 'tcg,thread=multi' -smp 4
       -drive "if=pflash,format=raw,readonly=on,file=$AAVMF_CODE" -drive "if=pflash,format=raw,file=$run_dir/vars.fd"
       -drive "file=$run_dir/seed.iso,if=virtio,format=raw,readonly=on")
   fi
