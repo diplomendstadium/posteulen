@@ -371,6 +371,10 @@ ioc_own_file() {
     "$PE_CADDY_DROPIN")
       cmp -s -- "$file" <(caddy_dropin_text)
       ;;
+    # v3.3.1: die von PostEulen gesperrte Unit des QEMU-Gastagenten (SPEC 16.2).
+    "/etc/systemd/system/$PE_GUEST_AGENT_UNIT")
+      [[ -L $file && $(readlink "$file") == /dev/null ]]
+      ;;
     /etc/systemd/system/posteulen*)
       [[ ! -L $file && -f $release/deploy/systemd/$name ]] && cmp -s -- "$file" "$release/deploy/systemd/$name"
       ;;

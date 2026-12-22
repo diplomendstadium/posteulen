@@ -9,12 +9,18 @@
 # (gut, gut, mit kaputter Migration, mit kaputtem Build) → Szenario deploy/test/vm-scenario.sh
 # in der VM. v1.4.2: danach eine zweite, frische VM für die Installation nur im Tor-Netz
 # (deploy/test/vm-tor-only.sh; überspringen mit POSTEULEN_VM_TOR_ONLY=0, nur sie mit
-# POSTEULEN_VM_MAIN=0).
+# POSTEULEN_VM_MAIN=0). v3.3.1: mit POSTEULEN_VM_ARM64=1 zuletzt eine emulierte arm64-VM, auf die
+# der amd64-Server des Hauptszenarios umzieht (deploy/test/vm-arm64.sh; braucht qemu-system-aarch64
+# und die AAVMF-Firmware, dauert ohne KVM mehrere Stunden).
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 CACHE=${POSTEULEN_VM_CACHE:-$HOME/.cache/posteulen-vm}
 IMAGE_URL=https://cloud.debian.org/images/cloud/trixie/latest
 IMAGE=debian-13-genericcloud-amd64.qcow2
+IMAGE_ARM64=debian-13-genericcloud-arm64.qcow2
+ARM64=${POSTEULEN_VM_ARM64:-0}
+AAVMF_CODE=/usr/share/AAVMF/AAVMF_CODE.no-secboot.fd
+AAVMF_VARS=/usr/share/AAVMF/AAVMF_VARS.fd
 SSH_PORT=${POSTEULEN_VM_SSH_PORT:-2222}
 HTTPS_PORT=${POSTEULEN_VM_HTTPS_PORT:-8443}
 
@@ -24,6 +30,11 @@ fail() { printf '\e[31mFehler:\e[0m %s\n' "$*" >&2; exit 1; }
 command -v qemu-system-x86_64 >/dev/null || fail "qemu-system-x86_64 fehlt."
 command -v xorriso >/dev/null || fail "xorriso fehlt."
 [[ -r /dev/kvm && -w /dev/kvm ]] || fail "Kein Zugriff auf /dev/kvm."
+if [[ $ARM64 == 1 ]]; then
+  command -v qemu-system-aarch64 >/dev/null || fail "qemu-system-aarch64 fehlt (Paket qemu-system-arm)."
+  [[ -r $AAVMF_CODE && -r $AAVMF_VARS ]] || fail "AAVMF-Firmware fehlt (Paket qemu-efi-aarch64)."
+  [[ ${POSTEULEN_VM_MAIN:-1} != 0 ]] || fail "Der Umzug auf arm64 braucht das Hauptszenario (POSTEULEN_VM_MAIN nicht 0)."
+fi
 [[ -z $(git -C "$ROOT" status --porcelain -- .) ]] || echo "Hinweis: Nicht committete Änderungen werden NICHT getestet (nur HEAD)."
 
 mkdir -p "$CACHE"
@@ -31,15 +42,20 @@ cd "$CACHE"
 
 say "Debian-13-Cloud-Image prüfen"
 curl --silent --show-error --fail --location --proto '=https' --proto-redir '=https' -o SHA512SUMS.new "$IMAGE_URL/SHA512SUMS"
-expected=$(awk -v f="$IMAGE" '$2 == f {print $1}' SHA512SUMS.new)
-[[ -n $expected ]] || fail "$IMAGE nicht in SHA512SUMS."
-if [[ ! -f $IMAGE ]] || [[ $(sha512sum "$IMAGE" | cut -d' ' -f1) != "$expected" ]]; then
-  curl --silent --show-error --fail --location --proto '=https' --proto-redir '=https' -o "$IMAGE.part" "$IMAGE_URL/$IMAGE"
-  [[ $(sha512sum "$IMAGE.part" | cut -d' ' -f1) == "$expected" ]] || fail "Prüfsumme des Images stimmt nicht."
-  mv "$IMAGE.part" "$IMAGE"
-fi
+fetch_image() {
+  local image=$1 expected
+  expected=$(awk -v f="$image" '$2 == f {print $1}' SHA512SUMS.new)
+  [[ -n $expected ]] || fail "$image nicht in SHA512SUMS."
+  if [[ ! -f $image ]] || [[ $(sha512sum "$image" | cut -d' ' -f1) != "$expected" ]]; then
+    curl --silent --show-error --fail --location --proto '=https' --proto-redir '=https' -o "$image.part" "$IMAGE_URL/$image"
+    [[ $(sha512sum "$image.part" | cut -d' ' -f1) == "$expected" ]] || fail "Prüfsumme von $image stimmt nicht."
+    mv "$image.part" "$image"
+  fi
+  echo "$image geprüft (SHA-512)."
+}
+fetch_image "$IMAGE"
+[[ $ARM64 == 1 ]] && fetch_image "$IMAGE_ARM64"
 mv SHA512SUMS.new SHA512SUMS
-echo "Image geprüft (SHA-512)."
 
 [[ -f vm_key ]] || ssh-keygen -q -t ed25519 -N '' -f vm_key -C posteulen-vm-test
 # Eigener Signaturschlüssel nur für Test-Tags (v0.6.1: Updates prüfen Signaturen standardmäßig).
@@ -59,7 +75,7 @@ finish() {
   local code=$?
   [[ ${KEEP_VM:-0} == 1 ]] && return
   if [[ -f $run_dir/qemu.pid ]]; then kill "$(cat "$run_dir/qemu.pid")" 2>/dev/null || true; fi
-  cat "$run_dir"/scenario.log "$run_dir"/tor-only.log >"$CACHE/last-run.log" 2>/dev/null || true
+  cat "$run_dir"/scenario.log "$run_dir"/tor-only.log "$run_dir"/arm64.log >"$CACHE/last-run.log" 2>/dev/null || true
   # Bei einem Fehlschlag auch das Ende der VM-Konsole aufheben (der Laufordner wird gelöscht).
   if [[ $code -ne 0 && -f $run_dir/console.log ]]; then
     { echo '--- Ende der VM-Konsole ---'; tail -n 200 "$run_dir/console.log"; } >>"$CACHE/last-run.log"
@@ -111,13 +127,16 @@ previous=$(git -C "$ROOT" describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/nu
 echo "Vorige Stufe: ${previous:-keine}"
 
 # v1.4.2: startet eine frische VM (neue Platte); eine laufende wird vorher beendet.
+# v3.3.1: $1 = arm64 startet eine emulierte arm64-VM (UEFI, ohne KVM, entsprechend langsam).
 start_vm() {
+  local arch=${1:-amd64} image=$IMAGE tries=60
+  [[ $arch == arm64 ]] && image=$IMAGE_ARM64 tries=400
   if [[ -f $run_dir/qemu.pid ]]; then
     kill "$(cat "$run_dir/qemu.pid")" 2>/dev/null || true
     sleep 2
-    rm -f "$run_dir/qemu.pid" "$run_dir/disk.qcow2"
+    rm -f "$run_dir/qemu.pid" "$run_dir/disk.qcow2" "$run_dir/qga.sock"
   fi
-  qemu-img create -q -f qcow2 -b "$CACHE/$IMAGE" -F qcow2 "$run_dir/disk.qcow2" 20G
+  qemu-img create -q -f qcow2 -b "$CACHE/$image" -F qcow2 "$run_dir/disk.qcow2" 20G
   mkdir -p "$run_dir/seed"
   cat >"$run_dir/seed/user-data" <<UD
 #cloud-config
@@ -131,12 +150,21 @@ users:
 UD
   printf 'instance-id: posteulen-%s\nlocal-hostname: posteulen-vm\n' "$(date +%s)" >"$run_dir/seed/meta-data"
   xorriso -as mkisofs -quiet -output "$run_dir/seed.iso" -volid cidata -joliet -rock "$run_dir/seed" 2>/dev/null
-  qemu-system-x86_64 -machine q35,accel=kvm -cpu host -m 2048 -smp 2 \
-    -drive "file=$run_dir/disk.qcow2,if=virtio" -drive "file=$run_dir/seed.iso,media=cdrom" \
+  local -a machine=(qemu-system-x86_64 -machine 'q35,accel=kvm' -cpu host -smp 2
+    -drive "file=$run_dir/seed.iso,media=cdrom")
+  if [[ $arch == arm64 ]]; then
+    cp "$AAVMF_VARS" "$run_dir/vars.fd"
+    machine=(qemu-system-aarch64 -machine virt -cpu max -accel 'tcg,thread=multi' -smp 4
+      -drive "if=pflash,format=raw,readonly=on,file=$AAVMF_CODE" -drive "if=pflash,format=raw,file=$run_dir/vars.fd"
+      -drive "file=$run_dir/seed.iso,if=virtio,format=raw,readonly=on")
+  fi
+  "${machine[@]}" -m 2048 -drive "file=$run_dir/disk.qcow2,if=virtio" \
     -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22,hostfwd=tcp:127.0.0.1:$HTTPS_PORT-:443" \
     -device virtio-net-pci,netdev=n0 -display none -serial "file:$run_dir/console.log" \
+    -chardev "socket,path=$run_dir/qga.sock,server=on,wait=off,id=qga0" -device virtio-serial \
+    -device virtserialport,chardev=qga0,name=org.qemu.guest_agent.0 \
     -daemonize -pidfile "$run_dir/qemu.pid"
-  for _ in $(seq 1 60); do ssh_vm true 2>/dev/null && break; sleep 3; done
+  for _ in $(seq 1 "$tries"); do ssh_vm true 2>/dev/null && break; sleep 3; done
   ssh_vm true || fail "VM per SSH nicht erreichbar (Ende der Konsole in $CACHE/last-run.log)."
   echo "VM läuft."
 }
@@ -158,9 +186,15 @@ if [[ ${POSTEULEN_VM_MAIN:-1} != 0 ]]; then
   scp -q -i "$CACHE/vm_key" -P "$SSH_PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
     "$run_dir/posteulen.bundle" "$ROOT/deploy/test/vm-scenario.sh" debian@127.0.0.1:/var/tmp/
   set +e
-  ssh_vm "sudo bash /var/tmp/vm-scenario.sh '$version' '$previous'" 2>&1 | tee "$run_dir/scenario.log"
+  kit_flag=''
+  [[ $ARM64 == 1 ]] && kit_flag=umzug
+  ssh_vm "sudo bash /var/tmp/vm-scenario.sh '$version' '$previous' '$kit_flag'" 2>&1 | tee "$run_dir/scenario.log"
   status=${PIPESTATUS[0]}
   set -e
+  if [[ $ARM64 == 1 ]]; then
+    scp -q -r -i "$CACHE/vm_key" -P "$SSH_PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+      debian@127.0.0.1:/var/tmp/umzug "$run_dir/umzug" || { echo "✘ Paket für den Umzug auf arm64 fehlt."; status=1; }
+  fi
 
   say "Zugriff von außen (Host → VM)"
   if curl --silent --insecure --max-time 10 --resolve "posteulen.test:$HTTPS_PORT:127.0.0.1" "https://posteulen.test:$HTTPS_PORT/api/health" | grep -q '"status":"ok"'; then
@@ -189,6 +223,27 @@ if [[ ${POSTEULEN_VM_TOR_ONLY:-1} != 0 ]]; then
   ssh_vm "sudo bash /var/tmp/vm-tor-only.sh '$version'" 2>&1 | tee "$run_dir/tor-only.log"
   [[ ${PIPESTATUS[0]} -eq 0 ]] || status=1
   set -e
+fi
+
+# v3.3.1: Umzug auf einen arm64-Server – und eine dort geschriebene Datenbank zurück auf amd64.
+if [[ $ARM64 == 1 && -d $run_dir/umzug ]]; then
+  say "Emulierte arm64-VM: Umzug vom amd64-Server (dauert mehrere Stunden)"
+  start_vm arm64
+  scp -q -r -i "$CACHE/vm_key" -P "$SSH_PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+    "$run_dir/posteulen.bundle" "$ROOT/deploy/test/vm-arm64.sh" "$run_dir/umzug" debian@127.0.0.1:/var/tmp/
+  rm -rf "$run_dir/umzug"
+  set +e
+  ssh_vm "sudo bash /var/tmp/vm-arm64.sh '$version'" 2>&1 | tee "$run_dir/arm64.log"
+  [[ ${PIPESTATUS[0]} -eq 0 ]] || status=1
+  set -e
+  if scp -q -i "$CACHE/vm_key" -P "$SSH_PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+    debian@127.0.0.1:/var/tmp/arm64.sqlite "$run_dir/arm64.sqlite" &&
+    node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1],{readOnly:true});const r=d.prepare('PRAGMA integrity_check').get();const n=d.prepare('SELECT count(*) AS n FROM users').get().n;process.exit(Object.values(r)[0]==='ok'&&n>0?0:1)" "$run_dir/arm64.sqlite"; then
+    echo "✔ Datenbank des arm64-Servers auf amd64 lesbar (integrity_check, Konten da)." | tee -a "$run_dir/arm64.log"
+  else
+    echo "✘ Datenbank des arm64-Servers auf amd64 nicht lesbar." | tee -a "$run_dir/arm64.log"
+    status=1
+  fi
 fi
 
 echo

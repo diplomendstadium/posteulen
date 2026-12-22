@@ -201,6 +201,9 @@ install -d /etc/needrestart/conf.d
 printf "# Von PostEulen: betroffene Dienste nach Updates automatisch neu starten.\n\$nrconf{restart} = 'a';\n" >/etc/needrestart/conf.d/posteulen.conf
 ok "Automatische Sicherheitsupdates eingerichtet."
 
+# v3.3.1: QEMU-Gastagent entfernen, cloud-init abschalten – nur, wo es sie gibt (SPEC 16.2).
+hoster_protection
+
 # Firewall: nur SSH, HTTP, HTTPS (inkl. HTTP/3). v1.4.2: Tor-only nur SSH – Tor verbindet sich
 # selbst nach außen, die Onion-Seiten brauchen keinen offenen Port.
 ufw allow 22/tcp >/dev/null

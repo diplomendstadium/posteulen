@@ -4,6 +4,8 @@
 set -euo pipefail
 base=$1
 previous=${2:-}
+# v3.3.1: „umzug“ = am Ende das Paket für den Umzug auf arm64 ablegen (vm-arm64.sh).
+export_kit=${3:-}
 v1="v$base-vmtest.1" v2="v$base-vmtest.2" v3="v$base-vmtest.3" v4="v$base-vmtest.4"
 # Unsigniert bzw. ein signiertes Tag unter fremdem Namen (v0.6.1: beides muss scheitern).
 unsigned="v$base-vmtest.0" renamed="v$base-vmtest.00"
@@ -232,6 +234,19 @@ lean_checks() {
   check "npm-Cache des Builds geleert ($1)" test ! -e /var/cache/posteulen/npm
   echo "   Belegung ($1): $(du -sh /opt/posteulen | cut -f1) unter /opt/posteulen, $(du -sh /opt/posteulen/current/ | cut -f1) aktives Release"
 }
+# v3.3.1: Schutz gegen Zugriffe beim Serveranbieter (SPEC 16.2) – der Gastagent lief vorher
+# wirklich (virtio-serial in run-vm-tests.sh), danach ist er weg und gesperrt, cloud-init ist aus,
+# und die Prüfung auf Einbruchsspuren meldet die gesperrte Unit nicht.
+has_hoster_protection() { grep -q 'hoster_protection' /opt/posteulen/current/deploy/lib.sh 2>/dev/null; }
+hoster_protected() {
+  [[ $(dpkg-query -W -f='${db:Status-Status}' qemu-guest-agent 2>/dev/null) != installed ]] &&
+    [[ $(readlink /etc/systemd/system/qemu-guest-agent.service) == /dev/null ]] &&
+    ! systemctl is-active --quiet qemu-guest-agent.service &&
+    [[ -f /etc/cloud/cloud-init.disabled ]]
+}
+ioc_ignores_mask() {
+  systemctl start posteulen-ioc.service && ! grep -q 'qemu-guest-agent' /var/lib/posteulen-status/ioc
+}
 account_registered=0
 wait_delivered() {
   local _
@@ -253,7 +268,9 @@ diag() {
   journalctl -u posteulen --no-pager -n 15 | sed 's/^/   journal: /'
 }
 
-apt-get update -qq && apt-get install -y -qq git >/dev/null
+apt-get update -qq && apt-get install -y -qq git qemu-guest-agent >/dev/null
+systemctl start qemu-guest-agent.service || true
+check "QEMU-Gastagent läuft vor der Installation (Ausgangslage)" systemctl is-active --quiet qemu-guest-agent.service
 git clone --quiet --bare /var/tmp/posteulen.bundle /srv/posteulen.git
 # v1.2.1: Platz für den Test lassen (das Bundle mit allen Bildern ist gut 1,5 GB groß).
 rm -f /var/tmp/posteulen.bundle
@@ -288,6 +305,10 @@ if [[ -n $previous ]]; then
   # v1.4.1: die einmalige Umstellung – das frühere Update-Repository ist weg, alte Releases sind
   # verkleinert bzw. entfernt.
   lean_checks "Update von $previous"
+  if has_hoster_protection; then
+    check "QEMU-Gastagent entfernt und gesperrt, cloud-init aus (Update von $previous)" hoster_protected
+    check "Einbruchsprüfung meldet die gesperrte Unit nicht" ioc_ignores_mask
+  fi
 else
   echo "── 1. Frische Installation ($v1)"
   git -C /root/posteulen checkout --quiet "$v1"
@@ -297,6 +318,7 @@ else
   echo "   Dauer: $(($(date +%s) - start)) s"
   check "Version $v1 antwortet" test "$(api_version)" = "${v1#v}"
   lean_checks "Installation"
+  has_hoster_protection && check "QEMU-Gastagent entfernt und gesperrt, cloud-init aus (Installation)" hoster_protected
 fi
 git -C /root/posteulen checkout --quiet "$v1"
 if has_account_support; then
@@ -584,6 +606,15 @@ if [[ -n $onion_before ]]; then
   fi
   check "Tor läuft auf dem neuen Server" tor_running
   check "Onion-Seite antwortet auf dem neuen Server" onion_local
+fi
+# v3.3.1: was die README außerhalb des Servers zu sichern verlangt, für den Umzug auf einen
+# arm64-Server (run-vm-tests.sh holt es ab), dazu Konto-Zustand und Onion-Adressen zum Vergleich.
+if [[ $export_kit == umzug ]]; then
+  kit=/var/tmp/umzug
+  rm -rf "$kit" && install -d -m 0700 -o debian "$kit"
+  cp "$rescue"/* /root/vmtest-account.json "$kit/"
+  printf '%s %s %s\n' "$(onion)" "$(onion_of admin)" "$(onion_of bots)" >"$kit/onion-hosts"
+  chown -R debian "$kit"
 fi
 rm -rf "$rescue"
 

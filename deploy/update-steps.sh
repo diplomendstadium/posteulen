@@ -24,6 +24,9 @@ if ! command -v tor >/dev/null 2>&1; then
   fi
 fi
 
+# v3.3.1: Schutz gegen Zugriffe beim Serveranbieter (SPEC 16.2) – auch auf bestehenden Servern.
+hoster_protection
+
 # Node.js-Hauptversion sicherstellen (falls eine spätere Version sie anhebt, reicht es,
 # PE_NODE_MAJOR in lib.sh zu ändern; install.sh richtet die Quelle passend ein).
 current_major=$(node --version | sed -E 's/^v([0-9]+).*/\1/')

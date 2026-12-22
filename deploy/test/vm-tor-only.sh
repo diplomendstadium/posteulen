@@ -68,6 +68,9 @@ check "service.env: Tor-only mit Onion-Adresse, ohne Domain" env_tor_only
 check "Caddyfile: nur die drei Onion-Seiten, kein HTTPS" caddy_onion_only
 check "Keine offenen Web-Ports (80, 443)" no_web_ports
 check "Firewall: nur SSH" firewall_ssh_only
+# v3.3.1: auch hier kein Gastagent und kein cloud-init mehr (SPEC 16.2).
+check "QEMU-Gastagent gesperrt, cloud-init aus" bash -c \
+  "[[ \$(readlink /etc/systemd/system/qemu-guest-agent.service) == /dev/null && -f /etc/cloud/cloud-init.disabled ]]"
 check "Onion-Listener nur auf 127.0.0.1" onion_loopback_only
 check "Adminpanel im Tor-Netz antwortet lokal" health_of onion-admin 3006 admin
 check "Bots-Kontrollzentrum im Tor-Netz antwortet lokal" health_of onion-bots 3007 bots

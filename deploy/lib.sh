@@ -530,6 +530,44 @@ apply_ssh_hardening() {
   return 0
 }
 
+# v3.3.1: Schutz gegen Zugriffe beim Serveranbieter (SPEC 6, 16.2). Über den QEMU-Gastagenten
+# kann der Hypervisor im laufenden Server Befehle ausführen, Dateien lesen und Passwörter setzen;
+# cloud-init übernähme bei jedem Start Einstellungen und SSH-Schlüssel aus der Metadatenquelle
+# des Anbieters. Beides braucht PostEulen nach der Ersteinrichtung nicht.
+readonly PE_GUEST_AGENT_PKG=qemu-guest-agent
+readonly PE_GUEST_AGENT_UNIT=qemu-guest-agent.service
+readonly PE_CLOUD_INIT_OFF=/etc/cloud/cloud-init.disabled
+
+guest_agent_installed() {
+  [[ $(dpkg-query -W -f='${db:Status-Status}' "$PE_GUEST_AGENT_PKG" 2>/dev/null) == installed ]]
+}
+
+# Entfernt den Gastagenten und sperrt seine Unit (eine spätere Paketinstallation startet ihn so
+# nicht), schaltet cloud-init ab – jeweils nur, wo es das gibt (ein Raspberry Pi oder ein
+# eigener Rechner hat meist beides nicht; dann geschieht nichts). Idempotent, bei jeder
+# Installation und jedem Update. Die von cloud-init beim ersten Start geschriebene
+# Netzkonfiguration bleibt. Ein Fehler hält nichts auf, er erscheint als Hinweis.
+hoster_protection() {
+  if guest_agent_installed; then
+    if DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq "$PE_GUEST_AGENT_PKG" >/dev/null 2>&1; then
+      ok "QEMU-Gastagent entfernt (darüber könnte der Serveranbieter im Server Befehle ausführen)."
+    else
+      notice "Der QEMU-Gastagent ließ sich nicht entfernen." \
+        "Von Hand: „sudo apt-get purge qemu-guest-agent“."
+    fi
+  fi
+  if [[ ! -L /etc/systemd/system/$PE_GUEST_AGENT_UNIT ]] && command -v systemctl >/dev/null 2>&1; then
+    systemctl mask "$PE_GUEST_AGENT_UNIT" >/dev/null 2>&1 || true
+  fi
+  if [[ -d /etc/cloud && ! -e $PE_CLOUD_INIT_OFF ]]; then
+    printf '%s\n' "# Von PostEulen: cloud-init nach der Ersteinrichtung abgeschaltet (SPEC 16.2)." \
+      "# Löschen schaltet es wieder ein (z. B. vor einem Umzug oder einer Vergrößerung der Festplatte)." \
+      >"$PE_CLOUD_INIT_OFF"
+    chmod 0644 "$PE_CLOUD_INIT_OFF"
+    ok "cloud-init abgeschaltet (übernimmt keine Einstellungen des Serveranbieters mehr)."
+  fi
+}
+
 # v3.2.0 (Audit S-17): eine Adresse ohne Zugangsdaten (https://nutzer:token@host → https://***@host).
 redact_url() {
   sed -E 's#(://)[^/@]*@#\1***@#' <<<"$1"
