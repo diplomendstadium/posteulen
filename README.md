@@ -346,9 +346,10 @@ Bots-Kontrollzentrum: anmelden, einen Bot anlegen, Wohnort und Eule einstellen, 
    sudo install -m 0600 posteulen-secrets.json /etc/posteulen/secrets.json
    ```
 
-   Ebenso die Onion-Schlüssel, damit der neue Server dieselben Onion-Adressen bekommt:
+   Ebenso die Onion-Schlüssel, damit der neue Server dieselben Onion-Adressen bekommt (auf einem frischen Server zuerst `age` installieren):
 
    ```bash
+   sudo apt update && sudo apt install -y age
    sudo age --decrypt --identity posteulen-backup-schluessel.txt posteulen-onion-JJJJMMTTTHHMMSSZ-taeglich.tar.age \
         | sudo tar -x -C /etc/posteulen
    ```

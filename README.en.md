@@ -349,9 +349,10 @@ Bots control centre: sign in, create a bot, set home and owl, activate it and pl
    sudo install -m 0600 posteulen-secrets.json /etc/posteulen/secrets.json
    ```
 
-   Do the same with the onion keys so that the new server gets the same onion addresses:
+   Do the same with the onion keys so that the new server gets the same onion addresses (on a fresh server, install `age` first):
 
    ```bash
+   sudo apt update && sudo apt install -y age
    sudo age --decrypt --identity posteulen-backup-schluessel.txt posteulen-onion-YYYYMMDDTHHMMSSZ-taeglich.tar.age \
         | sudo tar -x -C /etc/posteulen
    ```

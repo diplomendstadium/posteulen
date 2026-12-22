@@ -58,6 +58,8 @@ check "Sicherung, Geheimnis-Datei und Backup-Schlüssel vom amd64-Server da" \
 # Schritt 1 der readme: Geheimnis-Datei und Onion-Schlüssel vor der Installation zurücklegen.
 install -d -m 0700 /etc/posteulen
 install -m 0600 "$kit/posteulen-secrets.json" /etc/posteulen/secrets.json
+# Auf einem frischen Server fehlt age noch (README: zuerst installieren).
+apt-get install -y -qq age >/dev/null
 [[ -n $onion_kit ]] && age --decrypt --identity "$kit/posteulen-backup-schluessel.txt" "$onion_kit" | tar -x -C /etc/posteulen
 old_pub=$(sed -n 's/^# public key: //p' "$kit/posteulen-backup-schluessel.txt")
 # Schritt 2: aus dem kleinen Startklon installieren, mit dem bisherigen öffentlichen Backup-Schlüssel.
