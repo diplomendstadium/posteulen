@@ -64,6 +64,8 @@ old_pub=$(sed -n 's/^# public key: //p' "$kit/posteulen-backup-schluessel.txt")
 git clone --quiet --depth=1 --filter=blob:none --sparse --branch "$v1" file:///srv/posteulen.git /root/posteulen
 git -C /root/posteulen sparse-checkout set deploy
 start=$(date +%s)
+# Emuliert startet der Server viel langsamer: bis zu 20 Minuten auf den Health-Endpunkt warten.
+export POSTEULEN_HEALTH_TRIES=600
 check "install.sh auf arm64 mit geretteter Geheimnis-Datei" /root/posteulen/deploy/install.sh --domain "$DOMAIN" \
   --test-mode --yes --repo file:///srv/posteulen.git --ref "$v1" --ssh-hardening ja --backup-pubkey "$old_pub"
 echo "   Dauer (emuliert): $(($(date +%s) - start)) s"
@@ -78,7 +80,7 @@ rm -f /tmp/restore.sqlite
 check "posteulen-cli migrate" posteulen-cli migrate
 check "posteulen-cli check nach dem Umzug" posteulen-cli check
 systemctl start posteulen
-sleep 3
+for _ in $(seq 1 240); do [[ -n $(api_version) ]] && break; sleep 5; done
 check "Version $v1 antwortet" test "$(api_version)" = "${v1#v}"
 check "Daten vom amd64-Server da" has_marker
 install -m 0600 "$kit/vmtest-account.json" /root/vmtest-account.json

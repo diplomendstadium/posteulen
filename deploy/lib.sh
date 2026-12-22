@@ -298,12 +298,12 @@ health_check_tor() {
     warn "Die Onion-Adressen fehlen – Tor ist nicht eingerichtet."
     return 1
   fi
-  for attempt in $(seq 1 30); do
+  for attempt in $(seq 1 "$PE_HEALTH_TRIES"); do
     if curl "${curl_opts[@]}" -H "Host: $onion" "http://127.0.0.1:$PE_ONION_LISTEN_PORT/api/health" >/dev/null 2>&1 &&
       curl "${curl_opts[@]}" -H "Host: $onion_admin" "http://127.0.0.1:$PE_ONION_ADMIN_LISTEN_PORT/api/health" >/dev/null 2>&1; then
       break
     fi
-    [[ $attempt -eq 30 ]] && { warn "Health-Endpunkt antwortet nicht."; return 1; }
+    [[ $attempt -eq $PE_HEALTH_TRIES ]] && { warn "Health-Endpunkt antwortet nicht."; return 1; }
     sleep 2
   done
   for target in "$onion $PE_ONION_LISTEN_PORT" "$onion_admin $PE_ONION_ADMIN_LISTEN_PORT"; do
@@ -321,6 +321,11 @@ health_check_tor() {
   ok "Funktionsprüfung bestanden: Onion-Seiten von App und Verwaltung, Health-Endpunkt und Sicherheits-Header."
 }
 
+# Versuche im Abstand von 2 Sekunden, bis der Health-Endpunkt antworten muss. v3.3.1: Der VM-Test
+# einer emulierten arm64-VM (rund 37-mal langsamer) setzt POSTEULEN_HEALTH_TRIES höher.
+PE_HEALTH_TRIES=${POSTEULEN_HEALTH_TRIES:-30}
+[[ $PE_HEALTH_TRIES =~ ^[1-9][0-9]{0,3}$ ]] || PE_HEALTH_TRIES=30
+
 # Funktionsprüfung über HTTPS (SPEC 16.2 Schritt 5). $1 = Domain, $2 = Testmodus (0|1).
 # v1.4.2: Auf einer Tor-only-Instanz über die Onion-Seiten.
 health_check() {
@@ -334,12 +339,12 @@ health_check() {
     local ca=/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt
     [[ -f $ca ]] && curl_opts+=(--cacert "$ca") || curl_opts+=(--insecure)
   fi
-  for attempt in $(seq 1 30); do
+  for attempt in $(seq 1 "$PE_HEALTH_TRIES"); do
     if curl "${curl_opts[@]}" "https://$domain/api/health" >/dev/null 2>&1 &&
       curl "${curl_opts[@]}" "https://admin.$domain/api/health" >/dev/null 2>&1; then
       break
     fi
-    [[ $attempt -eq 30 ]] && { warn "Health-Endpunkt antwortet nicht."; return 1; }
+    [[ $attempt -eq $PE_HEALTH_TRIES ]] && { warn "Health-Endpunkt antwortet nicht."; return 1; }
     sleep 2
   done
   for host in "$domain" "admin.$domain"; do
