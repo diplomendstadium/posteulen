@@ -9,6 +9,7 @@ import {
 } from './fixtures.ts';
 import { registerViaUi } from './account-helpers.ts';
 import { shoot } from './screenshot-helpers.ts';
+import { expectRoomBetweenBoxes } from './spacing-helpers.ts';
 import { sampleReport } from '../shared/test/diagnosis-fixture.ts';
 
 test.describe.configure({ mode: 'serial' });
@@ -80,6 +81,10 @@ test.describe('Adminpanel (Stufe 1, SPEC 13)', () => {
     expect(
       await dashboard.evaluate((element) => parseFloat(getComputedStyle(element).marginBottom)),
     ).toBeGreaterThan(10);
+    // v3.3.1: room between all cards of the panel, also those added later (spacing-helpers.ts).
+    await expect(page.getByTestId('admin-tor')).toBeVisible();
+    await expect(page.getByTestId('ai-settings')).toBeVisible();
+    await expectRoomBetweenBoxes(page, 'Adminpanel');
     const cpu = page.getByRole('meter', { name: 'Prozessor (Ø 7 Tage)' });
     const ram = page.getByRole('meter', { name: 'Arbeitsspeicher (Ø 7 Tage)' });
     await expect(cpu).toHaveAttribute('aria-valuetext', 'noch keine Messwerte');

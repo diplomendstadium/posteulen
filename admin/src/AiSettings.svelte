@@ -169,6 +169,11 @@
 </section>
 
 <style>
+  /* v3.3.1: every card keeps its distance to the next one itself (PROMPT „Abstände“). */
+  section {
+    margin-bottom: 1.5rem;
+  }
+
   .choice {
     border: none;
     padding: 0;

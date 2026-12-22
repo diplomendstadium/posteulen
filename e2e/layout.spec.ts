@@ -2,11 +2,13 @@
  * Layout at many screen widths (v0.6, SPEC 14: responsive from 320 px to desktop): no page
  * scrolls sideways and no text sticks out of its box – in German and English, with long
  * names and owls in many states (loan owl, sick owl with all buttons, chicks to give away).
+ * v3.3.1: and no card or frame sticks to the box above or below it (spacing-helpers.ts).
  */
 import { expect, type Page } from '@playwright/test';
 import { test } from './fixtures.ts';
 import { borrowViaUi, registerViaUi, uniqueName } from './account-helpers.ts';
 import { closeChickNotice, hatchChicks, makeSick, setGold } from './db-helpers.ts';
+import { crampedBoxes } from './spacing-helpers.ts';
 
 // v0.7.1: four widths – smallest phone, usual phone, tablet, desktop.
 const DEFAULT_WIDTHS = [320, 390, 768, 1440];
@@ -93,6 +95,8 @@ async function checkPages(
       await page.waitForTimeout(150);
       for (const problem of await overflows(page))
         found.push(`${language} ${width}px ${path}: ${problem}`);
+      for (const problem of await crampedBoxes(page))
+        found.push(`${language} ${width}px ${path}: no room: ${problem}`);
     }
   }
   return found;

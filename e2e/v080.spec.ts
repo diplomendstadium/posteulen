@@ -8,6 +8,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { BOTS_URL, expect, test } from './fixtures.ts';
 import { registerViaUi } from './account-helpers.ts';
+import { expectRoomBetweenBoxes } from './spacing-helpers.ts';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -46,6 +47,9 @@ test.describe('Bots-Kontrollzentrum (v0.8)', () => {
     await expect(page.getByRole('heading', { name: 'Bots', exact: true })).toBeVisible({
       timeout: 30_000,
     });
+    // v3.3.1: room between all cards of the control centre (spacing-helpers.ts).
+    await expect(page.getByTestId('two-factor')).toBeVisible();
+    await expectRoomBetweenBoxes(page, 'Kontrollzentrum');
 
     // v0.8.3: the map of the game with its controls; every time in the device's time zone.
     const map = page.getByRole('application', { name: 'Weltkarte mit Bot-Eulen' });
@@ -72,6 +76,10 @@ test.describe('Bots-Kontrollzentrum (v0.8)', () => {
     await page.getByRole('button', { name: 'Bot anlegen' }).click();
     await expect(page.getByRole('heading', { name: /Kapitän Ahoi/ })).toBeVisible();
     await expect(page.getByText(/Für die Aktivierung fehlt noch/)).toBeVisible();
+    for (const tab of await page.getByRole('tab').all()) {
+      await tab.click();
+      await expectRoomBetweenBoxes(page, `Kontrollzentrum, Reiter ${await tab.textContent()}`);
+    }
 
     await page.getByRole('tab', { name: 'Einstellungen' }).click();
     await page

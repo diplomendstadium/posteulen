@@ -186,7 +186,7 @@
     {/if}
     <ErrorText message={homeError} />
     <button
-      class="button"
+      class="button save-home"
       type="button"
       disabled={!home || busy || !status.online}
       onclick={() => void saveHome()}
@@ -231,6 +231,11 @@
     width: 100%;
     max-width: 24rem;
     margin-bottom: 0.75rem;
+  }
+
+  /* v3.3.1: room between the map and the button on phones (SPEC 14). */
+  .save-home {
+    margin-top: 0.75rem;
   }
 
   .pin {
