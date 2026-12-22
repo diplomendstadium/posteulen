@@ -175,6 +175,13 @@ test.describe('Version 3.3.0: Liveansicht in 3D', () => {
     await open3d(page);
     const motion = page.getByTestId('live-motion');
     await expect(motion).toContainText('mit 25 km/h');
+    // v3.3.1: the first pictures fade in (0.9 s, SPEC 8.14) – under full load of the parallel run
+    // they can take a few frames longer; the corners are judged once they are there.
+    const green = (colour: { g: number; b: number }) => colour.g > colour.b + 8 && colour.g > 90;
+    for (let frame = 0; frame < 20; frame++) {
+      if ((await stageColours(page, await corners(page))).every(green)) break;
+      await page.clock.runFor(500);
+    }
     const directions = new Set<string>();
     for (let step = 0; step < 6; step++) {
       directions.add((await motion.textContent()) ?? '');
