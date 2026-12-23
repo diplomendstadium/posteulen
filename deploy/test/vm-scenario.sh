@@ -431,6 +431,9 @@ if has_tor_support; then
 fi
 
 echo "── 2. Zweiter Lauf überschreibt nichts"
+# v3.3.2: Der Tor-Helfer prüft nach dem Umschalten noch die Onion-Adresse und hält so lange die
+# Update-Sperre; install.sh wartet nicht darauf, sondern bricht mit einem Hinweis ab.
+flock -w 900 /run/posteulen-update.lock true
 sql "INSERT INTO settings (key, value) VALUES ('vmtest-marker', 'bleibt')" >/dev/null
 printf '# lokale Anpassung\n' >>/etc/posteulen/local/admin-00-leer.caddy
 before=$(fingerprint)
