@@ -3,6 +3,7 @@ import { generateIdentity, type IdentityKeys } from '../src/crypto/keypackage.ts
 import {
   ciphertextBytes,
   openLetter,
+  openStoredLetter,
   sealLetter,
   sealUnchecked,
   type LetterMeta,
@@ -351,5 +352,83 @@ describe('vault helpers', () => {
     const entry = bindKeys(null, C, keysOf(carol), 1).entry;
     const blob = await sealVaultEntry(vaultKey, A, 1, entry);
     await expect(openVaultEntry(vaultKey, A, B, 1, blob)).rejects.toThrow();
+  });
+});
+
+describe('old cover letters of chicks (SPEC 5.8, old stock)', () => {
+  const input = (
+    server: LetterMeta,
+    sealed: { ciphertext: Uint8Array; wrapRecipient: Uint8Array },
+    signer = alice,
+  ): Parameters<typeof openLetter>[0] => ({
+    server,
+    role: 'recipient',
+    ownUserId: B,
+    ownX25519Secret: bob.x25519Secret,
+    ownX25519Public: bob.x25519Public,
+    senderEd25519Publics: [signer.ed25519Public],
+    ciphertext: sealed.ciphertext,
+    wrap: sealed.wrapRecipient,
+  });
+
+  it('opens one sealed as an owl and stored as a chick, for both sides', async () => {
+    const stored = meta({ kind: 'cover_chick' });
+    const sealed = await seal(meta({ kind: 'cover_owl' }), 'Pass gut auf Flaum auf!');
+    // The bug: the kind is bound to the ciphertext, the plain check fails with „decrypt“.
+    expect(await openLetter(input(stored, sealed))).toEqual({ ok: false, reason: 'decrypt' });
+    expect(await openStoredLetter(input(stored, sealed))).toMatchObject({
+      ok: true,
+      text: 'Pass gut auf Flaum auf!',
+    });
+    expect(
+      await openStoredLetter({
+        ...input(stored, sealed),
+        role: 'sender',
+        ownUserId: A,
+        ownX25519Secret: alice.x25519Secret,
+        ownX25519Public: alice.x25519Public,
+        wrap: sealed.wrapSender,
+      }),
+    ).toMatchObject({ ok: true });
+  });
+
+  it('opens a rightly sealed one as before', async () => {
+    const m = meta({ kind: 'cover_chick' });
+    expect(await openStoredLetter(input(m, await seal(m, 'Hallo')))).toMatchObject({ ok: true });
+  });
+
+  it('keeps every other check: signature, send time, IDs, damage', async () => {
+    const stored = meta({ kind: 'cover_chick' });
+    const sealed = await seal(meta({ kind: 'cover_owl' }), 'Hallo');
+    expect(await openStoredLetter(input(stored, sealed, carol))).toEqual({
+      ok: false,
+      reason: 'signature',
+    });
+    expect(await openStoredLetter(input({ ...stored, sentAt: stored.sentAt + 1 }, sealed))).toEqual(
+      { ok: false, reason: 'metadata' },
+    );
+    expect(await openStoredLetter(input({ ...stored, senderId: C }, sealed))).toEqual({
+      ok: false,
+      reason: 'decrypt',
+    });
+    const damaged = sealed.ciphertext.slice();
+    damaged[100] = (damaged[100] ?? 0) ^ 1;
+    expect(await openStoredLetter(input(stored, { ...sealed, ciphertext: damaged }))).toEqual({
+      ok: false,
+      reason: 'decrypt',
+    });
+  });
+
+  it('accepts no other kind in place of another', async () => {
+    const kinds = ['letter', 'cover_gold', 'cover_owl', 'cover_chick'] as const;
+    for (const sealedAs of kinds) {
+      const sealed = await seal(meta({ kind: sealedAs }), 'Hallo');
+      for (const storedAs of kinds) {
+        const opened = await openStoredLetter(input(meta({ kind: storedAs }), sealed));
+        const accepted =
+          storedAs === sealedAs || (storedAs === 'cover_chick' && sealedAs === 'cover_owl');
+        expect([storedAs, sealedAs, opened.ok]).toEqual([storedAs, sealedAs, accepted]);
+      }
+    }
   });
 });

@@ -102,7 +102,7 @@ export function carrierOf(
 /** v0.8.2: technical reasons of an unreadable letter for the error log (SPEC 13 item 7). */
 const UNREADABLE_CAUSES: Readonly<Record<string, string>> = {
   decrypt:
-    'Entschlüsselung fehlgeschlagen: Der verpackte Briefschlüssel (HPKE) oder das Chiffrat (XChaCha20-Poly1305) ließ sich mit dem Schlüssel des Empfängers nicht öffnen – Authentifizierung gescheitert.',
+    'Entschlüsselung fehlgeschlagen: Der Briefschlüssel (HPKE) ließ sich öffnen, der Inhalt (XChaCha20-Poly1305) aber nicht – das Chiffrat oder die daran gebundenen Angaben (Absender, Empfänger, Brief-ID, Briefart, Pergament) sind nicht die, mit denen der Brief versiegelt wurde.',
   signature:
     'Signaturprüfung fehlgeschlagen: Die Ed25519-Signatur passt zu keinem bekannten Schlüssel des Absenders (Schlüsselwechsel, veralteter Kontakt-Tresor oder veränderter Brief).',
   metadata:
@@ -110,7 +110,7 @@ const UNREADABLE_CAUSES: Readonly<Record<string, string>> = {
   format: 'Der entschlüsselte Inhalt hat ein ungültiges Format (Signatur oder Rahmen fehlt).',
   length: 'Das Chiffrat hat eine Länge, die zu keinem Pergament passt.',
   too_long: 'Der entschlüsselte Text ist länger als das Pergament erlaubt.',
-  key: 'Der verpackte Briefschlüssel hat eine ungültige Länge oder gehört zu einem anderen Schlüsselpaar.',
+  key: 'Der verpackte Briefschlüssel (HPKE) ließ sich nicht öffnen: Er hat eine ungültige Länge oder gehört zu einem anderen Schlüsselpaar oder Brief.',
   not_for_me: 'Der Brief ist laut Server nicht an dieses Konto gerichtet.',
   not_mine: 'Der Brief ist laut Server nicht von diesem Konto.',
   missing: 'Chiffrat oder verpackter Schlüssel fehlen in der Antwort des Servers.',
@@ -120,6 +120,9 @@ const UNREADABLE_CAUSES: Readonly<Record<string, string>> = {
     'Der Server lieferte einen unverschlüsselten Brief in einem Gespräch mit einer Person, deren Schlüssel im Kontakt-Tresor gebunden sind. Nur Bots schreiben unverschlüsselt – der Brief wurde nicht angezeigt (möglicher Eingriff am Server).',
   unknown: 'Unbekannte Ursache (ältere App-Version ohne Angabe des Grundes).',
 };
+
+/** Reasons that depend on the sender's keys in the recipient's vault (SPEC 5.7). */
+const UNREADABLE_CONTACT_KEYS: ReadonlySet<string> = new Set(['signature', 'no_keys']);
 
 /**
  * v3.0: `?more=<n>` – the cellar button was tapped n times, each reaching 30 letters further back
@@ -467,8 +470,7 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
         severity: 'error',
         what: 'Ein Gerät konnte einen empfangenen Brief nicht anzeigen.',
         cause: UNREADABLE_CAUSES[body.reason ?? 'unknown'] ?? UNREADABLE_CAUSES['unknown'] ?? '',
-        action:
-          'Meist ein Schlüsselwechsel des Absenders oder ein veralteter Kontakt-Tresor; sonst ein Programmfehler. Häufen sich die Meldungen, bitte mit Version und Browser melden. Absender und Empfänger sehen nur, dass der Brief verloren bzw. nass geworden ist.',
+        action: `${UNREADABLE_CONTACT_KEYS.has(body.reason ?? '') ? 'Meist ein Schlüsselwechsel des Absenders oder ein veralteter Kontakt-Tresor; sonst ein Programmfehler.' : 'Mit den Schlüsseln der Kontakte hat das nichts zu tun – meist ein Programmfehler, selten beschädigte Daten.'} Häufen sich die Meldungen, bitte mit Version und Browser melden. Absender und Empfänger sehen nur, dass der Brief verloren bzw. nass geworden ist.`,
       },
       ctx.now(),
     );

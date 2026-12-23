@@ -205,7 +205,7 @@ export async function loadConversation(
   }
   const me = context.accountId;
   const ownKeys = own;
-  const [{ openLetter }, { fromBase64Url }] = await Promise.all([
+  const [{ openStoredLetter }, { fromBase64Url }] = await Promise.all([
     import('@posteulen/shared/crypto/letter.ts'),
     import('@posteulen/shared/crypto/encoding.ts'),
   ]);
@@ -269,7 +269,7 @@ export async function loadConversation(
     if (letter.role === 'recipient' && signers.length === 0) {
       return { ...letter, text: null, failure: synced ? 'no_keys' : 'keys_pending' };
     }
-    const opened = await openLetter({
+    const opened = await openStoredLetter({
       server: {
         letterId: letter.id,
         senderId: letter.senderId,

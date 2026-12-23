@@ -269,3 +269,21 @@ export async function openLetter(input: {
     return fail('format');
   }
 }
+
+/**
+ * Old stock (SPEC 5.8): the app once sealed the cover letter of a chick given away on its own as
+ * `cover_owl`, while the server stored it as `cover_chick`. The kind is bound to the ciphertext,
+ * so such a letter could not be opened by anyone. If – and only if – the content of a
+ * `cover_chick` does not open, it is tried once more as `cover_owl`; every other check (signature,
+ * IDs, send time, parchment, text rules) stays exactly the same.
+ */
+export async function openStoredLetter(
+  input: Parameters<typeof openLetter>[0],
+): Promise<OpenResult> {
+  const opened = await openLetter(input);
+  if (opened.ok || opened.reason !== 'decrypt' || input.server.kind !== 'cover_chick')
+    return opened;
+  const legacy = await openLetter({ ...input, server: { ...input.server, kind: 'cover_owl' } });
+  // Neither kind opens it: the first reason is the true one. Any other failure is reported as is.
+  return !legacy.ok && legacy.reason === 'decrypt' ? opened : legacy;
+}
