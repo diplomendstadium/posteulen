@@ -3,6 +3,10 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## Nächste Version (noch nicht veröffentlicht)
+
+- **Fehlende Programmdateien (SPEC 6):** Fragt eine noch offene Seite nach einem Update eine Programmdatei an, die es nicht mehr gibt, antwortet Caddy mit `404` und `no-store`. Bisher kam die Startseite, mit der Erlaubnis, sie ein Jahr lang unter dem Namen der Programmdatei zu behalten; auch der Service Worker hob sie auf. Neuer Test `e2e/assets.spec.ts`, Prüfung gegen Caddy im VM-Test.
+
 ## v3.3.2 – Trockengelegte Briefe
 
 Drei Einträge aus dem Fehlerprotokoll aufgeklärt, ein Hinweis nach dem Update auch in Adminpanel und Kontrollzentrum und bunte Zahlen im README (D-667 bis D-671). Eine Migration (`0039_v332.sql`).

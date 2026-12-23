@@ -1,6 +1,7 @@
 import {
   appHeaders,
   CACHE_IMMUTABLE,
+  CACHE_MISSING,
   CACHE_REVALIDATE,
   commonHeaders,
 } from '@posteulen/shared/security/headers.ts';
@@ -101,6 +102,11 @@ interface SiteOptions {
   readonly live?: boolean;
 }
 
+/**
+ * One site: API, built files, pages. A built file (/assets/, hash in its name) that is gone – a page
+ * from before an update asks for it – is a plain 404: the start page in its place would be kept
+ * under that name for a year (SPEC 6).
+ */
 function site(options: SiteOptions): string {
   const imports = options.extraImport ? `\timport ${options.extraImport}\n` : '';
   const pageHeaders = {
@@ -121,15 +127,25 @@ ${headerBlock(commonHeaders({ hsts: options.https }), '\t\t')}
 		reverse_proxy ${options.upstream}
 	}
 
+	handle /assets/* {
+		root * ${options.root}
+		header {
+${headerBlock(pageHeaders, '\t\t\t')}
+		}
+		@built file
+		header @built Cache-Control ${quote(CACHE_IMMUTABLE)}
+		@gone not file
+		header @gone Cache-Control ${quote(CACHE_MISSING)}
+		respond @gone 404
+		file_server
+	}
+
 	handle {
 		root * ${options.root}
 		header {
 ${headerBlock(pageHeaders, '\t\t\t')}
 		}
-		@immutable path /assets/*
-		header @immutable Cache-Control ${quote(CACHE_IMMUTABLE)}
-		@revalidate not path /assets/*
-		header @revalidate Cache-Control ${quote(CACHE_REVALIDATE)}
+		header Cache-Control ${quote(CACHE_REVALIDATE)}
 		try_files {path} /index.html
 		file_server
 	}

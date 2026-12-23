@@ -97,6 +97,8 @@ export function apiHeaders(options: HeaderOptions): Record<string, string> {
 
 /** Cache rules for static files: hashed assets forever, entry points always revalidated. */
 export const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable';
+/** A built file that no longer exists (404): never kept (SPEC 6). */
+export const CACHE_MISSING = 'no-store';
 export const CACHE_REVALIDATE = 'no-cache';
 
 /** Header every state-changing API request must carry (CSRF defence in depth, SPEC 6). */

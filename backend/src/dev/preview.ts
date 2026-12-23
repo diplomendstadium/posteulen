@@ -9,6 +9,7 @@ import path from 'node:path';
 import {
   appHeaders,
   CACHE_IMMUTABLE,
+  CACHE_MISSING,
   CACHE_REVALIDATE,
 } from '@posteulen/shared/security/headers.ts';
 import { measureFree } from '../ops/storage.ts';
@@ -84,6 +85,11 @@ function staticServer(distDir: string, apiPort: number, live = false): http.Serv
       return;
     }
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      // Like Caddy on servers: a built file that is gone is no page (SPEC 6).
+      if (url.pathname.startsWith('/assets/')) {
+        res.writeHead(404, { ...headers, 'Cache-Control': CACHE_MISSING }).end();
+        return;
+      }
       file = path.join(distDir, 'index.html');
     }
     const ext = path.extname(file);

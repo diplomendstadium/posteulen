@@ -19,6 +19,23 @@ check() {
 api_version() {
   curl -s --insecure --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/api/health" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p'
 }
+# Fehlt eine Programmdatei (offene Seite von vor einem Update), antwortet Caddy mit 404 und
+# „no-store“ – nie mit der Startseite, die der Browser sonst ein Jahr lang behielte (SPEC 6).
+built_files() {
+  local host file gone built
+  for host in "$DOMAIN" "admin.$DOMAIN" "bots.$DOMAIN"; do
+    file=$(curl -s --insecure --resolve "$host:443:127.0.0.1" "https://$host/" | grep -o '/assets/[^"]*\.js' | head -n 1)
+    [[ -n $file ]] || return 1
+    built=$(curl -s -D - -o /dev/null --insecure --resolve "$host:443:127.0.0.1" "https://$host$file" | tr -d '\r')
+    gone=$(curl -s -i --insecure --resolve "$host:443:127.0.0.1" "https://$host/assets/fehlt-1234.js" | tr -d '\r')
+    if ! { head -n 1 <<<"$built" | grep -q ' 200' && grep -qi '^cache-control:.*immutable' <<<"$built" &&
+      head -n 1 <<<"$gone" | grep -q ' 404' && grep -qix 'cache-control: no-store' <<<"$gone" &&
+      grep -qi '^x-content-type-options: nosniff' <<<"$gone" && ! grep -qi '<html' <<<"$gone"; }; then
+      printf '%s\n%s\n%s\n' "$host" "$built" "$gone"
+      return 1
+    fi
+  done
+}
 sql() {
   runuser -u posteulen -- node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('/var/lib/posteulen/posteulen.sqlite');const r=d.prepare(process.argv[1]).all();console.log(JSON.stringify(r))" "$1"
 }
@@ -350,6 +367,7 @@ check "Node lauscht auf keinem TCP-Port" no_tcp_listener
 check "Sockets des Backends nur für Caddy" sockets_only_for_caddy
 check "Caddy-Admin-API nur als Socket, Neuladen klappt" caddy_admin_socket_only
 check "Kein Access-Log in Caddy" no_access_log
+check "Fehlende Programmdateien: 404 ohne Speichern, vorhandene dauerhaft (alle drei Seiten)" built_files
 check "Firewall aktiv" firewall_active
 # v0.8.2: Firewall auch für IPv6, jeder Hostname über jede eigene Adresse.
 grep -q 'address_check' /opt/posteulen/current/deploy/lib.sh 2>/dev/null &&

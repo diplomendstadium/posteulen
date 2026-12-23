@@ -95,7 +95,15 @@ describe('Caddyfile (SPEC 2.2, 16.2)', () => {
       expect(block).toContain(CSP_APP);
       expect(block).not.toContain('geodatenzentrum');
     }
-    expect(caddyfile.match(/geodatenzentrum/g)).toHaveLength(1);
+    // Twice in that one site: its built files and its pages.
+    expect(caddyfile.match(/geodatenzentrum/g)).toHaveLength(2);
+    // A built file that is gone answers 404 and is never kept, on all three sites (SPEC 6).
+    for (const block of sites.filter((b) => /^(admin\.|bots\.)?posteulen\.de \{/.test(b))) {
+      const built = /handle \/assets\/\* \{.*?\n\t\}/s.exec(block)?.[0] ?? '';
+      expect(built).toContain('@gone not file\n\t\theader @gone Cache-Control "no-store"');
+      expect(built).toContain('respond @gone 404');
+      expect(built).not.toContain('index.html');
+    }
     expect(caddyfile).toContain('Strict-Transport-Security');
     expect(caddyfile).toContain('request>remote_ip delete');
     expect(caddyfile).toContain('request>client_ip delete');
