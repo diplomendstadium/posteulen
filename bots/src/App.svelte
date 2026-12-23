@@ -15,6 +15,7 @@
   import { message } from '../../admin/src/lib/messages.ts';
   import { fill, locale, panel, t } from '../../admin/src/lib/i18n.svelte.ts';
   import LanguageSwitch from '../../admin/src/LanguageSwitch.svelte';
+  import UpdateBanner from '../../admin/src/UpdateBanner.svelte';
   import PasswordForm from '../../admin/src/PasswordForm.svelte';
   import PanelLogin from '../../admin/src/PanelLogin.svelte';
   import Overview from './Overview.svelte';
@@ -126,6 +127,7 @@
     {/if}
   </span>
 </header>
+<UpdateBanner />
 {#key panel.lang}
   {#if maintenance.phase === 'announced' && maintenance.startsAt !== null && maintenance.endsAt !== null}
     <p class="maintenance-banner" role="status" data-testid="maintenance-banner">

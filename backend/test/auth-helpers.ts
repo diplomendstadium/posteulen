@@ -10,6 +10,8 @@ import {
   type KeyPackage,
 } from '@posteulen/shared/crypto/keypackage.ts';
 import { fromBase64Url, toBase64Url } from '@posteulen/shared/crypto/encoding.ts';
+import { CLIENT_VERSION_HEADER } from '@posteulen/shared/security/headers.ts';
+import { VERSION } from '@posteulen/shared/version.ts';
 import * as client from '@posteulen/shared/crypto/opaque-client.ts';
 import { createApp, type App } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
@@ -129,7 +131,11 @@ export class Agent {
     url: string,
     body?: unknown,
   ): Promise<LightMyRequestResponse> {
-    const headers: Record<string, string> = { origin: this.origin, 'x-posteulen': '1' };
+    const headers: Record<string, string> = {
+      origin: this.origin,
+      'x-posteulen': '1',
+      [CLIENT_VERSION_HEADER]: VERSION,
+    };
     if (this.cookie) headers['cookie'] = this.cookie;
     if (body !== undefined) headers['content-type'] = 'application/json';
     const response = await this.api.inject({
@@ -185,7 +191,12 @@ export class TorAgent extends Agent {
     body?: unknown,
     extra: Record<string, string> = {},
   ): Promise<LightMyRequestResponse> {
-    const headers: Record<string, string> = { origin: this.origin, 'x-posteulen': '1', ...extra };
+    const headers: Record<string, string> = {
+      origin: this.origin,
+      'x-posteulen': '1',
+      [CLIENT_VERSION_HEADER]: VERSION,
+      ...extra,
+    };
     if (this.cookie) headers['cookie'] = this.cookie;
     if (body !== undefined) headers['content-type'] = 'application/json';
     const response = await fetch(`http://127.0.0.1:${this.port}${url}`, {

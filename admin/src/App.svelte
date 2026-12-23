@@ -7,6 +7,7 @@
   import PanelLogin from './PanelLogin.svelte';
   import PasswordForm from './PasswordForm.svelte';
   import LanguageSwitch from './LanguageSwitch.svelte';
+  import UpdateBanner from './UpdateBanner.svelte';
   import { panel } from './lib/i18n.svelte.ts';
   import { deviceTimeZone } from './lib/time.ts';
 
@@ -59,6 +60,7 @@
     {/if}
   </span>
 </header>
+<UpdateBanner />
 {#key panel.lang}<main id="main" class="page">
     {#if view === 'login'}
       <PanelLogin

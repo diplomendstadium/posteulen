@@ -13,6 +13,8 @@ import { BOREDOM, MENAGERIE, OWL, TIME, VACATION } from '@posteulen/shared/const
 import { maxOwnOwls, speciesById } from '@posteulen/shared/game/owls.ts';
 import { distanceKm } from '@posteulen/shared/game/geo.ts';
 import * as client from '@posteulen/shared/crypto/opaque-client.ts';
+import { CLIENT_VERSION_HEADER } from '@posteulen/shared/security/headers.ts';
+import { VERSION } from '@posteulen/shared/version.ts';
 import { openDatabase } from '../src/db/database.ts';
 import { loadMigrations, migrate } from '../src/db/migrate.ts';
 import { listenTor } from '../src/http/server.ts';
@@ -528,7 +530,11 @@ describe('the onion sites of the admin panel and the bots control centre (v1.4, 
       url: string,
       body?: unknown,
     ): Promise<LightMyRequestResponse> {
-      const headers: Record<string, string> = { origin: this.origin, 'x-posteulen': '1' };
+      const headers: Record<string, string> = {
+        origin: this.origin,
+        'x-posteulen': '1',
+        [CLIENT_VERSION_HEADER]: VERSION,
+      };
       if (this.cookie) headers['cookie'] = this.cookie;
       if (body !== undefined) headers['content-type'] = 'application/json';
       const response = await fetch(`http://127.0.0.1:${this.port}${url}`, {

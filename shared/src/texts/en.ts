@@ -1445,6 +1445,8 @@ export const en: Texts = {
       'Space is running out in the owl tower. Please let the administrator know so that room can be made in the owl tower. Until then no letters can be written.',
   },
   admin: {
+    updateNotice:
+      'There has been an update. Please reload this page – until then, signing in and saving do not work.',
     /** v1.2.1: the server dashboard at the top of the panel (SPEC 13 item 13). */
     serverTitle: 'Server of the instance',
     serverIntro:

@@ -1503,6 +1503,9 @@ export const de = {
   },
   admin: {
     title: 'PostEulen – Verwaltung',
+    /** v3.3.2: also in the bots control centre (SPEC 16.3). */
+    updateNotice:
+      'Es gab ein Update. Bitte lade diese Seite neu – bis dahin funktionieren Anmelden und Speichern nicht.',
     /** v1.2.1: the server dashboard at the top of the panel (SPEC 13 item 13). */
     serverTitle: 'Server der Instanz',
     serverIntro:

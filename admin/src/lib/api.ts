@@ -1,5 +1,6 @@
 /** Fetch wrapper for the admin API (own origin and cookie, SPEC 4.3, 13). */
 import { ACCOUNT, TIME } from '@posteulen/shared/constants.ts';
+import { noteVersion, versionHeaders } from './version.svelte.ts';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -57,7 +58,7 @@ export async function api<T>(
   path: string,
   body?: unknown,
 ): Promise<T> {
-  const headers: Record<string, string> = { 'x-posteulen': '1' };
+  const headers: Record<string, string> = { 'x-posteulen': '1', ...versionHeaders };
   if (body !== undefined) headers['content-type'] = 'application/json';
   let response: Response;
   try {
@@ -71,6 +72,7 @@ export async function api<T>(
   } catch {
     throw new ApiError(0, { code: 'offline' });
   }
+  noteVersion(response);
   let data: Record<string, unknown>;
   try {
     data = (await response.json()) as Record<string, unknown>;
@@ -98,7 +100,7 @@ export async function apiRaw<T>(path: string, contentType: string, body: Blob): 
   try {
     response = await fetch(path, {
       method: 'POST',
-      headers: { 'x-posteulen': '1', 'content-type': contentType },
+      headers: { 'x-posteulen': '1', ...versionHeaders, 'content-type': contentType },
       credentials: 'same-origin',
       cache: 'no-store',
       body,
@@ -106,6 +108,7 @@ export async function apiRaw<T>(path: string, contentType: string, body: Blob): 
   } catch {
     throw new ApiError(0, { code: 'offline' });
   }
+  noteVersion(response);
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (response.status === 401) sessionEnded();
   maintenanceAnswer(response.status, data);
@@ -118,11 +121,12 @@ export async function apiRaw<T>(path: string, contentType: string, body: Blob): 
 export async function download(path: string, body: unknown, fallbackName: string): Promise<void> {
   const response = await fetch(path, {
     method: 'POST',
-    headers: { 'x-posteulen': '1', 'content-type': 'application/json' },
+    headers: { 'x-posteulen': '1', ...versionHeaders, 'content-type': 'application/json' },
     credentials: 'same-origin',
     cache: 'no-store',
     body: JSON.stringify(body),
   });
+  noteVersion(response);
   if (response.status === 401) sessionEnded();
   if (!response.ok) {
     throw new ApiError(

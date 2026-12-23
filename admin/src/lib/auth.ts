@@ -2,11 +2,19 @@
 import { solveChallenge, type Challenge } from 'altcha-lib';
 import { deriveKey } from 'altcha-lib/algorithms/web/sha';
 import { api, ApiError } from './api.ts';
+import { checkVersion } from './version.svelte.ts';
 
 async function opaqueClient() {
-  const client = await import('@posteulen/shared/crypto/opaque-client.ts');
-  await client.ready();
-  return client;
+  try {
+    const client = await import('@posteulen/shared/crypto/opaque-client.ts');
+    await client.ready();
+    return client;
+  } catch {
+    // v3.3.2: this part of the page loads only now. After an update its file is gone from the
+    // server – say so instead of a vague error (SPEC 16.3).
+    if (await checkVersion()) throw new ApiError(409, { code: 'client_outdated' });
+    throw new ApiError(0, { code: 'offline' });
+  }
 }
 
 const paint = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 30));

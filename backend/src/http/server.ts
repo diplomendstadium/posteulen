@@ -6,6 +6,7 @@ import { VERSION } from '@posteulen/shared/version.ts';
 import {
   apiHeaders,
   REQUIRED_REQUEST_HEADER,
+  CLIENT_VERSION_HEADER,
   VERSION_HEADER,
 } from '@posteulen/shared/security/headers.ts';
 import { SECURITY } from '@posteulen/shared/constants.ts';
@@ -113,7 +114,6 @@ export function trustedProxy(address: string | undefined, hop: number): boolean 
 }
 
 const STATE_CHANGING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-const CLIENT_VERSION_HEADER = 'x-posteulen-client-version';
 
 /** Error codes the clients translate via texts/de.ts (errors.*). */
 export type ErrorCode =
@@ -221,11 +221,19 @@ export function buildApi(options: ApiOptions): FastifyInstance {
       }
     }
     const clientVersion = request.headers[CLIENT_VERSION_HEADER];
+    const url = request.routeOptions.url;
+    // v3.3.2: pages of the admin panel and the control centre from before did not name their
+    // version. They cannot sign in any more after an update – they are told to reload (SPEC 16.3).
+    const unnamed =
+      clientVersion === undefined &&
+      options.kind !== 'user' &&
+      url?.startsWith('/api/login/') === true;
     if (
-      typeof clientVersion === 'string' &&
-      clientVersion !== VERSION &&
-      request.routeOptions.url !== '/api/health' &&
-      request.routeOptions.url !== '/api/version'
+      unnamed ||
+      (typeof clientVersion === 'string' &&
+        clientVersion !== VERSION &&
+        url !== '/api/health' &&
+        url !== '/api/version')
     ) {
       return reply.code(409).send({ code: 'client_outdated' });
     }
@@ -240,6 +248,9 @@ export function buildApi(options: ApiOptions): FastifyInstance {
       }
       return reply.code(error.status).send({ code: error.code, ...error.extra });
     }
+    // v3.3.2: the client went away while its request was still arriving (dead zone, app closed).
+    // Nothing was processed and nobody reads the answer – no fault of the server (SPEC 6).
+    if (requestAborted(error, request.raw)) return reply.code(400).send({ code: 'bad_request' });
     const mapped = mapFastifyError(error);
     if (mapped.status >= 500) {
       // Only where it happened, never the message: it could carry what a client sent (SPEC 2.2).
@@ -290,6 +301,19 @@ export function buildApi(options: ApiOptions): FastifyInstance {
   }));
 
   return app;
+}
+
+/**
+ * The connection broke before the whole request had arrived. A reset of any other connection
+ * (or after the request was complete) does not count – that may be a real error.
+ */
+export function requestAborted(
+  error: Error,
+  request: Pick<http.IncomingMessage, 'complete' | 'destroyed'>,
+): boolean {
+  return (
+    (error as { code?: unknown }).code === 'ECONNRESET' && request.destroyed && !request.complete
+  );
 }
 
 /** Name, code and the first stack frames of an error – without its message (SPEC 2.2, 6). */

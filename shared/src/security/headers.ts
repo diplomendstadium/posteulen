@@ -104,3 +104,5 @@ export const REQUIRED_REQUEST_HEADER = { name: 'x-posteulen', value: '1' } as co
 
 /** Response header carrying the server version (client update detection, SPEC 16.3). */
 export const VERSION_HEADER = 'x-posteulen-version';
+/** The version a page was built with, sent with its requests; an outdated one must reload. */
+export const CLIENT_VERSION_HEADER = 'x-posteulen-client-version';
