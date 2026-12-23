@@ -3,6 +3,30 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v3.3.2 – Trockengelegte Briefe
+
+Drei Einträge aus dem Fehlerprotokoll aufgeklärt, ein Hinweis nach dem Update auch in Adminpanel und Kontrollzentrum und bunte Zahlen im README (D-667 bis D-671). Eine Migration (`0039_v332.sql`).
+
+**Briefe:**
+
+- **Begleitbriefe zu Küken wieder lesbar (SPEC 5.8, D-669):** Wer zwischen v2.0.1 und v3.2.1 ein Küken allein über den Knopf „verschenken“ der Eule mit Begleitbrief verschickte, versiegelte den Brief als „Begleitbrief zu Eule“, gespeichert wurde er als „Begleitbrief zu Küken“. Weil die Briefart zu den geschützten Angaben gehört, ließ er sich danach weder beim Empfänger noch beim Absender öffnen (Fehlerprotokoll: „Entschlüsselung fehlgeschlagen“). Neue Briefe sind seit v3.3.0 in Ordnung; die alten öffnet die App jetzt mit einem zweiten Versuch nur für genau diese Verwechslung, mit allen übrigen Prüfungen. Als nass gemeldete gelten wieder als ungelesen.
+- **Abgerissener Versand (SPEC 6, D-670):** Bricht die Verbindung mitten im Hochladen ab, stand das als „Unerwarteter Fehler bei POST /api/letters/send“ (`ECONNRESET`) im Fehlerprotokoll. Es war kein Fehler des Servers: Der Brief wurde nicht abgeschickt, sein Text blieb im Editor. Der Server schreibt dafür keinen Eintrag mehr.
+- **Klarere Ursachen im Fehlerprotokoll (SPEC 13 Punkt 7):** „Entschlüsselung fehlgeschlagen“ unterscheidet, ob schon der Briefschlüssel oder erst der Inhalt nicht zu öffnen war, und verweist nur noch dort auf Schlüsselwechsel und Kontakt-Tresor, wo sie die Ursache sein können.
+
+**Adminpanel und Bots-Kontrollzentrum:**
+
+- **Hinweis nach dem Update (SPEC 16.3, D-667, D-668):** Eine noch offene Seite der vorigen Version zeigt oben „Es gab ein Update. Bitte lade diese Seite neu …“ mit dem Knopf „Neu laden“, auch auf der Anmeldeseite. Seiten, die noch von v3.3.1 oder älter offen sind, kennen den Balken nicht; sie bekommen bei der Anmeldung die Meldung „Die App ist veraltet. Bitte neu laden.“
+
+**Dokumentation und Tests:** Ganz oben in README DE/EN stehen sechs Schilder mit Zahlen zum Projekt, geschrieben von `npm run readme:stats` (SPEC 16.4, D-671). Neue Tests: `backend/test/v332.test.ts`, `web/test/v332.test.ts`, `e2e/v332.spec.ts`; erweitert `shared/test/letter.test.ts` und `shared/test/docs.test.ts`.
+
+**Abhängigkeiten:** `svelte` 5.63.0, Lockfile neu (Stichtag 2026-12-20). Neuere `typescript`-, `typescript-eslint`-, `three`- und `vite`-Versionen sind jünger als drei Tage oder passen noch nicht zusammen und kommen mit einer späteren Version.
+
+### Hinweise für Betreiber
+
+- **Update wie immer** mit `sudo posteulen-update`. Die Migration `0039` läuft dabei automatisch; sie ändert keine Tabellen, sondern setzt nur als nicht lesbar gemeldete Begleitbriefe zu Küken auf „ungelesen“ zurück.
+- **Adminpanel und Kontrollzentrum nach diesem Update einmal neu laden**, falls sie noch offen sind – der neue Hinweis erscheint erst ab dem nächsten Update von selbst.
+- **Alte Einträge im Fehlerprotokoll** („Unerwarteter Fehler bei POST /api/letters/send“ mit `ECONNRESET`, „Entschlüsselung fehlgeschlagen“) bleiben stehen und können gelöscht werden.
+
 ## v3.3.1 – Ordnung auf der Stange
 
 Eine selbst gewählte Reihenfolge der eigenen Eulen, Schutz gegen Zugriffe beim Serveranbieter, nachgewiesene Unterstützung von arm64-Servern samt Umzug zwischen den Architekturen und ein allgemeiner Test für Abstände (D-660 bis D-666). Eine Migration (`0038_v331.sql`).

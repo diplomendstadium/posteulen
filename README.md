@@ -1,5 +1,16 @@
 # PostEulen.de 🦉
 
+<!-- statistik:start (npm run readme:stats) -->
+<p align="center">
+  <img src="https://img.shields.io/badge/Zeilen%20Code-122.921-2e7d32?style=for-the-badge" alt="Zeilen Code: 122.921">
+  <img src="https://img.shields.io/badge/Gr%C3%B6%C3%9Fe%20des%20Repos-2%2C9%20GB-1565c0?style=for-the-badge" alt="Größe des Repos: 2,9 GB">
+  <img src="https://img.shields.io/badge/erster%20Release-06.11.2026-6a1b9a?style=for-the-badge" alt="erster Release: 06.11.2026">
+  <img src="https://img.shields.io/badge/Releases-52-c62828?style=for-the-badge" alt="Releases: 52">
+  <img src="https://img.shields.io/badge/%C3%98%20zwischen%20Releases-22%20Stunden-ef6c00?style=for-the-badge" alt="Ø zwischen Releases: 22 Stunden">
+  <img src="https://img.shields.io/date/1798057709?style=for-the-badge&amp;label=neuester%20Release%20v3.3.2&amp;color=00838f" alt="neuester Release v3.3.2: 23.12.2026">
+</p>
+<!-- statistik:end -->
+
 **Briefe, die eine Eule bringt.** Eine laufende Instanz wohnt unter **[posteulen.de](https://posteulen.de)** – schau gern vorbei.
 
 🇬🇧 *This README in English: [README.en.md](README.en.md)*
@@ -153,7 +164,7 @@ Du willst deine eigene Eulerei aufmachen? Sehr gern. Diese Anleitung erklärt Sc
 
 Die Skripte sprechen Deutsch; Adminpanel und Bots-Kontrollzentrum lassen sich oben rechts auf Englisch umschalten. Die Befehle unten sind in jeder Sprache dieselben.
 
-Stand: **Version 3.3.1** – die **Reihenfolge der eigenen Eulen** ist wählbar (nach Dienstalter, Eulenkunde vom Waldkauz zum Phönix, Damen zuerst, jeweils auch umgekehrt, oder die schnellsten Schwingen zuerst) und gilt überall im Spiel; Installation und jedes Update entfernen den **QEMU-Gastagenten** und schalten **cloud-init** ab, sofern vorhanden; **arm64-Server** sind geprüft, Backups ziehen zwischen Intel/AMD und ARM in beide Richtungen um; ein neuer Test achtet auf **Abstände** zwischen allen Karten; neues Kapitel „[Auf den Schultern von Riesen](#auf-den-schultern-von-riesen)“ – und wie bei jeder Version **alle Abhängigkeiten aktualisiert**. Eine Migration; was Betreiber beachten sollten, steht in [CHANGELOG.md](CHANGELOG.md) unter „Hinweise für Betreiber“.
+Stand: **Version 3.3.2** – **Adminpanel und Bots-Kontrollzentrum** sagen nach einem Update selbst, dass die Seite neu geladen werden muss; **Begleitbriefe zu verschenkten Küken**, die sich bisher nicht öffnen ließen, sind wieder lesbar; ein **abgerissener Briefversand** (Funkloch) steht nicht mehr als Programmfehler im Fehlerprotokoll; ganz oben stehen jetzt ein paar **bunte Zahlen** zum Projekt – und wie bei jeder Version **alle Abhängigkeiten aktualisiert**. Eine Migration; was Betreiber beachten sollten, steht in [CHANGELOG.md](CHANGELOG.md) unter „Hinweise für Betreiber“.
 
 **Kurzfassung**
 

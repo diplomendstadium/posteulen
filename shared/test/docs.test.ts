@@ -100,6 +100,15 @@ describe('READMEs and audits', () => {
     expect(en).toContain(`**${VERSION}**`);
   });
 
+  it('start with the numbers of this version (npm run readme:stats)', () => {
+    for (const text of [de, en]) {
+      const head = text.slice(0, text.indexOf('<!-- statistik:end -->'));
+      expect(head).toMatch(/^# PostEulen\.de 🦉\n\n<!-- statistik:start /);
+      expect(head.match(/<img src="https:\/\/img\.shields\.io\//g)).toHaveLength(6);
+      expect(head).toContain(` v${VERSION}: `);
+    }
+  });
+
   it('list every external audit in both languages', () => {
     expect(audits.length).toBeGreaterThan(0);
     for (const file of audits) {

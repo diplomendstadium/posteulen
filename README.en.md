@@ -1,5 +1,16 @@
 # PostEulen.de 🦉
 
+<!-- statistik:start (npm run readme:stats) -->
+<p align="center">
+  <img src="https://img.shields.io/badge/lines%20of%20code-122%2C921-2e7d32?style=for-the-badge" alt="lines of code: 122,921">
+  <img src="https://img.shields.io/badge/repo%20size-2.9%20GB-1565c0?style=for-the-badge" alt="repo size: 2.9 GB">
+  <img src="https://img.shields.io/badge/first%20release-6%20Nov%202026-6a1b9a?style=for-the-badge" alt="first release: 6 Nov 2026">
+  <img src="https://img.shields.io/badge/releases-52-c62828?style=for-the-badge" alt="releases: 52">
+  <img src="https://img.shields.io/badge/avg%20between%20releases-22%20hours-ef6c00?style=for-the-badge" alt="avg between releases: 22 hours">
+  <img src="https://img.shields.io/date/1798057709?style=for-the-badge&amp;label=newest%20release%20v3.3.2&amp;color=00838f" alt="newest release v3.3.2: 23 Dec 2026">
+</p>
+<!-- statistik:end -->
+
 **Letters brought by an owl.** A running instance lives at **[posteulen.de](https://posteulen.de)** – do drop by.
 
 🇩🇪 *Diese README auf Deutsch: [README.md](README.md)*
@@ -155,7 +166,7 @@ You want to open your own owlery? Go ahead. This guide explains step by step how
 
 The scripts speak German; the admin panel and the bots control centre can be switched to English in the top right corner. The commands below are the same in any language.
 
-Version: **3.3.1** – the **order of your own owls** can be chosen (by seniority, owl lore from tawny owl to phoenix, ladies first, each also the other way round, or the swiftest wings first) and applies throughout the game; installation and every update remove the **QEMU guest agent** and switch off **cloud-init** where present; **arm64 servers** are tested, and backups move between Intel/AMD and ARM in both directions; a new test watches the **spacing** between all cards; new chapter “[Standing on the shoulders of giants](#standing-on-the-shoulders-of-giants)” – and, as with every version, **all dependencies updated**. One migration; what operators should note is in [CHANGELOG.md](CHANGELOG.md) under “Hinweise für Betreiber”.
+Version: **3.3.2** – the **admin panel and the bots control centre** now say themselves after an update that the page needs reloading; **cover letters of chicks given away**, which could not be opened so far, are readable again; a **letter upload that broke off** (dead zone) no longer appears as a program error in the error log; right at the top there are now a few **colourful numbers** about the project – and, as with every version, **all dependencies updated**. One migration; what operators should note is in [CHANGELOG.md](CHANGELOG.md) under “Hinweise für Betreiber”.
 
 **In short**
 

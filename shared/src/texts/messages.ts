@@ -48,6 +48,16 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.3.2',
+    title: 'Trockengelegte Briefe: Version 3.3.2',
+    paragraphs: [
+      'Kurz vor dem Fest haben die Eulen noch einmal hinter die Regale geschaut – und dort ein paar Briefe gefunden, die gar nicht nass waren:',
+      '• Wer ein Küken verschenkt und einen Brief dazugelegt hat, bekam manchmal zu hören, die Eule habe ihn verloren. Der Brief war aber nur falsch beschriftet. Diese Briefe lassen sich jetzt wieder lesen, auf beiden Seiten. Konnte dein Gerät einen davon nicht zeigen, wartet er wieder als ungelesen auf dich.',
+      '• Der Turmwächter wird nicht mehr geweckt, nur weil jemand beim Abschicken in ein Funkloch geraten ist. Dein Brief bleibt in so einem Fall im Schreibfeld stehen – schick ihn einfach noch einmal los.',
+      'Guten Flug und frohe Weihnachten!',
+    ],
+  },
+  {
     version: '3.3.1',
     title: 'Ordnung auf der Stange: Version 3.3.1',
     paragraphs: [
@@ -705,6 +715,16 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.3.2',
+    title: 'Letters hung out to dry: version 3.3.2',
+    paragraphs: [
+      'Just before the holidays, the owls took one more look behind the shelves – and found a few letters there that were not wet at all:',
+      '• If you gave away a chick with a letter, you were sometimes told that the owl had lost it. The letter was only labelled wrongly. These letters can now be read again, on both sides. If your device could not show you one of them, it is waiting for you as unread again.',
+      '• The tower keeper is no longer woken up just because somebody hit a dead spot while sending. In that case your letter stays in the writing field – simply send it off again.',
+      'Fair winds and a merry Christmas!',
+    ],
+  },
   {
     version: '3.3.1',
     title: 'Order on the perch: version 3.3.1',
