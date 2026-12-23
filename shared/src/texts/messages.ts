@@ -48,6 +48,16 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.3.3',
+    title: 'Zwei Nachzügler im Postsack: Version 3.3.3',
+    paragraphs: [
+      'Ganz unten im Postsack lagen noch zwei Kleinigkeiten:',
+      '• In den allerersten Wochen hieß es bei manchem Brief, die Eule habe ihn verloren, obwohl er heil angekommen war. Solche alten Briefe werden jetzt noch einmal geprüft. Deshalb kann einmalig ein Brief aus dem November als ungelesen bei dir auftauchen – er ist nicht neu, nur rehabilitiert.',
+      '• War PostEulen während eines Updates geöffnet, merkte sich der Browser unter Umständen eine falsche Datei. Das passiert nicht mehr.',
+      'Guten Flug und frohe Weihnachten!',
+    ],
+  },
+  {
     version: '3.3.2',
     title: 'Trockengelegte Briefe: Version 3.3.2',
     paragraphs: [
@@ -715,6 +725,16 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.3.3',
+    title: 'Two stragglers in the mailbag: version 3.3.3',
+    paragraphs: [
+      'Two little things were still lying at the very bottom of the mailbag:',
+      '• In the very first weeks, some letters were said to have been lost by the owl although they had arrived safe and sound. Such old letters are now checked once more. That is why a letter from November may turn up as unread, just this once – it is not new, only cleared of all suspicion.',
+      '• If PostEulen was open during an update, the browser could end up keeping a wrong file. That no longer happens.',
+      'Fair winds and a merry Christmas!',
+    ],
+  },
   {
     version: '3.3.2',
     title: 'Letters hung out to dry: version 3.3.2',

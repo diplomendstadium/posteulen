@@ -2,12 +2,12 @@
 
 <!-- statistik:start (npm run readme:stats) -->
 <p align="center">
-  <img src="https://img.shields.io/badge/lines%20of%20code-122%2C921-2e7d32?style=for-the-badge" alt="lines of code: 122,921">
+  <img src="https://img.shields.io/badge/lines%20of%20code-123%2C105-2e7d32?style=for-the-badge" alt="lines of code: 123,105">
   <img src="https://img.shields.io/badge/repo%20size-2.9%20GB-1565c0?style=for-the-badge" alt="repo size: 2.9 GB">
   <img src="https://img.shields.io/badge/first%20release-6%20Nov%202026-6a1b9a?style=for-the-badge" alt="first release: 6 Nov 2026">
-  <img src="https://img.shields.io/badge/releases-52-c62828?style=for-the-badge" alt="releases: 52">
+  <img src="https://img.shields.io/badge/releases-53-c62828?style=for-the-badge" alt="releases: 53">
   <img src="https://img.shields.io/badge/avg%20between%20releases-22%20hours-ef6c00?style=for-the-badge" alt="avg between releases: 22 hours">
-  <img src="https://img.shields.io/date/1798057709?style=for-the-badge&amp;label=newest%20release%20v3.3.2&amp;color=00838f" alt="newest release v3.3.2: 23 Dec 2026">
+  <img src="https://img.shields.io/date/1798066197?style=for-the-badge&amp;label=newest%20release%20v3.3.3&amp;color=00838f" alt="newest release v3.3.3: 23 Dec 2026">
 </p>
 <!-- statistik:end -->
 
@@ -166,7 +166,7 @@ You want to open your own owlery? Go ahead. This guide explains step by step how
 
 The scripts speak German; the admin panel and the bots control centre can be switched to English in the top right corner. The commands below are the same in any language.
 
-Version: **3.3.2** – the **admin panel and the bots control centre** now say themselves after an update that the page needs reloading; **cover letters of chicks given away**, which could not be opened so far, are readable again; a **letter upload that broke off** (dead zone) no longer appears as a program error in the error log; right at the top there are now a few **colourful numbers** about the project – and, as with every version, **all dependencies updated**. One migration; what operators should note is in [CHANGELOG.md](CHANGELOG.md) under “Hinweise für Betreiber”.
+Version: **3.3.3** – letters from the first weeks that were **wrongly considered lost** are checked once more; **missing program files** after an update now give a clean 404 error instead of leaving the browser with a wrong file; all dependencies are checked and at the newest permitted version. One migration; what operators should note is in [CHANGELOG.md](CHANGELOG.md) under “Hinweise für Betreiber”.
 
 **In short**
 

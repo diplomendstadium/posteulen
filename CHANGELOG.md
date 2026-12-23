@@ -3,10 +3,21 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
-## Nächste Version (noch nicht veröffentlicht)
+## v3.3.3 – Zwei Nachzügler im Postsack
 
-- **Fälschlich als unlesbar gemeldete Briefe (SPEC 8.4, D-672):** Vor v1.3.0 (21. November 2026) prüfte die App Briefe manchmal, bevor alle Schlüssel geladen waren, und meldete gültige als unlesbar. Beim Absender stand seitdem „Die Eule hat den Brief unterwegs verloren“, auch wenn der Empfänger den Brief längst lesen konnte. Die Migration `0040_v333.sql` setzt verschlüsselte Briefe, die vorher ankamen, einmalig auf „ungelesen“ zurück; die App des Empfängers prüft sie beim nächsten Öffnen neu und meldet nur, was wirklich unlesbar ist. Hinweis für Betreiber: Empfänger sehen dadurch einmal einen alten Brief als neu.
-- **Fehlende Programmdateien (SPEC 6):** Fragt eine noch offene Seite nach einem Update eine Programmdatei an, die es nicht mehr gibt, antwortet Caddy mit `404` und `no-store`. Bisher kam die Startseite, mit der Erlaubnis, sie ein Jahr lang unter dem Namen der Programmdatei zu behalten; auch der Service Worker hob sie auf. Neuer Test `e2e/assets.spec.ts`, Prüfung gegen Caddy im VM-Test.
+Zu Unrecht als unlesbar gemeldete Briefe aus den ersten Wochen werden neu geprüft, und fehlende Programmdateien ergeben 404 (D-672, D-673). Eine Migration (`0040_v333.sql`).
+
+- **Fälschlich als unlesbar gemeldete Briefe (SPEC 8.4, D-672):** Vor v1.3.0 (21. November 2026) prüfte die App Briefe manchmal, bevor alle Schlüssel geladen waren, und meldete gültige als unlesbar. Beim Absender stand seitdem „Die Eule hat den Brief unterwegs verloren“, auch wenn der Empfänger den Brief längst lesen konnte. Die Migration setzt verschlüsselte Briefe, die vorher ankamen, einmalig auf „ungelesen“ zurück; die App des Empfängers prüft sie beim nächsten Öffnen neu und meldet nur, was wirklich unlesbar ist.
+- **Fehlende Programmdateien (SPEC 6, D-673):** Fragt eine noch offene Seite nach einem Update eine Programmdatei an, die es nicht mehr gibt, antwortet Caddy mit `404` und `no-store`. Bisher kam die Startseite, mit der Erlaubnis, sie ein Jahr lang unter dem Namen der Programmdatei zu behalten; auch der Service Worker hob sie auf.
+
+**Tests:** `backend/test/v333.test.ts`, `e2e/assets.spec.ts`; der VM-Test prüft vorhandene und fehlende Programmdateien gegen Caddy auf allen drei Seiten.
+
+**Abhängigkeiten:** unverändert; alle neueren Versionen sind jünger als drei Tage oder passen noch nicht zusammen.
+
+### Hinweise für Betreiber
+
+- **Update wie immer** mit `sudo posteulen-update`. Die Migration `0040` läuft dabei automatisch, das Update schreibt die Caddyfile neu; eigene Anpassungen in `/etc/posteulen/local` bleiben.
+- **Alte Briefe:** Empfänger können dadurch einmal einen Brief von vor dem 21. November als ungelesen sehen. Erscheint danach ein neuer Eintrag „Briefe (Kryptografie)“ im Fehlerprotokoll, war der Brief wirklich unlesbar; der Eintrag nennt die Ursache.
 
 ## v3.3.2 – Trockengelegte Briefe
 

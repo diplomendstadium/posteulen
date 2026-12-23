@@ -2,12 +2,12 @@
 
 <!-- statistik:start (npm run readme:stats) -->
 <p align="center">
-  <img src="https://img.shields.io/badge/Zeilen%20Code-122.921-2e7d32?style=for-the-badge" alt="Zeilen Code: 122.921">
+  <img src="https://img.shields.io/badge/Zeilen%20Code-123.105-2e7d32?style=for-the-badge" alt="Zeilen Code: 123.105">
   <img src="https://img.shields.io/badge/Gr%C3%B6%C3%9Fe%20des%20Repos-2%2C9%20GB-1565c0?style=for-the-badge" alt="Größe des Repos: 2,9 GB">
   <img src="https://img.shields.io/badge/erster%20Release-06.11.2026-6a1b9a?style=for-the-badge" alt="erster Release: 06.11.2026">
-  <img src="https://img.shields.io/badge/Releases-52-c62828?style=for-the-badge" alt="Releases: 52">
+  <img src="https://img.shields.io/badge/Releases-53-c62828?style=for-the-badge" alt="Releases: 53">
   <img src="https://img.shields.io/badge/%C3%98%20zwischen%20Releases-22%20Stunden-ef6c00?style=for-the-badge" alt="Ø zwischen Releases: 22 Stunden">
-  <img src="https://img.shields.io/date/1798057709?style=for-the-badge&amp;label=neuester%20Release%20v3.3.2&amp;color=00838f" alt="neuester Release v3.3.2: 23.12.2026">
+  <img src="https://img.shields.io/date/1798066197?style=for-the-badge&amp;label=neuester%20Release%20v3.3.3&amp;color=00838f" alt="neuester Release v3.3.3: 23.12.2026">
 </p>
 <!-- statistik:end -->
 
@@ -164,7 +164,7 @@ Du willst deine eigene Eulerei aufmachen? Sehr gern. Diese Anleitung erklärt Sc
 
 Die Skripte sprechen Deutsch; Adminpanel und Bots-Kontrollzentrum lassen sich oben rechts auf Englisch umschalten. Die Befehle unten sind in jeder Sprache dieselben.
 
-Stand: **Version 3.3.2** – **Adminpanel und Bots-Kontrollzentrum** sagen nach einem Update selbst, dass die Seite neu geladen werden muss; **Begleitbriefe zu verschenkten Küken**, die sich bisher nicht öffnen ließen, sind wieder lesbar; ein **abgerissener Briefversand** (Funkloch) steht nicht mehr als Programmfehler im Fehlerprotokoll; ganz oben stehen jetzt ein paar **bunte Zahlen** zum Projekt – und wie bei jeder Version **alle Abhängigkeiten aktualisiert**. Eine Migration; was Betreiber beachten sollten, steht in [CHANGELOG.md](CHANGELOG.md) unter „Hinweise für Betreiber“.
+Stand: **Version 3.3.3** – Briefe aus den ersten Wochen, die **zu Unrecht als verloren** galten, werden einmal neu geprüft; **fehlende Programmdateien** nach einem Update ergeben einen sauberen Fehler 404, statt dass sich der Browser eine falsche Datei merkt; alle Abhängigkeiten sind geprüft und auf dem neuesten zulässigen Stand. Eine Migration; was Betreiber beachten sollten, steht in [CHANGELOG.md](CHANGELOG.md) unter „Hinweise für Betreiber“.
 
 **Kurzfassung**
 

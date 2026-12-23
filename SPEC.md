@@ -1,8 +1,8 @@
-# PostEulen.de – Spezifikation v3.3.2
+# PostEulen.de – Spezifikation v3.3.3
 
 > Diese Datei ist die verbindliche Spezifikation („Quelle der Wahrheit“). Sie liegt als `SPEC.md` im Wurzelverzeichnis des Repositorys, ihr Entscheidungsprotokoll (Anhang N) als `ENTSCHEIDUNGEN.md` daneben. Sie wird nur nach Rücksprache mit dem Auftraggeber geändert. Zusammen mit `PROMPT.md` (Bauauftrag) reicht sie aus, um PostEulen auf dem aktuellen Stand neu zu bauen.
 >
-> **Stand: Version 3.3.2.** Die Abschnitte 0 bis 17 und die Anhänge beschreiben ausschließlich den umgesetzten Ist-Zustand dieser Version: keine Entstehungsgeschichte, keine Versionsvermerke („seit“, „vorher“), keine geplanten oder vorbereiteten Funktionen. Regeln stehen im Text, Zahlen in **Anhang A**, technische Festlegungen in **Anhang L**, das Exportformat der Bots in **Anhang S** und die noch gültigen Entscheidungen in **Anhang N** (`ENTSCHEIDUNGEN.md`). Was sich von Version zu Version geändert hat, steht nur in `CHANGELOG.md`; wie gebaut wird (Stufen, Folgeversionen), steht in `PROMPT.md`; externe Prüfberichte liegen nach Datum in `audits/`. Wo der Text „Altbestand“ sagt, geht es um Daten bestehender Installationen, die weiter gelesen werden müssen.
+> **Stand: Version 3.3.3.** Die Abschnitte 0 bis 17 und die Anhänge beschreiben ausschließlich den umgesetzten Ist-Zustand dieser Version: keine Entstehungsgeschichte, keine Versionsvermerke („seit“, „vorher“), keine geplanten oder vorbereiteten Funktionen. Regeln stehen im Text, Zahlen in **Anhang A**, technische Festlegungen in **Anhang L**, das Exportformat der Bots in **Anhang S** und die noch gültigen Entscheidungen in **Anhang N** (`ENTSCHEIDUNGEN.md`). Was sich von Version zu Version geändert hat, steht nur in `CHANGELOG.md`; wie gebaut wird (Stufen, Folgeversionen), steht in `PROMPT.md`; externe Prüfberichte liegen nach Datum in `audits/`. Wo der Text „Altbestand“ sagt, geht es um Daten bestehender Installationen, die weiter gelesen werden müssen.
 
 ---
 
