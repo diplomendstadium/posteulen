@@ -26,7 +26,8 @@
     "test:unit": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:vm": "bash deploy/test/run-vm-tests.sh",
-    "deps:report": "node scripts/deps-report.ts"
+    "deps:report": "node scripts/deps-report.ts",
+    "readme:stats": "node scripts/readme-stats.ts"
   },
   "overrides": {
     "minimatch": "11.0.19"
