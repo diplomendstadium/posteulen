@@ -5,6 +5,7 @@ Abschnitt **Hinweise für Betreiber**.
 
 ## Nächste Version (noch nicht veröffentlicht)
 
+- **Fälschlich als unlesbar gemeldete Briefe (SPEC 8.4, D-672):** Vor v1.3.0 (21. November 2026) prüfte die App Briefe manchmal, bevor alle Schlüssel geladen waren, und meldete gültige als unlesbar. Beim Absender stand seitdem „Die Eule hat den Brief unterwegs verloren“, auch wenn der Empfänger den Brief längst lesen konnte. Die Migration `0040_v333.sql` setzt verschlüsselte Briefe, die vorher ankamen, einmalig auf „ungelesen“ zurück; die App des Empfängers prüft sie beim nächsten Öffnen neu und meldet nur, was wirklich unlesbar ist. Hinweis für Betreiber: Empfänger sehen dadurch einmal einen alten Brief als neu.
 - **Fehlende Programmdateien (SPEC 6):** Fragt eine noch offene Seite nach einem Update eine Programmdatei an, die es nicht mehr gibt, antwortet Caddy mit `404` und `no-store`. Bisher kam die Startseite, mit der Erlaubnis, sie ein Jahr lang unter dem Namen der Programmdatei zu behalten; auch der Service Worker hob sie auf. Neuer Test `e2e/assets.spec.ts`, Prüfung gegen Caddy im VM-Test.
 
 ## v3.3.2 – Trockengelegte Briefe
