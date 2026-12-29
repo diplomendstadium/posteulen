@@ -13,7 +13,6 @@ import {
 import type { Interaction } from '@posteulen/shared/game/motivation.ts';
 import { canAfford, priceTenths } from '@posteulen/shared/game/gold.ts';
 import {
-  canBuyMore,
   canCare,
   canFeedAgain,
   cargoOf,
@@ -46,7 +45,7 @@ import {
   VacationPlan,
 } from '@posteulen/shared/schemas/owls.ts';
 import { interact, leftHome } from './care.ts';
-import { requireRoom } from './limit.ts';
+import { hasRoom, requireRoom } from './limit.ts';
 import { clutchNoticeSeen } from './clutch-notice.ts';
 import { assignLook, hasSecondLook } from './look.ts';
 import {
@@ -153,7 +152,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
       owls: rows.map((owl) => owlView(ctx, owl, now, count)),
       guests,
       // v1.3.1: privileged players may buy beyond the limit (SPEC 9.1.7).
-      canBuy: canBuyMore(count) || isPrivileged(ctx.db, me, now),
+      canBuy: hasRoom(ctx, me) || isPrivileged(ctx.db, me, now),
       // v1.4: the most own owls – as many as there are species (9.2.3).
       maxOwls: maxOwnOwls(),
       ownCount: count,
@@ -175,7 +174,7 @@ export function registerOwlRoutes(app: FastifyInstance, ctx: Context): void {
     // v0.8.4: the Virginiauhu comes only from bots and vouchers.
     if (species.notForSale) throw new HttpError(400, 'owl_not_for_sale');
     const owl = ctx.db.transaction(() => {
-      if (!canBuyMore(ownOwlCount(ctx, me)) && !isPrivileged(ctx.db, me, now))
+      if (!hasRoom(ctx, me) && !isPrivileged(ctx.db, me, now))
         throw new HttpError(400, 'owl_limit');
       pay(ctx.db, me, 'owl_purchase', priceTenths(species.price), now);
       const id = randomId();

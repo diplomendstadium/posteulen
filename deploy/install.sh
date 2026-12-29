@@ -10,8 +10,9 @@
 # Parameter (alle Rückfragen lassen sich so beantworten):
 #   --domain <domain>          z. B. posteulen.de (admin.<domain> wird automatisch genutzt)
 #   --repo <url>               Quelle für Updates (Standard: Herkunft dieses Klons)
-#   --ref <tag|commit>         zu installierende Version (Standard: neuestes Tag; ein Commit mit
-#                              vollständiger Kennung aus 40 Zeichen)
+#   --ref <tag>                zu installierende Version (Standard: neuestes signiertes Tag). Ein
+#                              Branch oder Commit (vollständige Kennung aus 40 Zeichen) trägt keine
+#                              Signatur und geht nur zusammen mit --no-verify-tags
 #   --admin-allowlist <ips>    kommagetrennte IP-Bereiche, die das Adminpanel sehen dürfen
 #   --backup-pubkey <age1…>    eigener öffentlicher age-Schlüssel für Backups (empfohlen)
 #   --ssh-hardening ja|nein    SSH nur noch mit Schlüssel (nur wenn ein Schlüssel hinterlegt ist)
@@ -205,15 +206,12 @@ ok "Automatische Sicherheitsupdates eingerichtet."
 hoster_protection
 
 # Firewall: nur SSH, HTTP, HTTPS (inkl. HTTP/3). v1.4.2: Tor-only nur SSH – Tor verbindet sich
-# selbst nach außen, die Onion-Seiten brauchen keinen offenen Port.
-ufw allow 22/tcp >/dev/null
-if [[ $tor_only -eq 0 ]]; then
-  ufw allow 80/tcp >/dev/null
-  ufw allow 443/tcp >/dev/null
-  ufw allow 443/udp >/dev/null
-fi
+# selbst nach außen, die Onion-Seiten brauchen keinen offenen Port. v3.3.4 (Audit M-10): der Port,
+# auf dem SSH wirklich läuft – sonst sperrte die Firewall den Betreiber aus.
+ensure_firewall "$tor_only"
 ufw --force enable >/dev/null
-if [[ $tor_only -eq 1 ]]; then ok "Firewall aktiv: nur 22/tcp (SSH)."; else ok "Firewall aktiv: 22/tcp, 80/tcp, 443/tcp, 443/udp."; fi
+ssh_open=$(ssh_ports | sed 's#$#/tcp#' | paste -sd' ' | sed 's/ /, /g')
+if [[ $tor_only -eq 1 ]]; then ok "Firewall aktiv: nur $ssh_open (SSH)."; else ok "Firewall aktiv: $ssh_open (SSH), 80/tcp, 443/tcp, 443/udp."; fi
 
 # SSH nur mit Schlüssel – nur nach Rückfrage und wenn ein Schlüssel hinterlegt ist.
 login_user=${SUDO_USER:-root}
@@ -246,7 +244,8 @@ info "Richte PostEulen ein …"
 id -u "$PE_USER" >/dev/null 2>&1 || useradd --system --home-dir "$PE_DATA" --shell /usr/sbin/nologin --user-group "$PE_USER"
 install -d -m 0755 "$PE_OPT" "$PE_RELEASES" "$PE_STATE"
 install -d -m 0700 -o "$PE_USER" -g "$PE_USER" "$PE_DATA"
-install -d -m 0750 -o root -g "$PE_USER" "$PE_ETC"
+# v3.3.4: für andere nur zu durchqueren (Caddy liest local/), nicht aufzulisten.
+install -d -m 0711 -o root -g "$PE_USER" "$PE_ETC"
 install -d -m 0700 "$PE_BACKUPS"
 if [[ ! -f $PE_CONF ]]; then
   umask 027
@@ -280,7 +279,18 @@ if [[ -L $PE_CURRENT ]]; then
 else
   if [[ -z $ref ]]; then
     ref=$(newest_remote_tag "$fetch_repo") || die "Repository $(redact_url "$repo") nicht erreichbar." "Adresse und Zugang (z. B. Deploy-Key) prüfen."
-    [[ -n $ref ]] || die "Im Repository gibt es noch keine Version (Tag)." "Mit „--ref <Commit>“ (vollständige Kennung, 40 Zeichen) eine Version angeben."
+    [[ -n $ref ]] || die "Im Repository gibt es noch keine Version (Tag)." "Eigene Stände: „--ref <Commit> --no-verify-tags“ (vollständige Kennung, 40 Zeichen)."
+    # v3.3.4 (Audit M-01): wie posteulen-update die neueste Version mit gültiger Signatur – ein
+    # untergeschobenes, unsigniertes Tag mit hoher Nummer hält so keine Installation auf. Der
+    # leichte Abruf dafür bekommt sein eigenes Repository.
+    if [[ $verify -eq 1 ]]; then
+      rm -rf "$fetch_repo"
+      fetch_repo=$(temp_repo "$repo")
+      ref=$(newest_signed_tag "$fetch_repo" "$SOURCE_CLONE/deploy/allowed_signers") ||
+        die "Im Repository $(redact_url "$repo") gibt es keine Version mit gültiger Signatur." "Herkunft prüfen. Für bewusst unsignierte eigene Stände: --no-verify-tags."
+      rm -rf "$fetch_repo"
+      fetch_repo=$(temp_repo "$repo")
+    fi
   fi
   info "Lade $ref …"
   fetch_release "$fetch_repo" "$ref" ||
@@ -289,7 +299,7 @@ else
   if [[ $verify -eq 1 ]]; then
     signature=$(verify_release_tag "$fetch_repo" "$ref" "$SOURCE_CLONE/deploy/allowed_signers") ||
       die "Die Signatur von $ref ist ungültig oder fehlt (oder „$ref“ ist kein signiertes Tag)." \
-        "Nur signierte Versionen installieren. Für bewusst unsignierte eigene Stände: --no-verify-tags."
+        "Nur signierte Versionen installieren. Ein Branch oder Commit trägt keine Signatur; für bewusst unsignierte eigene Stände: --no-verify-tags."
     ok "Signatur von $ref geprüft: $signature"
     info "Diesen Fingerabdruck mit dem in README.md veröffentlichten vergleichen."
   else
@@ -341,7 +351,7 @@ fi
 [[ -f /root/posteulen-backup-schluessel.txt ]] && backup_private_file=/root/posteulen-backup-schluessel.txt
 
 # Admin-Freigabeliste (lokale Anpassung, nur anlegen).
-install -d -m 0755 "$PE_LOCAL"
+install -d -m 0750 -o root -g caddy "$PE_LOCAL"
 if [[ -n $allowlist && ! -e $PE_LOCAL/admin-allowlist.caddy ]]; then
   ranges=${allowlist//,/ }
   for range in $ranges; do
@@ -356,7 +366,8 @@ if [[ $tor_only -eq 1 ]]; then
 else
   printf 'POSTEULEN_DOMAIN=%s\n' "$domain" >"$PE_SERVICE_ENV"
 fi
-chmod 0644 "$PE_SERVICE_ENV"
+chown root:"$PE_USER" "$PE_SERVICE_ENV"
+chmod 0640 "$PE_SERVICE_ENV"
 busy 'Richte die Datenbank ein' as_service node "$release/backend/src/cli.ts" migrate
 # Adminzugang mit Erstpasswort, nur wenn noch keiner existiert (SPEC 13).
 admin_output=$(as_service node "$release/backend/src/cli.ts" admin-init)

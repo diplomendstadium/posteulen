@@ -14,6 +14,8 @@
 #                               Dateien im Release und in Debian-Paketen. Nur lokal, ohne Netz.
 #   server-check.sh ioc-accept  nach „Ist in Ordnung“ im Adminpanel (posteulen-ioc-accept.path):
 #                               übernimmt die bestätigten Funde in den Grundzustand.
+#   server-check.sh ioc-list    „sudo posteulen-cli ioc“ (v3.3.4): offene Funde und alle bisherigen
+#                               Übernahmen, gelesen aus Dateien, an die nur root kommt.
 #
 # Die Ergebnisse landen als kleine Dateien im Datenverzeichnis (server-info, blocklists), die das
 # Backend nur liest. Der Hauptdienst selbst fragt weder apt noch das Netz.
@@ -37,11 +39,20 @@ check_updates() {
     apt_updates=$(apt-get -s -o Debug::NoLocking=1 full-upgrade 2>/dev/null | grep -c '^Inst ' || true)
   fi
   [[ -f /run/reboot-required ]] && reboot=1
-  # Nur die Namen der Versionen (ls-remote, ohne Download); die Signatur prüft erst das Update.
+  # Zuerst nur die Namen der Versionen (ls-remote, ohne Download). v3.3.4 (Audit M-01): Ist die
+  # neueste nicht die installierte, zählt die neueste mit gültiger Signatur – das Adminpanel bietet
+  # sonst eine Version an, die posteulen-update danach ablehnt.
   url=$(repo_url)
   if [[ -n $url ]]; then
     latest=$(timeout 120 git -c versionsort.suffix=- ls-remote --quiet --tags --refs --sort=-v:refname \
       "$url" 'refs/tags/v*' 2>/dev/null | sed -n '1s#^[0-9a-f]*[[:space:]]*refs/tags/##p' || true)
+    if [[ -n $latest && $latest != "v$(release_version "$(readlink -f "$PE_CURRENT")")" ]]; then
+      local meta
+      meta=$(temp_repo "$url")
+      latest=$(GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=60 \
+        newest_signed_tag "$meta" "$PE_CURRENT/deploy/allowed_signers" || true)
+      rm -rf "$meta"
+    fi
   fi
   printf 'checked_at=%s\nboot_at=%s\napt_ok=%s\napt_updates=%s\nreboot_required=%s\nposteulen_latest=%s\n' \
     "$(now)" "$boot" "$apt_ok" "${apt_updates:-0}" "$reboot" "$latest" | write_state server-info
@@ -543,15 +554,48 @@ ioc_accept() {
       # v3.2.0 (Audit S-06): jede Übernahme steht im Journal von root – auch eine, die ein
       # übernommener Dienst ausgelöst hätte, bleibt so nachvollziehbar.
       logger -t posteulen-ioc -- "Ist in Ordnung (Adminpanel): ${line#* }" 2>/dev/null || true
+      # v3.3.4 (Audit M-13): und dauerhaft in einer Datei nur für root („sudo posteulen-cli ioc“) –
+      # das Journal läuft irgendwann über, und das Adminpanel gehört zum geprüften Dienst.
+      printf '%(%Y-%m-%d %H:%M)T %s\n' -1 "$line" >>"$dir/accepted"
     else
       printf '%s\n' "$line" >>"$tmp/pending"
     fi
   done <"$dir/pending"
   LC_ALL=C sort -u "$dir/baseline" -o "$dir/baseline"
   mv -f "$tmp/pending" "$dir/pending"
+  if [[ -f $dir/accepted ]]; then
+    tail -n 5000 "$dir/accepted" >"$tmp/accepted"
+    mv -f "$tmp/accepted" "$dir/accepted"
+  fi
   rm -rf "$tmp"
   as_service rm -f "$accept"
   ioc_write_state "$dir" "$(sed -n 's/^checked_at=//p' "$PE_STATUS/ioc" 2>/dev/null || now)"
+}
+
+# v3.3.4 (Audit M-13): Funde und Übernahmen aus den Dateien, die nur root schreiben kann. Das
+# Adminpanel zeigt dasselbe, aber über den Dienst, den die Prüfung überwacht – im Zweifel gilt das
+# hier. $1 = Verzeichnis (für Tests).
+# shellcheck disable=SC2120 # Das Argument ist optional (Tests).
+ioc_list() {
+  local dir=${1:-$PE_IOC_DIR} line
+  if [[ ! -f $dir/baseline ]]; then
+    printf 'Noch keine Prüfung gelaufen. Anstoßen: sudo systemctl start posteulen-ioc.service\n'
+    return 0
+  fi
+  [[ -s $dir/baseline-at ]] && printf 'Grundzustand vom %(%d.%m.%Y %H:%M)T.\n' "$(<"$dir/baseline-at")"
+  printf '\nOffene Funde:\n'
+  if [[ -s $dir/pending ]]; then
+    while IFS= read -r line; do printf '  %s\n' "${line#* }"; done <"$dir/pending"
+  else
+    printf '  keine\n'
+  fi
+  printf '\nIm Adminpanel mit „Ist in Ordnung“ übernommen (seit 3.3.4, neueste zuletzt):\n'
+  if [[ -s $dir/accepted ]]; then
+    sed 's/^/  /' "$dir/accepted"
+    printf '\nStammt eine Übernahme nicht von dir, hat jemand Zugriff auf Adminpanel oder Dienst.\n'
+  else
+    printf '  keine\n'
+  fi
 }
 
 # Nur beim Aufruf, nicht beim Einlesen (die Tests lesen die Funktionen ein).
@@ -569,6 +613,7 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
       check_ioc
       ;;
     ioc-accept) ioc_accept ;;
-    *) die "Aufruf: server-check.sh <updates|blocklists|osv|ioc|ioc-accept>" ;;
+    ioc-list) ioc_list "$PE_IOC_DIR" ;;
+    *) die "Aufruf: server-check.sh <updates|blocklists|osv|ioc|ioc-accept|ioc-list>" ;;
   esac
 fi

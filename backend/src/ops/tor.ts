@@ -86,18 +86,33 @@ function switchContent(enabled: boolean): string {
 }
 
 /**
- * Writes the switch file if its content differs (also at every start, e.g. after restoring a
+ * Writes the switch files whose content differs (also at every start, e.g. after restoring a
  * backup with Tor switched off). Written atomically; a failure is logged and never breaks the
- * app – Tor then simply keeps its previous state.
+ * app – Tor then simply keeps its previous state. v3.3.4: also the switches of the admin panel
+ * and the bots control centre, so Caddy stops serving a panel that is switched off there.
+ *
+ * Whatever changed is requested with a file of its own, written last. The helper removes it
+ * before it reads the switches, and systemd starts the helper as long as the file is there – so
+ * a change made while the helper is running is never lost (systemd does not watch meanwhile).
  */
 export function syncTorSwitch(ctx: Context): void {
-  const file = ctx.config.torSwitchFile;
-  const wanted = switchContent(torEnabled(ctx.db));
+  const { torPanelSwitchFiles, torSwitchFile, torApplyFile } = ctx.config;
+  const changed = [
+    writeTorSwitch(ctx, torPanelSwitchFiles.admin, switchContent(panelSwitch(ctx.db, 'admin'))),
+    writeTorSwitch(ctx, torPanelSwitchFiles.bots, switchContent(panelSwitch(ctx.db, 'bots'))),
+    writeTorSwitch(ctx, torSwitchFile, switchContent(torEnabled(ctx.db))),
+  ];
+  if (changed.includes(true)) writeTorSwitch(ctx, torApplyFile, `${ctx.now()}\n`);
+}
+
+/** True if the file had to be changed. */
+function writeTorSwitch(ctx: Context, file: string, wanted: string): boolean {
   try {
-    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === wanted) return;
-    const temporary = path.join(path.dirname(file), `.tor-switch.${process.pid}`);
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === wanted) return false;
+    const temporary = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}`);
     fs.writeFileSync(temporary, wanted, { mode: 0o644 });
     fs.renameSync(temporary, file);
+    return true;
   } catch (error) {
     logError(
       ctx.db,
@@ -110,6 +125,7 @@ export function syncTorSwitch(ctx: Context): void {
       },
       ctx.now(),
     );
+    return false;
   }
 }
 
@@ -121,16 +137,23 @@ export function setTorEnabled(ctx: Context, enabled: boolean): void {
 /**
  * v1.4: the onion sites of the admin panel and the bots control centre each have a switch of
  * their own (default on). Tor itself keeps running for the player site; switched off, their API
- * answers there with 503 and the start page leaves out the link.
+ * answers there with 503 and the start page leaves out the link. v3.3.4: Caddy then serves no
+ * page there either and no longer announces the address (Onion-Location).
  */
 export type PanelSite = 'admin' | 'bots';
 
+/** The switch of one panel alone, whatever the main switch says. */
+function panelSwitch(db: Database, site: PanelSite): boolean {
+  return setting(db, `tor_${site}_enabled`) !== '0';
+}
+
 export function panelTorEnabled(db: Database, site: PanelSite): boolean {
-  return torEnabled(db) && setting(db, `tor_${site}_enabled`) !== '0';
+  return torEnabled(db) && panelSwitch(db, site);
 }
 
 export function setPanelTorEnabled(ctx: Context, site: PanelSite, enabled: boolean): void {
   store(ctx.db, `tor_${site}_enabled`, enabled ? '1' : '0');
+  syncTorSwitch(ctx);
 }
 
 /** v1.4.2: on a Tor-only instance all three onion sites are always on (SPEC 16.6). */
@@ -189,9 +212,9 @@ export function torOverview(ctx: Context) {
     onion: onionAddress(ctx),
     enabled: torEnabled(ctx.db),
     adminOnion: panelOnionAddress(ctx, 'admin'),
-    adminEnabled: setting(ctx.db, 'tor_admin_enabled') !== '0',
+    adminEnabled: panelSwitch(ctx.db, 'admin'),
     botsOnion: panelOnionAddress(ctx, 'bots'),
-    botsEnabled: setting(ctx.db, 'tor_bots_enabled') !== '0',
+    botsEnabled: panelSwitch(ctx.db, 'bots'),
     status: status?.state ?? null,
     statusAt: status?.at ?? null,
     message: status?.message ?? null,

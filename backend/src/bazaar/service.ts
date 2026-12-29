@@ -9,6 +9,7 @@ import {
   fitsWish,
   offerOrder,
   tradeable,
+  type Age,
   type Sex,
   type TradeFacts,
   type Wish,
@@ -18,7 +19,8 @@ import { HttpError } from '../http/errors.ts';
 import { randomId } from '../security/ids.ts';
 import { addSystemMessage } from '../messages/system.ts';
 import { giftAgainAt, giftBlockOf, recordGift } from '../accounts/stats.ts';
-import { activeFlightOf, currentEnergy, type OwlRow } from '../owls/model.ts';
+import { activeFlightOf, chickFacts, currentEnergy, facts, type OwlRow } from '../owls/model.ts';
+import { freeCarrier } from '../flights/free-carrier.ts';
 import { leftHome } from '../owls/care.ts';
 import { assignLook } from '../owls/look.ts';
 import { owlLabel } from '../owls/globe.ts';
@@ -37,12 +39,14 @@ export interface OfferRow {
   readonly owl_id: string;
   readonly want_species: string | null;
   readonly want_sex: Sex | null;
+  /** v3.3.4: grown up or a chick (NULL: either). */
+  readonly want_age: Age | null;
   readonly created_at: number;
   readonly expires_at: number;
 }
 
-export function wishOf(offer: Pick<OfferRow, 'want_species' | 'want_sex'>): Wish {
-  return { species: offer.want_species, sex: offer.want_sex };
+export function wishOf(offer: Pick<OfferRow, 'want_species' | 'want_sex' | 'want_age'>): Wish {
+  return { species: offer.want_species, sex: offer.want_sex, age: offer.want_age };
 }
 
 /**
@@ -72,10 +76,16 @@ export function tradeFacts(ctx: Context, owl: OwlRow): TradeFacts {
     kind: owl.kind,
     state: owl.state,
     isChick: owl.is_chick === 1,
+    clutchOpen: owl.is_chick === 1 && chickFacts(ctx, owl, facts(owl)).clutchOpen,
     species: owl.species,
     named: owl.name !== null,
     returnsAt: returnOf(ctx, owl),
   };
+}
+
+/** What a wish looks at. */
+function wishFacts(owl: OwlRow): { species: string; sex: Sex; isChick: boolean } {
+  return { species: owl.species, sex: owl.sex, isChick: owl.is_chick === 1 };
 }
 
 export function owlTradeable(ctx: Context, owl: OwlRow, now: number): boolean {
@@ -84,11 +94,12 @@ export function owlTradeable(ctx: Context, owl: OwlRow, now: number): boolean {
 
 /**
  * The bazaar is open to whoever may give an owl away right now (9.1.5) – privileged players
- * always (9.1.7) – and only to accounts that are not being deleted.
+ * always (9.1.7) – and to accounts that still exist: v3.3.4 also in the days after asking for
+ * the deletion, when everything keeps working as usual (7.5); only the final deletion ends it.
  */
 export function bazaarOpen(ctx: Context, userId: string, now: number): boolean {
   const user = ctx.db.get<{ state: string }>('SELECT state FROM users WHERE id = ?', userId);
-  return user?.state === 'active' && giftBlockOf(ctx, userId, now) === null;
+  return user !== undefined && user.state !== 'deleting' && giftBlockOf(ctx, userId, now) === null;
 }
 
 /** The same answers as for a gift (SPEC 9.1.5): only a recent gift is said outright. */
@@ -234,10 +245,11 @@ export function saveOffer(
   if (existing) {
     // Changing an offer keeps its two weeks.
     ctx.db.run(
-      'UPDATE bazaar_offers SET owl_id = ?, want_species = ?, want_sex = ? WHERE id = ?',
+      'UPDATE bazaar_offers SET owl_id = ?, want_species = ?, want_sex = ?, want_age = ? WHERE id = ?',
       owl.id,
       input.wish.species,
       input.wish.sex,
+      input.wish.age,
       existing.id,
     );
     return {
@@ -245,6 +257,7 @@ export function saveOffer(
       owl_id: owl.id,
       want_species: input.wish.species,
       want_sex: input.wish.sex,
+      want_age: input.wish.age,
     };
   }
   if (offersOf(ctx, userId).length >= BAZAAR.MAX_OFFERS)
@@ -255,17 +268,19 @@ export function saveOffer(
     owl_id: owl.id,
     want_species: input.wish.species,
     want_sex: input.wish.sex,
+    want_age: input.wish.age,
     created_at: now,
     expires_at: now + BAZAAR.OFFER_DAYS * TIME.DAY,
   };
   ctx.db.run(
-    `INSERT INTO bazaar_offers (id, user_id, owl_id, want_species, want_sex, created_at, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO bazaar_offers (id, user_id, owl_id, want_species, want_sex, want_age, created_at, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     offer.id,
     offer.user_id,
     offer.owl_id,
     offer.want_species,
     offer.want_sex,
+    offer.want_age,
     offer.created_at,
     offer.expires_at,
   );
@@ -286,15 +301,23 @@ export function removeOwnOffer(ctx: Context, userId: string, offerId: string): v
 /**
  * Hands an owl over to its new holder: it is theirs at once and waits for its new name; at home
  * it sets off now, on its way it first finishes the flight of its former holder (the flight
- * engine sends it on when it is home there).
+ * engine sends it on when it is home there). v3.3.4: a chick does not fly itself yet – a free owl
+ * of the post office brings it, just for this way; it grows up some days after its arrival.
  */
 function handOver(ctx: Context, owl: OwlRow, to: string, now: number, after: After): void {
   const from = owl.owner_id;
   ctx.db.run('UPDATE owls SET owner_id = ?, name = NULL WHERE id = ?', to, owl.id);
   assignLook(ctx, owl.id);
   if (owl.state === 'home') {
+    const energy = currentEnergy(ctx, owl, now);
     leftHome(ctx, owl.id, now);
-    startTradeFlight(ctx, { ...owl, owner_id: to }, from, currentEnergy(ctx, owl, now), now);
+    const chick = owl.is_chick === 1;
+    if (chick) {
+      ctx.queue.cancel('chick_adult', owl.id);
+      ctx.db.run('UPDATE owls SET clutch_id = NULL, adult_at = NULL WHERE id = ?', owl.id);
+    }
+    const carrier = chick ? freeCarrier(ctx, to, owl.id, now) : undefined;
+    startTradeFlight(ctx, { ...owl, owner_id: to }, from, energy, now, carrier);
   }
   after(() => {
     ctx.hub.notify(from, 'owls', 'map');
@@ -313,6 +336,15 @@ export class OfferGone extends HttpError {
     super(409, 'bazaar_offer_gone');
     this.partner = partner;
   }
+}
+
+/** What the system message says about the owl that comes (v3.3.4: a chick). */
+function comes(owl: OwlRow): Record<string, string | number> {
+  return {
+    species: owl.species,
+    sex: owl.sex,
+    ...(owl.is_chick === 1 ? { chick: 1 } : {}),
+  };
 }
 
 /**
@@ -351,7 +383,7 @@ export function swap(
   );
   if (!mine) throw new HttpError(404, 'not_found');
   if (!owlTradeable(ctx, mine, now)) throw new HttpError(400, 'bazaar_owl_not_ready');
-  if (!fitsWish(wishOf(offer), mine)) throw new HttpError(400, 'bazaar_owl_unfit');
+  if (!fitsWish(wishOf(offer), wishFacts(mine))) throw new HttpError(400, 'bazaar_owl_unfit');
   // Offers with one of the two owls go at once; then both count as having given an owl away.
   for (const other of ctx.db.all<OfferRow>(
     'SELECT * FROM bazaar_offers WHERE owl_id IN (?, ?)',
@@ -370,7 +402,7 @@ export function swap(
     ctx,
     userId,
     'bazaar_trade',
-    { owl: owlLabel(mine), species: theirs.species, sex: theirs.sex },
+    { owl: owlLabel(mine), ...comes(theirs) },
     now,
     after,
   );
@@ -378,7 +410,7 @@ export function swap(
     ctx,
     partner,
     'bazaar_trade',
-    { owl: owlLabel(theirs), species: mine.species, sex: mine.sex },
+    { owl: owlLabel(theirs), ...comes(mine) },
     now,
     after,
   );
@@ -389,6 +421,7 @@ export function swap(
 export interface BazaarWish {
   readonly species: string | null;
   readonly sex: Sex | null;
+  readonly age: Age | null;
 }
 
 /** An offer of someone else – no name, no player, only what is offered and wished. */
@@ -396,6 +429,7 @@ export interface BazaarOfferView {
   readonly id: string;
   readonly species: string;
   readonly sex: Sex;
+  readonly isChick: boolean;
   readonly want: BazaarWish;
   /** Rounded up to the hour – the exact moment would tell when it was made. */
   readonly expiresAt: number;
@@ -409,6 +443,7 @@ export interface BazaarOwnOfferView {
   readonly owlName: string;
   readonly species: string;
   readonly sex: Sex;
+  readonly isChick: boolean;
   readonly want: BazaarWish;
   readonly expiresAt: number;
 }
@@ -418,6 +453,7 @@ export interface BazaarOwlView {
   readonly name: string;
   readonly species: string;
   readonly sex: Sex;
+  readonly isChick: boolean;
 }
 
 export interface BazaarView {
@@ -464,15 +500,15 @@ export function bazaarView(ctx: Context, userId: string, now: number, after: Aft
       )
       .filter((owl) => owlTradeable(ctx, owl, now)),
   );
-  const others = ctx.db.all<OfferRow & { species: string; sex: Sex }>(
-    `SELECT bazaar_offers.*, owls.species AS species, owls.sex AS sex
+  const others = ctx.db.all<OfferRow & { species: string; sex: Sex; is_chick: number }>(
+    `SELECT bazaar_offers.*, owls.species AS species, owls.sex AS sex, owls.is_chick AS is_chick
        FROM bazaar_offers JOIN owls ON owls.id = bazaar_offers.owl_id
       WHERE bazaar_offers.user_id != ? AND bazaar_offers.expires_at > ?`,
     userId,
     now,
   );
   const matchesOf = (offer: OfferRow): string[] =>
-    owls.filter((owl) => fitsWish(wishOf(offer), owl)).map((owl) => owl.id);
+    owls.filter((owl) => fitsWish(wishOf(offer), wishFacts(owl))).map((owl) => owl.id);
   const shown: BazaarOfferView[] = [];
   const checked = new Set<string>();
   const order = offerOrder(
@@ -492,6 +528,7 @@ export function bazaarView(ctx: Context, userId: string, now: number, after: Aft
       id: offer.id,
       species: offer.species,
       sex: offer.sex,
+      isChick: offer.is_chick === 1,
       want: wishOf(offer),
       expiresAt: fullHour(offer.expires_at),
       matches: matchesOf(offer),
@@ -507,6 +544,7 @@ export function bazaarView(ctx: Context, userId: string, now: number, after: Aft
         owlName: owlLabel(owl),
         species: owl.species,
         sex: owl.sex,
+        isChick: owl.is_chick === 1,
         want: wishOf(offer),
         expiresAt: offer.expires_at,
       },
@@ -524,6 +562,7 @@ export function bazaarView(ctx: Context, userId: string, now: number, after: Aft
       name: owlLabel(owl),
       species: owl.species,
       sex: owl.sex,
+      isChick: owl.is_chick === 1,
     })),
   };
 }

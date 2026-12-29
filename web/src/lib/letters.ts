@@ -163,13 +163,15 @@ export async function sendPrepared(
   parchment: Parchment,
   text: string,
   style: LetterStyle = 'hand',
+  /** v3.3.4: the conversation whose draft goes with this letter (SPEC 8.4). */
+  draftOf?: string,
 ): Promise<SendResult> {
   const context = currentContext();
   const items = await sealFor(prepared, 'letter', parchment, text, style);
   return api<SendResult>(
     'POST',
     '/api/letters/send',
-    { token: prepared.token, items },
+    { token: prepared.token, items, ...(draftOf === undefined ? {} : { draftOf }) },
     { context },
   );
 }

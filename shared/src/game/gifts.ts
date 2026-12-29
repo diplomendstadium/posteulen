@@ -5,12 +5,12 @@
 import { GIFTS } from '../constants.ts';
 import { giftHolidayOfDay } from './holidays.ts';
 
-/** One UTC day of an account in the log: active, a letter to / from a person. */
+/** One UTC day of an account in the log: active, letters to / from people (v3.3.4: how many). */
 export interface ActivityDay {
   readonly day: string;
   readonly active: boolean;
-  readonly sentHuman: boolean;
-  readonly receivedHuman: boolean;
+  readonly sentHuman: number;
+  readonly receivedHuman: number;
 }
 
 /** The 14 UTC days ending with `today` (oldest first). */
@@ -43,10 +43,11 @@ export function giftBlock(input: {
   )
     return 'recent_gift';
   const inWindow = input.days.filter((entry) => window.has(entry.day));
-  const count = (pick: (entry: ActivityDay) => boolean): number =>
-    new Set(inWindow.filter(pick).map((entry) => entry.day)).size;
-  if (count((entry) => entry.active) < GIFTS.MIN_ACTIVE_DAYS) return 'inactive';
-  if (count((entry) => entry.receivedHuman) < GIFTS.MIN_RECEIVED_DAYS) return 'few_received';
-  if (count((entry) => entry.sentHuman) < GIFTS.MIN_SENT_DAYS) return 'few_sent';
+  const active = new Set(inWindow.filter((entry) => entry.active).map((entry) => entry.day)).size;
+  const letters = (pick: (entry: ActivityDay) => number): number =>
+    inWindow.reduce((sum, entry) => sum + pick(entry), 0);
+  if (active < GIFTS.MIN_ACTIVE_DAYS) return 'inactive';
+  if (letters((entry) => entry.receivedHuman) < GIFTS.MIN_RECEIVED_LETTERS) return 'few_received';
+  if (letters((entry) => entry.sentHuman) < GIFTS.MIN_SENT_LETTERS) return 'few_sent';
   return null;
 }

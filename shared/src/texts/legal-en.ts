@@ -17,7 +17,7 @@ export const PRIVACY_SECTIONS_EN: readonly HelpSection[] = [
     blocks: [
       'PostEulen asks neither for an email address nor for your real name or phone number. Only what the app needs to work is stored:',
       [
-        'Account: user name, fictional home (rounded to about 1 km), day of registration, day of your last activity (only the day, no time, no history) and the language of the app you have chosen.',
+        'Account: user name, fictional home (rounded to about 1 km), day of registration, day of your last activity (only the day, no time) and the language of the app you have chosen. In addition, for 15 days, on which days you were active and how many letters you sent to people and got from people on those days – only the number, never with whom; that is how PostEulen knows who may give away and swap right now.',
         'Sign-in: an OPAQUE record. Your password cannot be derived from it; the password itself never leaves your device.',
         'Two-factor sign-in (only if you switch it on): the secret for the codes of your app, encrypted with a key of the server, when you switched it on, the last time step used and the unused backup codes only as values that cannot be reversed. Switching it off or deleting the account removes all of it.',
         `Session: a check value of your session cookie and the time it was last used; deleted after ${ACCOUNT.USER_SESSION_IDLE_DAYS} days without use.`,
@@ -27,7 +27,7 @@ export const PRIVACY_SECTIONS_EN: readonly HelpSection[] = [
         'Game state: gold, the last 20 bookings, owls with their values and flights, the start and end of your holidays (holiday mode).',
         'Bot chats and system messages: in plain text (see below).',
         `Letter drafts (voluntary, one per chat): only encrypted with a key that only you have – the server can only read their rough size, the time and which chat they belong to. Deleted when sent, when discarded, with the chat, with the account and at the latest ${LETTER.RETENTION_MAX_DAYS} days after they were last saved.`,
-        `Messages to the admin (voluntary, from the settings): in plain text and without the sender, for ${FEEDBACK.RETENTION_DAYS} days. The account only keeps the day of the last message (for the limit of one message a day). If the admin has named up to three players for the admin info, they get the text without the sender as a system message, too; there it is deleted after ${ADMIN_INFO.RETENTION_DAYS} days, and at once when their access ends.`,
+        `Messages to the admin (voluntary, from the settings): in plain text and without the sender, for ${FEEDBACK.RETENTION_DAYS} days. The account only keeps the day of the last message (for the limit of one message a day). If the admin has named up to three players for the admin info, they get the text without the sender as a system message, too. The same players also get new entries of the error log, a preview of the bots’ events and, once a week, the summed-up numbers of the instance – none of it names individual accounts. With them it is deleted after ${ADMIN_INFO.RETENTION_DAYS} days, and at once when their access ends.`,
         'Notifications: the address of your push subscription and notifications not yet confirmed (without content).',
         `Name locks: for deleted or old names only a non-reversible check value, for ${ACCOUNT.NAME_LOCK_DAYS} days.`,
       ],

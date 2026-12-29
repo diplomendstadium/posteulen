@@ -7,8 +7,8 @@
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "dependencies": {
-    "@fontsource/atkinson-hyperlegible-next": "5.3.1",
-    "@fontsource/cinzel-decorative": "5.3.1",
+    "@fontsource/atkinson-hyperlegible-next": "6.0.0",
+    "@fontsource/cinzel-decorative": "6.0.0",
     "svelte": "5.63.0"
   }
 }

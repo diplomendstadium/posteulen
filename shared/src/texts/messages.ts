@@ -48,6 +48,18 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.3.4',
+    title: 'Küken auf dem Markt: Version 3.3.4',
+    paragraphs: [
+      'Im Eulenbasar piept es:',
+      '• Auch Küken mit Namen darfst du jetzt tauschen. Bei deinen Angeboten stellst du ein, ob du eine erwachsene Eule oder ein Küken suchst oder ob es dir egal ist. Weil Küken noch nicht fliegen, bringt eine Eule des Postamts sie kostenlos in ihr neues Zuhause.',
+      '• Wer regelmäßig mit jemandem Briefe wechselt, darf nun viel leichter Gold und Eulen verschenken und im Basar tauschen. Schau ruhig noch einmal nach, falls es bisher nie geklappt hat.',
+      '• Eulen werden nur noch halb so oft krank, gut gepflegte noch viel seltener.',
+      '• Außerdem hat uns jemand von außen gründlich in die Federn geschaut. Was dabei auffiel, ist geputzt – das meiste davon merkst du nicht, und genau so soll es sein.',
+      'Guten Flug und einen guten Rutsch!',
+    ],
+  },
+  {
     version: '3.3.3',
     title: 'Zwei Nachzügler im Postsack: Version 3.3.3',
     paragraphs: [
@@ -725,6 +737,18 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.3.4',
+    title: 'Chicks at the market: version 3.3.4',
+    paragraphs: [
+      'There is chirping in the owl bazaar:',
+      '• You may now swap chicks with a name, too. With your offers you choose whether you want a grown-up owl or a chick, or do not mind. As chicks cannot fly yet, an owl of the post office brings them to their new home free of charge.',
+      '• If you exchange letters with someone regularly, it is now much easier to be allowed to give away gold and owls and to swap in the bazaar. Do have another look if it never worked for you so far.',
+      '• Owls fall ill only half as often, well-kept ones far more rarely still.',
+      '• Besides, someone from outside took a thorough look at our feathers. What they noticed has been preened – most of it you will not feel, and that is exactly how it should be.',
+      'Fair winds and a happy new year!',
+    ],
+  },
   {
     version: '3.3.3',
     title: 'Two stragglers in the mailbag: version 3.3.3',

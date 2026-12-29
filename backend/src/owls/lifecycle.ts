@@ -43,10 +43,10 @@ import { eggChanceOf, markReady, markUnready } from './pairs.ts';
 import { HttpError } from '../http/errors.ts';
 import { addSystemMessage } from '../messages/system.ts';
 import { ACTIVE_DAY_SQL, isActiveDate } from '../contacts/model.ts';
-import { currentEnergy, ownOwlCount, type OwlRow } from './model.ts';
+import { currentEnergy, type OwlRow } from './model.ts';
 import { backHome, careBonusOf, motivationNight } from './care.ts';
 import { boredomDay } from './boredom.ts';
-import { limitNotices, owlsCounted } from './limit.ts';
+import { hasRoom, limitNotices, owlsCounted } from './limit.ts';
 import { sendOwlsOnVacation, usersOnVacation } from './vacation.ts';
 
 type After = (work: () => void) => void;
@@ -312,7 +312,8 @@ function hatch(ctx: Context, motherId: string, at: number, after: After): void {
   const count = chickCount(ctx.random());
   const clutchId = randomId();
   // v1.4: beyond the most own owls all chicks of the clutch must be given away (9.9).
-  const giftAll = ownOwlCount(ctx, mother.owner_id) + count > maxOwnOwls();
+  // v3.3.4: owls and chicks on their way to the player as a gift count, too (9.2.3).
+  const giftAll = !hasRoom(ctx, mother.owner_id, count);
   const mustGive = giftAll || giftRequired(count);
   ctx.db.run(
     'INSERT INTO clutches (id, owner_id, species, hatched_at, gift_state, gift_all) VALUES (?, ?, ?, ?, ?, ?)',
@@ -506,7 +507,9 @@ function chickAdult(ctx: Context, chickId: string, at: number, after: After): vo
   if (!chick || chick.is_chick !== 1 || (chick.state !== 'home' && chick.state !== 'vacation'))
     return;
   ctx.db.run(
-    'UPDATE owls SET is_chick = 0, adult_at = NULL, energy = ?, energy_at = ? WHERE id = ?',
+    // v3.3.4: `grown_at` – as a partner it counts from here on (pair rules, 9.9).
+    'UPDATE owls SET is_chick = 0, adult_at = NULL, grown_at = ?, energy = ?, energy_at = ? WHERE id = ?',
+    at,
     maxEnergyOf(chick.species),
     at,
     chickId,
@@ -550,14 +553,6 @@ function sicknessRoll(ctx: Context, day: string, at: number, after: After): void
   }
 }
 
-/**
- * Altbestand: the end of a treatment by the player or the owl vet. Since v1.3 there is no such
- * treatment (the update made such owls healthy); events still queued do nothing.
- */
-function treatmentEnd(): void {
-  // Nothing to do.
-}
-
 // ── Verleih an das Postamt (9.7) ──────────────────────────────────────────────────────────────────────
 
 function menagerieEnd(ctx: Context, owlId: string, at: number, after: After): void {
@@ -595,7 +590,6 @@ export function registerLifecycleHandlers(ctx: Context): void {
   ctx.queue.on('menagerie_end', (event, tools) =>
     menagerieEnd(ctx, event.ref, event.logicalAt, tools.after),
   );
-  ctx.queue.on('treatment_end', () => treatmentEnd());
   ctx.queue.on('hatch', (event, tools) => hatch(ctx, event.ref, event.logicalAt, tools.after));
   ctx.queue.on('clutch_names', (event, tools) =>
     nameDeadline(ctx, event.ref, event.logicalAt, tools.after),

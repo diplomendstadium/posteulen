@@ -405,6 +405,8 @@ export function startTradeFlight(
   fromUserId: string,
   energy: number,
   now: number,
+  /** v3.3.4: the owl of the post office that brings a chick (SPEC 9.13). */
+  carrier?: Pick<FlightOwl, 'species' | 'energy' | 'motivation' | 'sex'>,
 ): void {
   const request: PlanRequest = {
     holderId: owl.owner_id,
@@ -417,7 +419,17 @@ export function startTradeFlight(
       species: owl.species,
       energy,
       motivation: owl.motivation,
+      // The carrier flies by its own rules; the row stays the chick's, so that it is found.
+      ...(carrier
+        ? {
+            species: carrier.species,
+            energy: carrier.energy,
+            motivation: carrier.motivation,
+            ...(carrier.sex ? { sex: carrier.sex } : {}),
+          }
+        : {}),
     },
+    ...(carrier ? { chickId: owl.id } : {}),
     recipients: [],
     returnsHome: true,
     now,
@@ -685,22 +697,28 @@ function arriveSwapped(
   after: After,
 ): void {
   if (!flight.owl_id) return;
+  const owl = ctx.db.get<OwlRow>('SELECT * FROM owls WHERE id = ?', flight.owl_id);
+  if (!owl) return;
+  // v3.3.4: a chick was carried – it keeps the energy it left with, and grows up here (9.9).
+  const chick = flight.chick_id === flight.owl_id;
   ctx.db.run(
     "UPDATE owls SET state = 'home', energy = ?, energy_at = ?, owned_since = ? WHERE id = ?",
-    ownEnergy(flight, stop.energy),
+    chick ? owl.energy : ownEnergy(flight, stop.energy),
     at,
     utcDay(at),
     flight.owl_id,
   );
   backHome(ctx, flight.owl_id, at);
   resetIdle(ctx, flight.owl_id, at);
+  if (chick) scheduleAdult(ctx, flight.owl_id, at + OWL.CHICK_ADULT_AT_RECIPIENT_DAYS * TIME.DAY);
   ctx.db.run(
     `INSERT INTO homecomings (id, user_id, owl_name, species, letters, created_at, kind)
      VALUES (?, ?, ?, ?, 0, ?, 'trade')`,
     randomId(),
     flight.holder_id,
     flightOwlLabel(ctx, loadFlight(ctx, flight.id) ?? flight),
-    flight.owl_species,
+    // `species:chick:<look>` as for arrival pictures (9.2.6).
+    chick ? `${owl.species}:chick:${chickLookOf(ctx, flight.owl_id)}` : flight.owl_species,
     at,
   );
   after(() => ctx.hub.notify(flight.holder_id, 'homecomings'));
@@ -744,7 +762,8 @@ function arriveHome(
     return;
   }
   // v3.3.0: a chick that was not delivered (the owl turned back) is at home again (SPEC 9.9).
-  if (flight.chick_id) chickBack(ctx, flight.chick_id, flight.holder_id, at, after);
+  if (flight.chick_id && !isTradeFlight(flight))
+    chickBack(ctx, flight.chick_id, flight.holder_id, at, after);
   if (flight.owl_kind === 'own' && isTradeFlight(flight)) {
     arriveSwapped(ctx, flight, stop, at, after);
     return;
@@ -783,6 +802,9 @@ function arriveHome(
       flight.owl_id,
     );
     backHome(ctx, flight.owl_id, at);
+    // v3.3.4: a gift that turned back – its idle time stood still on the way (9.2.9).
+    if (flight.purpose === 'gift' && !flight.chick_id)
+      ctx.db.run('UPDATE owls SET idle_at = ? WHERE id = ?', at, flight.owl_id);
     // v1.4: home from people – it starts counting again (9.2.9).
     const route = routeOf(flight);
     if (

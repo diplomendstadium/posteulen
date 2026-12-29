@@ -22,6 +22,7 @@ import {
 } from '@posteulen/shared/schemas/auth.ts';
 import {
   checkSecondFactor,
+  countTicketTry,
   disableTwoFactor,
   finishSetup,
   startSetup,
@@ -145,8 +146,6 @@ export function registerPanelAuth(app: FastifyInstance, ctx: Context, panel: Pan
     if (throttle) return throttle as LoginStartResponse;
     const now = ctx.now();
     const admin = panelRecord();
-    guard.fail(name, now);
-    ctx.guards.ips.fail(ip, now);
     const { serverLoginState, loginResponse } = opaqueStep(() =>
       opaque.server.startLogin({
         serverSetup: ctx.secrets.opaqueServerSetup,
@@ -214,14 +213,13 @@ export function registerPanelAuth(app: FastifyInstance, ctx: Context, panel: Pan
     const ticket = ctx.twoFactorTickets.get(body.ticket, now);
     if (!ticket || ticket.subject !== panel.key) throw new HttpError(401, 'login_failed');
     if (panelRecord().opaque_record !== ticket.record) throw new HttpError(401, 'login_failed');
+    countTicketTry(ctx, body.ticket, ticket);
     if (!(await checkSecondFactor(ctx, panel.key, body.code, now))) {
-      ticket.tries += 1;
       guard.fail(ticket.nameKey, now);
-      if (ticket.tries >= TWO_FACTOR.TICKET_TRIES) {
-        ctx.twoFactorTickets.delete(body.ticket);
-        throw new HttpError(401, 'login_failed');
-      }
-      throw new HttpError(401, 'two_factor_wrong');
+      throw new HttpError(
+        401,
+        ticket.tries >= TWO_FACTOR.TICKET_TRIES ? 'login_failed' : 'two_factor_wrong',
+      );
     }
     ctx.twoFactorTickets.delete(body.ticket);
     return openSession(ticket.nameKey, ticket.ipKey, reply);
@@ -282,13 +280,13 @@ export function registerPanelAuth(app: FastifyInstance, ctx: Context, panel: Pan
   // ── Passwort ändern (Pflicht beim ersten Login, SPEC 13 item 8) ──
   app.post('/api/reauth/start', { preHandler: authenticated }, async (request) => {
     const body = parse(AdminReauthStart, request.body);
-    const now = ctx.now();
     const ip = clientKey(request);
     const name = guardKey(request);
-    const wait = guard.waitMs(name, now);
-    if (wait > 0) return { status: 'wait', retryAfterSeconds: Math.ceil(wait / 1000) };
+    // v3.3.4: the same rules as for the login, also the captcha (SPEC 5.10).
+    const throttle = await loginThrottle(ctx, { name, ip, panel: panel.key }, body.altcha);
+    if (throttle) return throttle;
+    const now = ctx.now();
     const admin = panelRecord();
-    guard.fail(name, now);
     const { serverLoginState, loginResponse } = opaqueStep(() =>
       opaque.server.startLogin({
         serverSetup: ctx.secrets.opaqueServerSetup,
@@ -339,6 +337,7 @@ export function registerPanelAuth(app: FastifyInstance, ctx: Context, panel: Pan
       throw new HttpError(401, 'two_factor_wrong');
     }
     guard.reset(attempt.nameKey);
+    ctx.guards.ips.succeed(attempt.ipKey);
     const token = randomId();
     ctx.reauthTokens.set(
       token,

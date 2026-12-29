@@ -6,6 +6,7 @@
  */
 import { requireStorage } from '../ops/storage.ts';
 import { christmasAt } from '../letters/season.ts';
+import { deleteDraft } from '../letters/drafts.ts';
 import type { FastifyInstance } from 'fastify';
 import { SECURITY } from '@posteulen/shared/constants.ts';
 import { BotLetterSend } from '@posteulen/shared/schemas/letters.ts';
@@ -62,6 +63,8 @@ export function registerBotRoutes(app: FastifyInstance, ctx: Context): void {
       const after: (() => void)[] = [];
       const result = ctx.db.transaction(() => {
         const text = body.text.normalize('NFC');
+        // v3.3.4: the draft goes with the letter (SPEC 8.4).
+        deleteDraft(ctx, me, body.botId);
         let letter: { id: string; arrivesAt: number };
         let owl: { name: string; species: string };
         let returnsAt: number | null = null;

@@ -6,3 +6,28 @@ Description=PostEulen: Tor-Schalter anwenden
 Type=oneshot
 ExecStart=/opt/posteulen/current/deploy/tor.sh apply
 TimeoutStartSec=2000
+# v3.2.0 (Audit S-05): auch Helfer mit root-Rechten nur so weit wie nötig – kein Laden von
+# Kernelmodulen, keine Kernel-Parameter, keine neuen Namensräume, keine Uhr, kein SUID.
+# Hier seit v3.3.4 (Audit M-04).
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+# Schreibt nur, was configure.sh --reload-if-changed erzeugt (Caddyfile, Units, Befehle,
+# service.env), die Schlüsselkopien für Tor und den Zustand fürs Adminpanel. Firewall und SSH
+# rührt dieser Weg nicht an. HOME: „caddy validate“ legt dort Zwischendateien ab.
+ProtectSystem=strict
+ReadWritePaths=/etc/posteulen /etc/caddy /etc/systemd/system /usr/local/sbin /run
+ReadWritePaths=/var/lib/posteulen -/var/lib/posteulen-status -/var/lib/tor-instances
+ProtectHome=yes
+PrivateTmp=yes
+Environment=HOME=/tmp
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK

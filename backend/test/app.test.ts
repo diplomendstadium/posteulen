@@ -99,8 +99,8 @@ describe('Caddyfile (SPEC 2.2, 16.2)', () => {
     expect(caddyfile.match(/geodatenzentrum/g)).toHaveLength(2);
     // A built file that is gone answers 404 and is never kept, on all three sites (SPEC 6).
     for (const block of sites.filter((b) => /^(admin\.|bots\.)?posteulen\.de \{/.test(b))) {
-      const built = /handle \/assets\/\* \{.*?\n\t\}/s.exec(block)?.[0] ?? '';
-      expect(built).toContain('@gone not file\n\t\theader @gone Cache-Control "no-store"');
+      const built = /\n(\t+)handle \/assets\/\* \{.*?\n\1\}/s.exec(block)?.[0] ?? '';
+      expect(built).toMatch(/@gone not file\n\t+header @gone Cache-Control "no-store"/);
       expect(built).toContain('respond @gone 404');
       expect(built).not.toContain('index.html');
     }

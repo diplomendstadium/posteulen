@@ -295,7 +295,11 @@ export function careForOwn(
   }
   countInteraction(ctx, userId, action);
   const healed = done >= rescue.needed;
-  if (healed) heal(ctx, owl, now, after);
+  if (healed) {
+    // v3.3.4: read again – feeding has just changed its energy, and healing stores the energy.
+    const cared = ctx.db.get<OwlRow>('SELECT * FROM owls WHERE id = ?', owlId);
+    heal(ctx, cared ?? owl, now, after);
+  }
   return { progress: rescueProgress(done, rescue.needed), counted: counts, healed };
 }
 

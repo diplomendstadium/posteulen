@@ -15,6 +15,10 @@ import {
   setup,
 } from './live-helpers.ts';
 
+// The live view is drawn without a graphics card here: some tests take 30 to 45 s even alone and
+// ran into the default limit of 60 s in the full parallel run.
+test.describe.configure({ timeout: 120_000 });
+
 /** Version 3.0.0: the live view (SPEC 8.14); helpers in live-helpers.ts. */
 
 test.describe('Version 3.0.0: Liveansicht', () => {

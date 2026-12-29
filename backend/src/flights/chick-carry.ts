@@ -7,22 +7,12 @@
  * its own rules (speed, energy, motivation, sleep), without any weight penalty; only it gets the
  * kilometres. An own owl flies home after the handover, loan owls and the free owl end there.
  */
-import { createHash } from 'node:crypto';
-import { MOTIVATION, TIME } from '@posteulen/shared/constants.ts';
+import { TIME } from '@posteulen/shared/constants.ts';
 import { canAfford } from '@posteulen/shared/game/gold.ts';
-import {
-  cargoOf,
-  loanPrice,
-  randomSex,
-  speciesById,
-  type Load,
-} from '@posteulen/shared/game/owls.ts';
-import { anyOwlNames } from '@posteulen/shared/names-data.ts';
+import { cargoOf, loanPrice, type Load } from '@posteulen/shared/game/owls.ts';
 import { FREE_CARRIER_REF, LOAN_REF_PREFIX } from '@posteulen/shared/schemas/owls.ts';
-import { SPECIES } from '@posteulen/shared/species.ts';
 import type { Context } from '../context.ts';
 import { HttpError } from '../http/errors.ts';
-import { languageOf } from '../accounts/language.ts';
 import { balance } from '../gold/ledger.ts';
 import { isPrivileged } from '../gold/privilege.ts';
 import { randomId, utcDay } from '../security/ids.ts';
@@ -31,43 +21,10 @@ import { sortByOwlOrder } from '../owls/order.ts';
 import { loanProblem, offerOf } from '../owls/lifecycle.ts';
 import { chooseOwl, type ChosenOwl } from './transport.ts';
 import { planFlight } from './service.ts';
+import { freeCarrier } from './free-carrier.ts';
 
 /** What a carrier must be able to carry: like gold (SPEC 9.9). */
 export const CHICK_LOAD: Load = { parchment: 'small', gold: true };
-
-/** Species the post office sends as free carriers: every species of the game that carries gold. */
-function freeSpecies(): string[] {
-  return SPECIES.filter(
-    (species) => !species.mythical && !species.notForSale && species.cargo === 'gold',
-  ).map((species) => species.id);
-}
-
-/** A number in [0, 1) from a text – the free owl stays the same between preview and sending. */
-function share(text: string): number {
-  return createHash('sha256').update(text).digest().readUInt32BE(0) / 2 ** 32;
-}
-
-/**
- * The free owl of the post office for this chick today: species, name and sex fixed by the chick
- * and the day (UTC), so the preview shows the owl that flies.
- */
-export function freeCarrier(ctx: Context, userId: string, chickId: string, now: number): ChosenOwl {
-  const seed = `${chickId}:${utcDay(now)}`;
-  const pool = freeSpecies();
-  const species = pool[Math.floor(share(`${seed}:species`) * pool.length)] ?? 'schneeeule';
-  const names = anyOwlNames(languageOf(ctx, userId));
-  return {
-    id: '',
-    kind: 'loan',
-    name: names[Math.floor(share(`${seed}:name`) * names.length)] ?? '',
-    species,
-    sex: randomSex(share(`${seed}:sex`)),
-    energy: speciesById(species)?.maxEnergy ?? 0,
-    motivation: MOTIVATION.START,
-    maxRecipients: 1,
-    returnsHome: false,
-  };
-}
 
 /** Own owls ready to carry a chick (own and borrowed loan owls that carry gold). */
 function readyCarriers(ctx: Context, userId: string): OwlRow[] {

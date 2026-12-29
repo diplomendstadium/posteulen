@@ -135,6 +135,7 @@ export const AdminReauthStart = v.strictObject({
    * of the control centre that ran; v1.5.3 changing the texts of such an event (SPEC 10.8).
    */
   purpose: v.optional(v.picklist(['password', 'two_factor', 'event_delete', 'event_edit'])),
+  altcha: v.optional(AltchaPayload),
 });
 
 export const AdminPasswordStart = v.strictObject({

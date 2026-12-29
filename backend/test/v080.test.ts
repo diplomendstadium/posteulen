@@ -515,6 +515,14 @@ describe('bots of the control centre (SPEC 10.6–10.10)', () => {
     await settle(app.clock.now + TIME.MINUTE * 30);
     expect(lettersOf(bot, anna.id).at(-1)!.plaintext).toBe(TEXTS.de.follow);
     expect(app.db.all("SELECT 1 FROM central_bot_inbox WHERE state = 'arrived'")).toHaveLength(1);
+    // v3.3.4: nothing else is planned, so the open letter gets its own reply (SPEC 10.9).
+    expect(
+      app.db.all(
+        "SELECT 1 FROM central_bot_deliveries WHERE event_id IS NULL AND state = 'pending'",
+      ),
+    ).toHaveLength(1);
+    await settle(app.clock.now + TIME.DAY);
+    expect(app.db.all("SELECT 1 FROM central_bot_inbox WHERE state = 'arrived'")).toHaveLength(0);
   });
 
   it('deleting a bot is atomic and final; only players with contact get a message', async () => {

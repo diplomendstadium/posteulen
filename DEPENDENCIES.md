@@ -1,7 +1,7 @@
 # PostEulen.de – Abhängigkeiten
 
-> Stand: Version 3.3.3 (2026-12-23): **alle Abhängigkeiten geprüft** (Pflicht bei jeder Version, SPEC 0.2 Regel 0) nach der 3-Tage-Regel (D-619; Stichtag 2026-12-20): Alle direkten Pakete und der Override `minimatch` 11.0.19 sind die neuesten zulässigen, das Lockfile bleibt unverändert. Noch zu jung und erst mit einer späteren Version: `three` und `@types/three` 0.188.0, `vite` 8.4.5, `@sveltejs/vite-plugin-svelte` 7.4.0, `typescript-eslint` 8.77.0, `svelte-check` 4.8.2, `globals` 17.15.1 (alle 21.12.), `minimatch` 11.0.20 bis 11.0.22 (21. und 22.12.) und `libsodium-wrappers-sumo` 0.9.0 (22.12.). Die indirekten durch ein neu erzeugtes Lockfile (`rm -rf package-lock.json node_modules */node_modules && npm install --before=2026-12-20T23:59:59Z`). Keine neuen Pakete: Die Schilder im README zeichnet shields.io, ein Dienst, den nur GitHub beim Anzeigen des README abruft – weder App noch Server noch Build brauchen ihn. Für arm64 stehen alle Binärpakete (`@img/sharp-linux-arm64` mit libvips, `lightningcss-linux-arm64-gnu`, `@rolldown/binding-linux-arm64-gnu`) im Lockfile; der VM-Test nutzt dafür auf dem Entwicklungsrechner QEMU (`qemu-system-arm`) mit der UEFI-Firmware AAVMF (`qemu-efi-aarch64`) und das Debian-13-Cloud-Image für arm64. `three` bleibt 0.187.0 (die Paketversion 1.58.1 auf npm ist ein Überbleibsel von 2013), `typescript` bleibt bei 6.0.3, auch nach dem Erscheinen von 7.x: typescript-eslint 8.76.0 unterstützt weiter nur `<6.1.0` (D-11). Node.js der Entwicklung: 26.15.1, die neueste 26.x; tz-Datenbank 2026f und Natural Earth 5.1.2 sind aktuell. Datenquelle der Wohnortsuche: die Ortsliste aus GeoNames (CC BY 4.0, erzeugt mit `tools/places/build.ts`, siehe unten) – keine Abhängigkeit zur Laufzeit, der Browser lädt sie als eigenen Chunk vom eigenen Server. Die Liveansicht rechnet mit eigenem Code (LAEA-Projektion EPSG:3035 mit Umkehrung in `shared/src/live/laea.ts`, Abdeckungsmaske in `shared/src/live/coverage.ts`, Höhenraster und Kamera in `shared/src/live/terrain.ts` und `camera.ts`) und nutzt im Browser eingebaute Schnittstellen (`fetch`, `createImageBitmap`, Canvas, WebGL 2); `three` 0.187.0 zeichnet das Gelände in 3D (eigener Chunk). Ihre Satellitenbilder (Sentinel-2-Europamosaik des BKG, „Europäische Union, enthält veränderte Copernicus Sentinel-Daten“) und Höhendaten (Terrain Tiles im Open-Data-Angebot von AWS, Terrarium-PNG; Quellen u. a. EU-DEM, SRTM, GMTED2010, ETOPO1, 3DEP – vollständige Liste in `shared/src/live/terrain-credits.ts`) sind keine Abhängigkeit: Der Browser lädt sie erst nach Zustimmung zur Laufzeit. Alle Versionen sind im Lockfile exakt gepinnt (`package-lock.json`). Regel für die Versionswahl: die neueste Version, die mindestens **3 Tage** alt ist; Ausnahmen nur für Sicherheitskorrekturen. `sharp` ist auch Laufzeitabhängigkeit des Backends (Bilder); auf dem Server kommt das Debian-Paket `tor` für den Onion-Dienst dazu. Alle Lizenzen sind OSI-anerkannt bzw. für Schriften die SIL OFL 1.1.
-> `npm audit` vom 2026-12-23: **0 Funde** (Laufzeit- und Entwicklungs-Abhängigkeiten). Regel: Laufzeit 0 Funde Pflicht, Entwicklung blockiert ab „hoch“.
+> Stand: Version 3.3.4 (2026-12-29): **alle Abhängigkeiten geprüft und aktualisiert** (Pflicht bei jeder Version, SPEC 0.2 Regel 0) nach der 3-Tage-Regel (D-619; Stichtag 2026-12-26): `libsodium-wrappers-sumo` 0.9.0 (libsodium 1.0.23), `three` und `@types/three` 0.188.0, alle Schriften `@fontsource/*` 6.0.0, `vite` 8.4.6, `@sveltejs/vite-plugin-svelte` 7.4.0, `typescript-eslint` 8.77.0, `svelte-check` 4.8.2, `globals` 17.15.1 und der Override `minimatch` 11.0.27. Noch zu jung und erst mit einer späteren Version: `typescript-eslint` 8.79.0, `minimatch` 11.0.28 bis 11.0.30 sowie `@fontsource/dancing-script` und `@fontsource/eb-garamond` 6.0.1. Die indirekten durch ein neu erzeugtes Lockfile (`rm -rf package-lock.json node_modules */node_modules && npm install --before=2026-12-26T23:59:59Z`). Keine neuen Pakete: Die Schilder im README zeichnet shields.io, ein Dienst, den nur GitHub beim Anzeigen des README abruft – weder App noch Server noch Build brauchen ihn. Für arm64 stehen alle Binärpakete (`@img/sharp-linux-arm64` mit libvips, `lightningcss-linux-arm64-gnu`, `@rolldown/binding-linux-arm64-gnu`) im Lockfile; der VM-Test nutzt dafür auf dem Entwicklungsrechner QEMU (`qemu-system-arm`) mit der UEFI-Firmware AAVMF (`qemu-efi-aarch64`) und das Debian-13-Cloud-Image für arm64. `three` ist 0.188.0 (die Paketversion 1.58.1 auf npm ist ein Überbleibsel von 2013), `typescript` bleibt bei 6.0.3, auch nach dem Erscheinen von 7.x: typescript-eslint 8.77.0 unterstützt weiter nur `<6.1.0` (D-11). Node.js der Entwicklung: 26.15.1, die neueste 26.x; tz-Datenbank 2026f und Natural Earth 5.1.2 sind aktuell. Datenquelle der Wohnortsuche: die Ortsliste aus GeoNames (CC BY 4.0, erzeugt mit `tools/places/build.ts`, siehe unten) – keine Abhängigkeit zur Laufzeit, der Browser lädt sie als eigenen Chunk vom eigenen Server. Die Liveansicht rechnet mit eigenem Code (LAEA-Projektion EPSG:3035 mit Umkehrung in `shared/src/live/laea.ts`, Abdeckungsmaske in `shared/src/live/coverage.ts`, Höhenraster und Kamera in `shared/src/live/terrain.ts` und `camera.ts`) und nutzt im Browser eingebaute Schnittstellen (`fetch`, `createImageBitmap`, Canvas, WebGL 2); `three` 0.188.0 zeichnet das Gelände in 3D (eigener Chunk). Ihre Satellitenbilder (Sentinel-2-Europamosaik des BKG, „Europäische Union, enthält veränderte Copernicus Sentinel-Daten“) und Höhendaten (Terrain Tiles im Open-Data-Angebot von AWS, Terrarium-PNG; Quellen u. a. EU-DEM, SRTM, GMTED2010, ETOPO1, 3DEP – vollständige Liste in `shared/src/live/terrain-credits.ts`) sind keine Abhängigkeit: Der Browser lädt sie erst nach Zustimmung zur Laufzeit. Alle Versionen sind im Lockfile exakt gepinnt (`package-lock.json`). Regel für die Versionswahl: die neueste Version, die mindestens **3 Tage** alt ist; Ausnahmen nur für Sicherheitskorrekturen. `sharp` ist auch Laufzeitabhängigkeit des Backends (Bilder); auf dem Server kommt das Debian-Paket `tor` für den Onion-Dienst dazu. Alle Lizenzen sind OSI-anerkannt bzw. für Schriften die SIL OFL 1.1.
+> `npm audit` vom 2026-12-29: **0 Funde** (Laufzeit- und Entwicklungs-Abhängigkeiten). Regel: Laufzeit 0 Funde Pflicht, Entwicklung blockiert ab „hoch“.
 > Vollständige Liste aller indirekten Pakete mit Lizenz: `npm run deps:report` (Lizenzen MIT, Apache-2.0, ISC, BSD-2/3-Clause, MPL-2.0, LGPL-3.0-or-later (libvips in sharp, Build und seit v0.8 Bilder der Bots), BlueOak-1.0.0, 0BSD, OFL-1.1).
 
 ## Laufzeit – Backend
@@ -14,7 +14,7 @@
 | `pino` | über Fastify | MIT | strukturiertes Logging mit Redaktion (keine eigene Abhängigkeit, kommt mit Fastify) |
 | `valibot` | 1.6.0 | MIT | Schema-Validierung, gemeinsam mit dem Browser (`shared/`, D-13) |
 | `@serenity-kit/opaque` | 1.1.0 | MIT | OPAQUE (RFC 9807; auf Basis von opaque-ke 4.0.0) |
-| `libsodium-wrappers-sumo` | 0.8.4 (libsodium 1.0.22) | ISC | Ed25519, X25519, XChaCha20-Poly1305, Zufall, Padding |
+| `libsodium-wrappers-sumo` | 0.9.0 (libsodium 1.0.23) | ISC | Ed25519, X25519, XChaCha20-Poly1305, Zufall, Padding |
 | `@hpke/core` | 1.10.1 | MIT | HPKE (RFC 9180) |
 | `@hpke/dhkem-x25519` | 1.8.1 | MIT | HPKE-KEM DHKEM(X25519, HKDF-SHA256) |
 | `@hpke/chacha20poly1305` | 1.8.1 | MIT | HPKE-AEAD ChaCha20-Poly1305 |
@@ -30,25 +30,25 @@ Indirekte Laufzeit-Abhängigkeiten: rund 100 Pakete (vor allem Fastify und Pino)
 |---|---|---|---|
 | `svelte` | 5.63.0 | MIT | UI-Framework (kompiliert, ohne SSR) |
 | `@serenity-kit/opaque`, `libsodium-wrappers-sumo`, `@hpke/*`, `valibot`, `suncalc` | wie oben | wie oben | Client-Kryptografie, Schemas, Kartenanzeige |
-| `three` | 0.187.0 | MIT | Liveansicht in 3D (SPEC 8.14): WebGL-Zeichnung des Geländes; nur `web/src/lib/live/renderer3d.ts` importiert es, per dynamischem Import als eigener Chunk, nicht im Service Worker vorgehalten |
+| `three` | 0.188.0 | MIT | Liveansicht in 3D (SPEC 8.14): WebGL-Zeichnung des Geländes; nur `web/src/lib/live/renderer3d.ts` importiert es, per dynamischem Import als eigener Chunk, nicht im Service Worker vorgehalten |
 | `uqr` | 0.1.3 | MIT | QR-Code für Authenticator-Apps bei der Zwei-Faktor-Anmeldung (App, Adminpanel, Kontrollzentrum; `shared/src/qr.ts`, als SVG-Pfad gezeichnet), ohne Abhängigkeiten |
 | `altcha-lib` | 2.10.0 | MIT | Lösen der Proof-of-Work-Aufgabe im Browser; eigene kleine Oberfläche statt des ALTCHA-Widgets (strikte CSP) |
-| `@fontsource/atkinson-hyperlegible-next` | 5.3.1 | OFL-1.1 | Fließtext und alle Namen |
-| `@fontsource/cinzel-decorative` | 5.3.1 | OFL-1.1 | Zierschrift für Überschriften (F-08) |
-| `@fontsource/dancing-script` | 5.3.1 | OFL-1.1 | Handschrift für eigene Briefe (v0.3, D-112; veröffentlicht 2026-07-19) |
-| `@fontsource/playwrite-de-va` | 5.3.1 | OFL-1.1 | Handschrift für Briefe des Gegenübers (Vereinfachte Ausgangsschrift, D-367; veröffentlicht 2026-07-19) |
-| `@fontsource/eb-garamond` | 5.3.1 | OFL-1.1 | Kartenschrift im Atlas-Stil, nur lateinische Zeichensätze (v1.2, D-380; veröffentlicht 2026-07-19) |
+| `@fontsource/atkinson-hyperlegible-next` | 6.0.0 | OFL-1.1 | Fließtext und alle Namen |
+| `@fontsource/cinzel-decorative` | 6.0.0 | OFL-1.1 | Zierschrift für Überschriften (F-08) |
+| `@fontsource/dancing-script` | 6.0.0 | OFL-1.1 | Handschrift für eigene Briefe (v0.3, D-112) |
+| `@fontsource/playwrite-de-va` | 6.0.0 | OFL-1.1 | Handschrift für Briefe des Gegenübers (Vereinfachte Ausgangsschrift, D-367) |
+| `@fontsource/eb-garamond` | 6.0.0 | OFL-1.1 | Kartenschrift im Atlas-Stil, nur lateinische Zeichensätze (v1.2, D-380) |
 
 ## Entwicklung, Build, Tests
 
 | Paket | Version | Lizenz | Zweck |
 |---|---|---|---|
-| `vite` | 8.4.4 | MIT | Build von `web/`, `admin/` und `bots/` (Rolldown, vorkompilierte Binärdateien) |
-| `@sveltejs/vite-plugin-svelte` | 7.3.3 | MIT | Svelte in Vite |
+| `vite` | 8.4.6 | MIT | Build von `web/`, `admin/` und `bots/` (Rolldown, vorkompilierte Binärdateien) |
+| `@sveltejs/vite-plugin-svelte` | 7.4.0 | MIT | Svelte in Vite |
 | `typescript` | 6.0.3 | Apache-2.0 | Typprüfung (`tsc --noEmit`). Nicht 7.x, weil typescript-eslint (auch 8.74.0) nur `typescript <6.1.0` unterstützt (D-11) |
-| `svelte-check` | 4.8.1 | MIT | Typprüfung der Svelte-Komponenten |
+| `svelte-check` | 4.8.2 | MIT | Typprüfung der Svelte-Komponenten |
 | `eslint` | 10.17.0 | MIT | Lint |
-| `typescript-eslint` | 8.76.0 | MIT | Lint-Regeln für TypeScript |
+| `typescript-eslint` | 8.77.0 | MIT | Lint-Regeln für TypeScript |
 | `eslint-plugin-svelte` | 3.24.1 | MIT | Lint für Svelte, u. a. `no-at-html-tags` als Fehler |
 | `prettier` | 3.10.3 | MIT | Formatierung |
 | `prettier-plugin-svelte` | 4.2.0 | MIT | Formatierung von Svelte |
@@ -58,10 +58,10 @@ Indirekte Laufzeit-Abhängigkeiten: rund 100 Pakete (vor allem Fastify und Pino)
 | `@playwright/test` | 1.66.1 | Apache-2.0 | Ende-zu-Ende-Tests, Screenshots (Browser werden nur auf dem Entwicklungsrechner geladen, nie auf dem Server) |
 | `@axe-core/playwright` (mit `axe-core` 4.14.1) | 4.14.1 | MPL-2.0 | Automatische Prüfung der Barrierefreiheit (WCAG 2.2 AA) in den E2E-Tests (D-93) |
 | `@types/node` | 26.6.12 | MIT | Typen für Node.js |
-| `@types/three` | 0.187.0 | MIT | Typen für three.js |
+| `@types/three` | 0.188.0 | MIT | Typen für three.js |
 | `@types/web-push` | 3.6.4 | MIT | Typen für web-push |
 | `@eslint/js` | 10.0.1 | MIT | Grundregeln für ESLint |
-| `globals` | 17.15.0 | MIT | Liste globaler Bezeichner für ESLint |
+| `globals` | 17.15.1 | MIT | Liste globaler Bezeichner für ESLint |
 | `sharp` | 0.35.6 | Apache-2.0 (libvips: LGPL-3.0) | Eulenbilder → WebP beim Build; seit v0.8 auch zur Laufzeit im Backend: Bilder der Bots normalisieren; seit v2.0.2 zentral für jedes hochgeladene oder importierte Bild (`backend/src/media/images.ts`: aufrecht drehen, höchstens 1.600 px, neu als WebP kodieren, danach ohne EXIF/GPS/XMP/IPTC/ICC/Kommentar geprüft, SPEC 10.11); vorkompilierte Binärdatei für amd64 und arm64, nichts wird auf dem Server kompiliert (D-16) |
 
 ## Werkzeug Kartendaten (`tools/map/`, nur Entwicklungsrechner)

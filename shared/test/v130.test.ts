@@ -164,20 +164,19 @@ describe('season of the rescue centre pictures (SPEC 9.11)', () => {
 describe('giving gold and owls (SPEC 9.1.5)', () => {
   const today = '2026-11-20';
   const window = giftWindow(today);
-  const day = (
-    index: number,
-    values: { active?: boolean; sent?: boolean; received?: boolean },
-  ) => ({
+  const day = (index: number, values: { active?: boolean; sent?: number; received?: number }) => ({
     day: window[index]!,
     active: values.active ?? false,
-    sentHuman: values.sent ?? false,
-    receivedHuman: values.received ?? false,
+    sentHuman: values.sent ?? 0,
+    receivedHuman: values.received ?? 0,
   });
-  /** 7 active days, 4 with letters to and 4 with letters from people. */
+  /** v3.3.4: 5 active days, 3 letters to and 3 from people – also two on the same day. */
   const enough = [
-    ...[0, 2, 4, 6, 8, 10, 12].map((index) =>
-      day(index, { active: true, sent: index < 7, received: index >= 6 }),
-    ),
+    day(1, { active: true, sent: 2 }),
+    day(6, { active: true, received: 1 }),
+    day(3, { active: true }),
+    day(9, { active: true, received: 2 }),
+    day(12, { active: true, sent: 1 }),
   ];
 
   it('looks at the 14 days ending today', () => {
@@ -196,15 +195,32 @@ describe('giving gold and owls (SPEC 9.1.5)', () => {
     expect(giftBlock({ today, lastGiftDay: today, days: enough })).toBe('recent_gift');
   });
 
-  it('needs 7 active days, 4 days with letters from and 4 with letters to people', () => {
-    expect(giftBlock({ today, lastGiftDay: null, days: enough.slice(1) })).toBe('inactive');
+  it('needs 5 active days, 3 letters from and 3 letters to people (v3.3.4)', () => {
+    expect(GIFTS).toMatchObject({
+      MIN_ACTIVE_DAYS: 5,
+      MIN_RECEIVED_LETTERS: 3,
+      MIN_SENT_LETTERS: 3,
+    });
+    const fourDays = enough.map((entry) => ({
+      ...entry,
+      active: entry.day !== window[1] && entry.active,
+    }));
+    expect(giftBlock({ today, lastGiftDay: null, days: fourDays })).toBe('inactive');
     const fewReceived = enough.map((entry) => ({
       ...entry,
-      receivedHuman: entry.day === window[12],
+      receivedHuman: Math.min(1, entry.receivedHuman),
     }));
     expect(giftBlock({ today, lastGiftDay: null, days: fewReceived })).toBe('few_received');
-    const fewSent = enough.map((entry) => ({ ...entry, sentHuman: false, receivedHuman: true }));
+    const fewSent = enough.map((entry) => ({ ...entry, sentHuman: Math.min(1, entry.sentHuman) }));
     expect(giftBlock({ today, lastGiftDay: null, days: fewSent })).toBe('few_sent');
+    // Looking in every three days is enough on the day of the visit, every four days is not.
+    const visits = (every: number): typeof enough =>
+      window
+        .toReversed()
+        .filter((_, index) => index % every === 0)
+        .map((entry) => ({ day: entry, active: true, sentHuman: 1, receivedHuman: 1 }));
+    expect(giftBlock({ today, lastGiftDay: null, days: visits(3) })).toBeNull();
+    expect(giftBlock({ today, lastGiftDay: null, days: visits(4) })).toBe('inactive');
     // Days outside the window do not count.
     const old = enough.map((entry) => ({ ...entry, day: '2026-10-01' }));
     expect(giftBlock({ today, lastGiftDay: null, days: old })).toBe('inactive');

@@ -209,6 +209,9 @@ async function main(argv: string[]): Promise<void> {
           // v1.4: the onion sites of the admin panel and the bots control centre.
           'onion-admin': { type: 'string' },
           'onion-bots': { type: 'string' },
+          // v3.3.4: a panel whose Tor switch is off answers only 503 there.
+          'onion-admin-off': { type: 'boolean', default: false },
+          'onion-bots-off': { type: 'boolean', default: false },
           // v1.4.2: only the onion sites (SPEC 16.6).
           'tor-only': { type: 'boolean', default: false },
           // v3.2.0: the backend's Unix sockets and Caddy's admin socket (SPEC 6, 16.2).
@@ -224,10 +227,20 @@ async function main(argv: string[]): Promise<void> {
         ? { host: values.onion, listenPort: 3005, apiPort: 3004, active: values['onion-active'] }
         : undefined;
       const adminOnion = values['onion-admin']
-        ? { host: values['onion-admin'], listenPort: 3006, apiPort: 3008 }
+        ? {
+            host: values['onion-admin'],
+            listenPort: 3006,
+            apiPort: 3008,
+            enabled: torOnly || !values['onion-admin-off'],
+          }
         : undefined;
       const botsOnion = values['onion-bots']
-        ? { host: values['onion-bots'], listenPort: 3007, apiPort: 3009 }
+        ? {
+            host: values['onion-bots'],
+            listenPort: 3007,
+            apiPort: 3009,
+            enabled: torOnly || !values['onion-bots-off'],
+          }
         : undefined;
       process.stdout.write(
         generateCaddyfile({

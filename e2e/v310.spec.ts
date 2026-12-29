@@ -67,6 +67,10 @@ const ALPS = {
   t1: MORNING + Math.round(0.6 * 1.5 * HOUR),
 };
 
+// The live view is drawn without a graphics card here: some tests take 30 to 45 s even alone and
+// ran into the default limit of 60 s in the full parallel run.
+test.describe.configure({ timeout: 120_000 });
+
 test.describe('Version 3.1.0: Liveansicht in 3D', () => {
   // page.route only sees requests that do not pass a service worker (WebKit).
   test.use({ serviceWorkers: 'block' });

@@ -2,12 +2,12 @@
 
 <!-- statistik:start (npm run readme:stats) -->
 <p align="center">
-  <img src="https://img.shields.io/badge/lines%20of%20code-123%2C105-2e7d32?style=for-the-badge" alt="lines of code: 123,105">
+  <img src="https://img.shields.io/badge/lines%20of%20code-124%2C778-2e7d32?style=for-the-badge" alt="lines of code: 124,778">
   <img src="https://img.shields.io/badge/repo%20size-2.9%20GB-1565c0?style=for-the-badge" alt="repo size: 2.9 GB">
   <img src="https://img.shields.io/badge/first%20release-6%20Nov%202026-6a1b9a?style=for-the-badge" alt="first release: 6 Nov 2026">
-  <img src="https://img.shields.io/badge/releases-53-c62828?style=for-the-badge" alt="releases: 53">
-  <img src="https://img.shields.io/badge/avg%20between%20releases-22%20hours-ef6c00?style=for-the-badge" alt="avg between releases: 22 hours">
-  <img src="https://img.shields.io/date/1798066197?style=for-the-badge&amp;label=newest%20release%20v3.3.3&amp;color=00838f" alt="newest release v3.3.3: 23 Dec 2026">
+  <img src="https://img.shields.io/badge/releases-54-c62828?style=for-the-badge" alt="releases: 54">
+  <img src="https://img.shields.io/badge/avg%20between%20releases-24%20hours-ef6c00?style=for-the-badge" alt="avg between releases: 24 hours">
+  <img src="https://img.shields.io/date/1798570289?style=for-the-badge&amp;label=newest%20release%20v3.3.4&amp;color=00838f" alt="newest release v3.3.4: 29 Dec 2026">
 </p>
 <!-- statistik:end -->
 
@@ -39,6 +39,7 @@ PostEulen deliberately sits on the border between game and messenger. The owls a
 
 - Letters between people are encrypted **on your device** (XChaCha20-Poly1305) and signed (Ed25519). Only sender and recipient get the key, wrapped according to the HPKE standard (RFC 9180).
 - Your **password never leaves your device.** Signing in uses OPAQUE (RFC 9807) – the server can neither see your password nor guess it from a stolen database. When you choose it, the app already makes sure it does not contain your user name and is not a well-known everyday password.
+- **To be honest: not quantum-safe yet.** The contents of the letters will withstand future quantum computers, too, but the wrapping of the letter keys (X25519) will not. Anyone who steals a copy of the database today and keeps it might be able to open it one day, should sufficiently large quantum computers ever exist. Which building block withstands what is listed in [SPEC 5.12](SPEC.md) (German).
 - A **safety number** shows you that nobody is sitting in between. Your device also compares your contacts’ keys before every letter and when you open a conversation, and raises the alarm if something is wrong – even against its own server: it remembers the keys itself and accepts unencrypted letters only from bots.
 - **Disguised links stand out:** if an address only looks like a familiar one – say, with a Cyrillic “а” instead of an “a” – PostEulen shows it in its technical form, with a warning.
 - **Only one valid session:** your account is only ever signed in on one device. If someone signs in with your password, you are thrown out – if you keep getting signed out although you do not sign in anywhere else, someone is probably using your password. Change it at once.
@@ -59,9 +60,12 @@ We have PostEulen checked from outside and put every report in full into the fol
 
 | Date | Version checked | Report | Fixed in |
 |---|---|---|---|
+| 29 Dec 2026 | 3.3.3 | [`audits/2026-12-29_v3.3.3_Audit_PostEulen.pdf`](audits/2026-12-29_v3.3.3_Audit_PostEulen.pdf) (German) | 3.3.4 |
 | 16 Dec 2026 | 3.1.1 | [`audits/2026-12-16_v3.1.1_Audit_PostEulen.pdf`](audits/2026-12-16_v3.1.1_Audit_PostEulen.pdf) (German) | 3.2.0 |
 
-**December 2026 (version 3.1.1):** an independent, read-only review of code, architecture, operation and documentation. Result: an “unusually careful and security-conscious project” without a hole that could be exploited directly from the internet without preconditions. The weaknesses lay at the boundaries: the admin panel, the control centre and the player app share one process; the browser trusted the server too much with its contacts’ keys; some helper services on the server ran more broadly than necessary; plus bugs such as constant load in maintenance mode and a SPEC that told more history than current state. **Our conclusions:** with 3.2.0 we fixed almost all findings (Unix sockets instead of open ports, a local copy of the keys in the browser, plain text only from bots, hardened helper services, maintenance, deletion) and brought the SPEC down to the pure current state. Separating the player app and the administration into processes of their own is the biggest open point; the residual risk is stated openly in SPEC 3. Against relapses there are now tests for the documentation itself and fixed rules in the build brief ([`PROMPT.md`](PROMPT.md), “Externe Audits”).
+**Late December 2026 (version 3.3.3):** a second review (DeepSeek V4.1 Flash, AI-assisted), this time with a running server in a VM. Result: still “unusually careful”, no hole that could be exploited from the internet without preconditions – but 30 findings around the edges, two of them with high priority: own access rules for the admin panel, such as an IP allow list, had no effect because the web server was not allowed to read them. And whoever sent many two-factor codes at the same time got more than the five tries allowed. **Our conclusions:** we reproduced every finding ourselves instead of taking it on trust. 29 were right and are fixed, defused or – where only the documentation was wrong – corrected with 3.3.4; one (L-05) could not be reproduced. For the most important one the suggested fix would not have been enough: even when readable, the rule came too late in the web server’s order – only the attempt on a real server showed that. The VM test now really locks the admin panel with every version and takes a look. What stays open, as before, is separating the three interfaces into processes of their own.
+
+**Mid-December 2026 (version 3.1.1):** an independent, read-only review of code, architecture, operation and documentation. Result: an “unusually careful and security-conscious project” without a hole that could be exploited directly from the internet without preconditions. The weaknesses lay at the boundaries: the admin panel, the control centre and the player app share one process; the browser trusted the server too much with its contacts’ keys; some helper services on the server ran more broadly than necessary; plus bugs such as constant load in maintenance mode and a SPEC that told more history than current state. **Our conclusions:** with 3.2.0 we fixed almost all findings (Unix sockets instead of open ports, a local copy of the keys in the browser, plain text only from bots, hardened helper services, maintenance, deletion) and brought the SPEC down to the pure current state. Separating the player app and the administration into processes of their own is the biggest open point; the residual risk is stated openly in SPEC 3. Against relapses there are now tests for the documentation itself and fixed rules in the build brief ([`PROMPT.md`](PROMPT.md), “Externe Audits”).
 
 ### Good to know
 
@@ -86,7 +90,7 @@ We have PostEulen checked from outside and put every report in full into the fol
 - **Gifts among the active:** gold and owls can only be given away or swapped in the owl bazaar by active players, once every two weeks. If you have just given something away or swapped, the owl overview tells you from when you can again. When you give an owl away, you see before and afterwards roughly when it will arrive, and until then on your map where it is flying.
 - **Gift holidays:** from 21 to 24 December and from Good Friday to Easter Sunday the two-week pause does not apply: active players may give away gold and owls and swap in the owl bazaar as often as they like. The owls write to you when it begins; afterwards your last gift counts for two weeks again.
 - **When the owl tower needs repairs:** if the instance ever needs maintenance, a notice at the top of the app announces it beforehand. While the work goes on, the owl world rests – no owl flies, nothing gets lost, afterwards everything continues right where it stopped, and these days count as active days.
-- **The owl bazaar:** at the very bottom of “My owls” a door leads into the bazaar. A picture shows the market by season, by day or at night. There owl keepers swap their owls – one for one, without gold and completely anonymously: nobody learns who made an offer or with whom they swapped. At every visit up to four offers are laid out (those you have a fitting owl for come first), and you can make up to three yourself: one of your owls for a wanted species, a sex or both – only the phoenix stays where it is. An offer is valid for two weeks. After the swap the owl first finishes its job, then flies to its new home, keeps its kilometres and gets a new name there; on the map it only shows up a little way after it set off.
+- **The owl bazaar:** at the very bottom of “My owls” a door leads into the bazaar. A picture shows the market by season, by day or at night. There owl keepers swap their owls – one for one, without gold and completely anonymously: nobody learns who made an offer or with whom they swapped. At every visit up to four offers are laid out (those you have a fitting owl for come first), and you can make up to three yourself: one of your owls for a wanted species, a sex or both – only the phoenix stays where it is. **Chicks** may go to market as well; whether you want a chick, a grown-up owl or do not mind is part of your offer. An offer is valid for two weeks. After the swap the owl first finishes its job, then flies to its new home, keeps its kilometres and gets a new name there; on the map it only shows up a little way after it set off.
 - **No lightning flights:** every leg takes at least five minutes in the air. If your pen friend lives right next door, the owl flies a natural curve or a loop instead of arriving within seconds.
 - **Moving with a message:** when you move, your confirmed contacts learn about it by system message – including the distance to their own home.
 - **Comes with:** if something comes with a letter – gold, an owl, a chick or, from a bot, owl biscuits, treats or mealworms – a clear label at the top of the letter says so. Nobody misses a little present.
@@ -166,7 +170,7 @@ You want to open your own owlery? Go ahead. This guide explains step by step how
 
 The scripts speak German; the admin panel and the bots control centre can be switched to English in the top right corner. The commands below are the same in any language.
 
-Version: **3.3.3** – letters from the first weeks that were **wrongly considered lost** are checked once more; **missing program files** after an update now give a clean 404 error instead of leaving the browser with a wrong file; all dependencies are checked and at the newest permitted version. One migration; what operators should note is in [CHANGELOG.md](CHANGELOG.md) under “Hinweise für Betreiber”.
+Version: **3.3.4** – **chicks** may go to the owl bazaar; anyone with a regular **pen friendship** may give away and swap; owls fall **ill less often**; plus the repairs from the **external audit** of 29 December, among them own access rules for the admin panel, which now really take effect. All dependencies are on the newest allowed state. One migration; what operators should note is in [CHANGELOG.md](CHANGELOG.md) (German) under “Hinweise für Betreiber”.
 
 **In short**
 
@@ -266,7 +270,7 @@ Test mode (e.g. in a VM without a public domain): `--test-mode` uses local certi
 - Vouchers: for gold (0.1 to 100), an owl (species of your choice or random, adult or as a chick) or 1 to 50 owl biscuits, treats or mealworms for the player’s pouch, redeemable once, valid for 90 days. The code is only shown when it is created; users redeem it in the settings of the app. PostEulen does not store who redeemed a voucher.
 - The error log shows understandable entries (without personal data) for 30 days after they last occurred. If a device cannot open a letter, the specific technical cause is shown here (users only see that the letter was lost or got wet). If the same message comes back within an hour, the entry counts up (“23× · zuletzt …”) and counts as unread again, instead of flooding the list. Players can voluntarily send an **error report** about a letter their device cannot show – only technical details from a fixed list, never contents, names or identifiers; they see every value beforehand. Such entries carry “mit Fehlerbericht”, show both sides of a letter side by side with differences marked and cautious hints at possible causes, can be copied one by one or saved as JSON and are deleted after 30 days. “Alle Fehlermeldungen kopieren” puts the whole log as text on the clipboard.
 - Statistics: accounts created, existing and active, and letters (daily counters only). Some of these figures – accounts created and existing, active accounts, letters and the total of owls owned by players – are also shown publicly at the very bottom of the start page under “About this instance” (counted at most every 10 minutes).
-- Special status for players: type a user name, for good or until a point in time of your choice. The player then has unlimited gold (the top bar shows “∞ gold”) and may give away gold and owls and swap in the owl bazaar without the usual limits (no two-week rule, no minimum of 10 gold left, no maximum of own owls when buying – otherwise as many as there are species, currently 21; an owl still carries at most 20 gold). Their usual balance stays untouched and counts again afterwards. They get a system message when it is granted and when it ends; the list shows everybody who has it right now, and each can be revoked at once.
+- Special status for players: type a user name, for good or until a point in time of your choice. The player then has unlimited gold (the top bar shows “∞ gold”) and may give away gold and owls and swap in the owl bazaar without the usual limits (no two-week rule, no minimum of 10 gold left, no maximum of own owls when buying – otherwise as many as there are species, currently 23; an owl still carries at most 20 gold). Their usual balance stays untouched and counts again afterwards. They get a system message when it is granted and when it ends; the list shows everybody who has it right now, and each can be revoked at once.
 - Deletion period for inactivity: default 180 days, at least 60. Those affected are warned 30 days before; even shortening the period deletes nobody without this warning.
 - Message to everyone: appears in the system chat of all accounts, with a notification. The list of sent messages keeps every entry for 180 days.
 - Banner: a short notice with start and end (at most 90 days), German and optionally English, shown at the top of the app for all accounts – including accounts created afterwards. Users can hide it with ✕.
@@ -351,7 +355,7 @@ Bots control centre: sign in, create a bot, set home and owl, activate it and pl
 
 **Restore A – on the same server** (e.g. after an operating mistake): continue with step 2 below. The secrets file is still there.
 
-**Restore B – after a total failure, on a new server:** you need the three things that should be backed up outside the server: `posteulen-secrets.json`, `posteulen-backup-schluessel.txt` and a backup (`posteulen-…-taeglich.sqlite.age`, plus the matching `posteulen-onion-…-taeglich.tar.age`). Copy everything to the new server with scp, e.g. to `/root`.
+**Restore B – after a total failure, on a new server:** you need the three things that should be backed up outside the server: `posteulen-secrets.json`, `posteulen-backup-schluessel.txt` and a backup (`posteulen-…-taeglich.sqlite.age`, plus the matching `posteulen-onion-…-taeglich.tar.age`). Copy everything to `/root` on the new server with scp (nobody else can read it there) and run the commands below from there. An instance in the Tor network only is restored the same way – with `--tor-only` instead of `--domain`.
 
 1. **Before** installing, put the secrets file back. The script then takes it over (it never overwrites it) and sets the right permissions:
 
@@ -375,17 +379,21 @@ Bots control centre: sign in, create a bot, set home and owl, activate it and pl
    sudo ./posteulen/deploy/install.sh --domain posteulen.de --backup-pubkey age1…
    ```
 
+   For a Tor-only instance: `sudo ./posteulen/deploy/install.sh --tor-only --backup-pubkey age1…`. The **first passwords** the script shows at the end only count until you restore the backup in the next step – after that your old passwords for the admin panel and the control centre apply again (forgotten? `sudo posteulen-cli admin-reset` or `bots-reset`).
+
    This way all future backups also stay readable with the previous key.
-2. Decrypt and restore the backup:
+2. Decrypt and restore the backup. The decrypted file only ever goes to `/root`, never to `/tmp`:
 
    ```bash
    sudo systemctl stop posteulen
-   sudo age --decrypt --identity posteulen-backup-schluessel.txt \
-        --output /tmp/restore.sqlite posteulen-YYYYMMDDTHHMMSSZ-taeglich.sqlite.age
+   sudo sh -c 'umask 077; age --decrypt --identity /root/posteulen-backup-schluessel.txt \
+        --output /root/restore.sqlite /root/posteulen-YYYYMMDDTHHMMSSZ-taeglich.sqlite.age'
    sudo rm -f /var/lib/posteulen/posteulen.sqlite-wal /var/lib/posteulen/posteulen.sqlite-shm
-   sudo install -m 0600 -o posteulen -g posteulen /tmp/restore.sqlite /var/lib/posteulen/posteulen.sqlite
-   sudo rm /tmp/restore.sqlite
+   sudo install -m 0600 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
+   sudo rm /root/restore.sqlite
    ```
+
+   With A the backup is in `/var/backups/posteulen/`; adjust the path and delete the key from the server again afterwards.
 
 3. Check and start (`migrate` is only needed if the backup is older than the version):
 
@@ -396,7 +404,7 @@ Bots control centre: sign in, create a bot, set home and owl, activate it and pl
    ```
 
    `check` reports an error if the secrets file and the database do not belong together.
-4. For B: delete the key file and the backups from the new server again (`sudo rm /root/posteulen-backup-schluessel.txt /root/posteulen-*.sqlite.age /root/posteulen-onion-*.tar.age`). Then sign in with an account and open an old letter.
+4. For B: delete the key file, the secrets file and the backups in `/root` again (`sudo sh -c 'rm /root/posteulen-backup-schluessel.txt /root/posteulen-secrets.json /root/posteulen-*.age'`). Then sign in with an account and open an old letter.
 
 Everything that happened after the backup used is lost. Users have to sign in again if their session was created after the backup. Owls that were on their way according to the backup land immediately after the start if their arrival time has already passed.
 
@@ -420,7 +428,7 @@ sudo rm /var/tmp/posteulen-bots.zip
 ```bash
 sudo posteulen-update --check     # shows installed and available version
 sudo posteulen-update             # installs the newest version
-sudo posteulen-update v3.3.0      # installs a particular version
+sudo posteulen-update vX.Y.Z      # installs a particular, newer version
 ```
 
 Sequence: clean up (leftovers of aborted runs, old versions) → check the new version (signature, version number – this downloads only a few kilobytes) → download just this one version → run its update steps → build (the old version keeps running meanwhile) → encrypted backup → stop the service → database migrations → switch over → set up or keep the onion service → start → functional check (including all IPv4 and IPv6 addresses and `www`, see installation) → check of the onion address. Downtime is a few minutes at most. Versions may be skipped. In the terminal a **progress bar** (“Schritt 5 von 12: Baue die neue Version …”) shows what is happening; long steps show a spinner with the elapsed time – so even on weak servers you can see that work is still going on. The same applies to the installation. Problems with Tor or DNS never trigger a rollback; they are listed at the end in the yellow box.
@@ -457,7 +465,7 @@ Going back to the previous version afterwards (everything created since the upda
 sudo posteulen-update --rollback
 ```
 
-You can only ever go back to the immediately previous version – only that one is kept. Anyone going back from 1.4.1 or newer with `--rollback` to 1.4.0 or older needs the Git copy these old versions expect for the next update: run `sudo /opt/posteulen/current/deploy/install.sh` once beforehand (it creates it again and changes nothing else).
+You can only ever go back to the immediately previous version – only that one is kept. Anyone going back from 1.4.1 or newer with `--rollback` to 1.4.0 or older needs the Git copy these old versions expect for the next update: run `sudo git clone <address of the repository> /opt/posteulen/repo` once beforehand.
 
 Rollbacks leave the onion address alone. If you go back to a version without the onion service, Tor merely rests until the next update starts it again with the same address.
 
@@ -508,7 +516,7 @@ The logs deliberately contain no IP addresses, no names and no content. The owls
   respond @nicht_erlaubt 403
   ```
 
-  then: `sudo systemctl reload caddy`
+  then: `sudo /opt/posteulen/current/deploy/configure.sh` (makes the file readable for Caddy, checks it and reloads Caddy). To see whether the lock works, open the admin panel from another address, e.g. with your phone on mobile data: it must say “403”. The rule also applies at the onion address; there Caddy only ever sees `127.0.0.1`. If the admin panel is to stay reachable through Tor, add `127.0.0.1` to the list. The rules apply in the order they are written and before everything else; settings for the whole site such as `tls` or `log` are not possible there.
 - Your own ntfy server as UnifiedPush server: if you use Android without Google services and do not want a third-party push server, you can run ntfy yourself (<https://docs.ntfy.sh/install/>) and enter it as the server in the ntfy app on the phone. PostEulen needs no setting for this: it sends to any push address the browser reports (HTTPS only, no private addresses).
 - Outgoing connections: the server must be able to reach push services over HTTPS (port 443) (Mozilla, Google, Apple, UnifiedPush servers), plus `api.osv.dev` once a day (can be switched off in the admin panel). The Tor service also connects to the Tor network (Tor needs no open port for incoming connections).
 
@@ -520,7 +528,7 @@ If you use the bots, letters to bots are transferred to the active AI provider (
 
 ### Appendix: Local development
 
-Requirement: Node.js 26 (e.g. from <https://deb.nodesource.com> or <https://nodejs.org>).
+Requirement: Node.js 26 (e.g. from <https://deb.nodesource.com> or <https://nodejs.org>). For `npm test` also `shellcheck` (`sudo apt install shellcheck`) and once `npx playwright install --with-deps chromium webkit`; for `npm run test:vm` QEMU with KVM and `xorriso` (`sudo apt install qemu-system-x86 qemu-utils xorriso`).
 
 | Command | Effect |
 |---|---|

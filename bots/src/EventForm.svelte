@@ -29,7 +29,7 @@
     ondone,
   }: { bot: BotView; event?: EventView | null; ondone: (note?: string) => void } = $props();
 
-  const species = SPECIES.filter((item) => !item.mythical || item.forBots);
+  const species = SPECIES.filter((item) => !item.mythical);
 
   // The form starts from the event being edited (or empty) and is then edited freely.
   const start = (() => event)();

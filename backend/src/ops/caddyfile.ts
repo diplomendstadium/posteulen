@@ -68,6 +68,11 @@ export interface OnionSite {
   readonly host: string;
   readonly listenPort: number;
   readonly apiPort: number;
+  /**
+   * v3.3.4: false while the switch of this panel in the admin panel is off – its listener then
+   * only answers 503 (no sign-in page), and the web site no longer announces the address.
+   */
+  readonly enabled?: boolean;
 }
 
 const DOMAIN_PATTERN = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
@@ -102,28 +107,26 @@ interface SiteOptions {
   readonly live?: boolean;
 }
 
+/** Indents every line that is not empty by one tab. */
+function indented(text: string): string {
+  return text.replace(/^(?=.)/gm, '\t');
+}
+
 /**
- * One site: API, built files, pages. A built file (/assets/, hash in its name) that is gone – a page
+ * One site: API, built files, pages. The operator's own rules (`extraImport`) stand in a `route`
+ * block before all of that: Caddy sorts `respond` behind `handle`, so a rule like
+ * `respond @blocked 403` next to the app would never be reached (v3.3.4, SPEC 16.3). A built file (/assets/, hash in its name) that is gone – a page
  * from before an update asks for it – is a plain 404: the start page in its place would be kept
  * under that name for a year (SPEC 6).
  */
 function site(options: SiteOptions): string {
-  const imports = options.extraImport ? `\timport ${options.extraImport}\n` : '';
   const pageHeaders = {
     'Content-Security-Policy':
       appHeaders({ hsts: options.https, live: options.live === true })['Content-Security-Policy'] ??
       '',
     ...options.pageHeaders,
   };
-  return `${options.address} {
-${options.preamble ?? ''}${imports}	encode zstd gzip
-
-	header {
-		-Server
-${headerBlock(commonHeaders({ hsts: options.https }), '\t\t')}
-	}
-
-	handle /api/* {
+  const handlers = `	handle /api/* {
 		reverse_proxy ${options.upstream}
 	}
 
@@ -149,7 +152,23 @@ ${headerBlock(pageHeaders, '\t\t\t')}
 		try_files {path} /index.html
 		file_server
 	}
-}
+`;
+  const body = options.extraImport
+    ? `	route {
+		import ${options.extraImport}
+
+${indented(handlers)}	}
+`
+    : handlers;
+  return `${options.address} {
+${options.preamble ?? ''}	encode zstd gzip
+
+	header {
+		-Server
+${headerBlock(commonHeaders({ hsts: options.https }), '\t\t')}
+	}
+
+${body}}
 `;
 }
 
@@ -178,7 +197,7 @@ export function generateCaddyfile(options: CaddyfileOptions): string {
   }
   // v1.4: while Tor runs, the Tor Browser offers each host its onion address („.onion verfügbar“).
   const location = (panel: OnionSite | undefined) =>
-    onion?.active && panel
+    onion?.active && panel && panel.enabled !== false
       ? { pageHeaders: { 'Onion-Location': `http://${panel.host}{uri}` } }
       : {};
   const tls = options.testMode ? '\ttls internal\n' : '';
@@ -267,6 +286,20 @@ ${headerBlock(commonHeaders({ hsts: true }), '\t\t')}
   );
 }
 
+/** v3.3.4: a panel switched off in the Tor network – no files, no API, only 503. */
+function switchedOff(panel: OnionSite): string {
+  return `http://${panel.host}:${panel.listenPort} {
+	bind 127.0.0.1
+	header {
+		-Server
+${headerBlock(commonHeaders({ hsts: false }), '\t\t')}
+	}
+	header Cache-Control "no-store"
+	respond 503
+}
+`;
+}
+
 /** The onion sites: plain http on loopback listeners that only the local Tor reaches. */
 function addOnionSites(sites: string[], options: CaddyfileOptions): void {
   const onion = options.onion;
@@ -289,6 +322,10 @@ function addOnionSites(sites: string[], options: CaddyfileOptions): void {
     ] as const;
     for (const [panel, root, local, socket] of panels) {
       if (!panel) continue;
+      if (panel.enabled === false) {
+        sites.push(switchedOff(panel));
+        continue;
+      }
       sites.push(
         site({
           address: `http://${panel.host}:${panel.listenPort}`,

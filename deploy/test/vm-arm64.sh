@@ -75,10 +75,10 @@ check "Bildbibliothek für arm64 geladen und benutzt" sharp_works
 check "QEMU-Gastagent entfernt und gesperrt, cloud-init aus" hoster_protected
 # Schritt 3: Sicherung einspielen.
 systemctl stop posteulen
-age --decrypt --identity "$kit/posteulen-backup-schluessel.txt" --output /tmp/restore.sqlite "$backup"
+(umask 077 && age --decrypt --identity "$kit/posteulen-backup-schluessel.txt" --output /root/restore.sqlite "$backup")
 rm -f /var/lib/posteulen/posteulen.sqlite-wal /var/lib/posteulen/posteulen.sqlite-shm
-install -m 0600 -o posteulen -g posteulen /tmp/restore.sqlite /var/lib/posteulen/posteulen.sqlite
-rm -f /tmp/restore.sqlite
+install -m 0600 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
+rm -f /root/restore.sqlite
 check "posteulen-cli migrate" posteulen-cli migrate
 check "posteulen-cli check nach dem Umzug" posteulen-cli check
 systemctl start posteulen

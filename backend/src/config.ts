@@ -39,6 +39,10 @@ export interface Config {
   readonly botsTorPort: number;
   /** v0.9: the Tor switch of the admin panel, mirrored for the root helper (SPEC 16.5). */
   readonly torSwitchFile: string;
+  /** v3.3.4: the same for the onion sites of the admin panel and the bots control centre. */
+  readonly torPanelSwitchFiles: { readonly admin: string; readonly bots: string };
+  /** v3.3.4: exists while a changed switch still has to be applied by the root helper. */
+  readonly torApplyFile: string;
   /** v1.2.1: measurements of posteulen-stats.timer for the server dashboard (SPEC 13 item 13). */
   readonly serverLoadFile: string;
   /**
@@ -166,6 +170,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     botsTorPort: readPort(env['POSTEULEN_BOTS_TOR_PORT'], 3009),
     statusDir,
     torSwitchFile: path.join(dataDir, 'tor-switch'),
+    torPanelSwitchFiles: {
+      admin: path.join(dataDir, 'tor-admin-switch'),
+      bots: path.join(dataDir, 'tor-bots-switch'),
+    },
+    torApplyFile: path.join(dataDir, 'tor-apply'),
     serverLoadFile: path.join(dataDir, 'server-load'),
     serverInfoFile: path.join(statusDir, 'server-info'),
     blocklistFile: path.join(statusDir, 'blocklists'),

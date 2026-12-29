@@ -430,8 +430,9 @@ describe('statistics (SPEC 8.10)', () => {
         who.id,
         utcDay(sentAt),
       );
-    expect(day(anna)?.sent_human).toBe(1);
-    expect(day(ben)?.received_human).toBe(1);
+    // v3.3.4: counted, on top of the one letter a day of `looksActive`.
+    expect(day(anna)?.sent_human).toBe(2);
+    expect(day(ben)?.received_human).toBe(2);
   });
 });
 
@@ -506,16 +507,24 @@ describe('giving gold and owls (SPEC 9.1.5)', () => {
     expect((await profile(carla)).canGift).toBe(true);
   });
 
-  it('6 active days, or only 3 days with letters, are not enough', async () => {
-    activity(carla, 6, { sent: true, received: true });
+  it('4 active days, or only 2 letters each way, are not enough (v3.3.4: 5 and 3)', async () => {
+    activity(carla, 4, { sent: true, received: true });
+    strict.db.run('UPDATE activity_days SET sent_human = 5, received_human = 5');
     expect((await profile(carla)).canGift).toBe(false);
     activity(carla, 7, {});
     strict.db.run(
       'UPDATE activity_days SET sent_human = 1, received_human = 1 WHERE user_id = ? AND day >= ?',
       carla.id,
-      utcDay(strict.clock.now - 2 * TIME.DAY),
+      utcDay(strict.clock.now - TIME.DAY),
     );
     expect((await profile(carla)).canGift).toBe(false);
+    // Letters count, not days: a second one on the same day is enough.
+    strict.db.run(
+      'UPDATE activity_days SET sent_human = 2, received_human = 2 WHERE user_id = ? AND day = ?',
+      carla.id,
+      utcDay(strict.clock.now),
+    );
+    expect((await profile(carla)).canGift).toBe(true);
   });
 });
 

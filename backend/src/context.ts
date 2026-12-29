@@ -99,7 +99,7 @@ export interface Context {
   readonly reservations: Ephemeral<Reservation>;
   readonly reauthTokens: Ephemeral<ReauthToken>;
   /** v1.4.3: second factor – setups waiting for their first code, logins waiting for a code. */
-  readonly twoFactorSetups: Ephemeral<{ readonly secret: Uint8Array }>;
+  readonly twoFactorSetups: Ephemeral<{ readonly secret: Uint8Array; tries: number }>;
   readonly twoFactorTickets: Ephemeral<TwoFactorTicket>;
   readonly letterTokens: Ephemeral<TransportToken>;
   readonly hub: EventHub;

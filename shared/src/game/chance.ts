@@ -11,7 +11,7 @@ const GERMAN_NAMES: NamesFor = (sex) => (sex === 'f' ? OWL_NAMES_F : OWL_NAMES_M
 import { LOAN_TEAMS, SPECIES, type LoanTeam } from '../species.ts';
 import { daysBetween } from './energy.ts';
 
-/** Sickness roll at 03:00 UTC: 1/30, with care bonus × 0.3 (9.8). */
+/** Sickness roll at 03:00 UTC: 1/60, with care bonus × 0.3 = 1/200 (9.8). */
 export function sicknessProbability(careBonus: boolean): number {
   return OWL.SICKNESS_PROBABILITY * (careBonus ? OWL.CARE_BONUS_FACTOR : 1);
 }

@@ -724,6 +724,8 @@ export const de = {
     /** v2.0.0: the owl bazaar (SPEC 9.13). */
     bazaar_trade:
       'Tausch im Eulenbasar: {owl} zieht zu einem neuen Zuhause. Dafür kommt eine Eule zu dir ({species}, {sex}) – sie wartet unter „Meine Eulen“ auf ihren Namen.',
+    bazaar_trade_chick:
+      'Tausch im Eulenbasar: {owl} zieht zu einem neuen Zuhause. Dafür kommt ein Küken zu dir ({species}, {sex}) – es wartet unter „Meine Eulen“ auf seinen Namen.',
     bazaar_offer_expired: 'Dein Angebot mit {owl} im Eulenbasar ist nach zwei Wochen abgelaufen.',
     bazaar_offer_removed:
       'Dein Angebot mit {owl} im Eulenbasar wurde entfernt, weil {owl} gerade nicht getauscht werden kann.',
@@ -1141,10 +1143,10 @@ export const de = {
     intro:
       'Im Eulenbasar tauschen Eulenhalter ihre Eulen – eine gegen eine, ganz ohne Gold. Niemand erfährt, wer ein Angebot gemacht hat oder mit wem du tauschst, und nichts verrät, wo die andere Eule wohnt.',
     rules:
-      'Ein Tausch zählt für beide wie ein Eulengeschenk: Danach könnt ihr zwei Wochen lang weder Gold noch eine Eule verschenken und nicht tauschen. Die getauschte Eule erledigt noch ihren Auftrag, fliegt dann zu ihrem neuen Zuhause, behält ihre Kilometer und bekommt dort einen neuen Namen.',
+      'Ein Tausch zählt für beide wie ein Eulengeschenk: Danach könnt ihr zwei Wochen lang weder Gold noch eine Eule verschenken und nicht tauschen. Die getauschte Eule erledigt noch ihren Auftrag, fliegt dann zu ihrem neuen Zuhause, behält ihre Kilometer und bekommt dort einen neuen Namen. Auch Küken lassen sich tauschen – sie bringt eine Eule des Postamts.',
     /** v2.0.2: the gift holidays (SPEC 9.1.5). */
     rulesHoliday:
-      'Feiertage im Eulenpostamt: Bis {time} kannst du so oft tauschen und verschenken, wie du möchtest. Danach zählt dein letzter Tausch wie ein Eulengeschenk für zwei Wochen. Die getauschte Eule erledigt noch ihren Auftrag, fliegt dann zu ihrem neuen Zuhause, behält ihre Kilometer und bekommt dort einen neuen Namen.',
+      'Feiertage im Eulenpostamt: Bis {time} kannst du so oft tauschen und verschenken, wie du möchtest. Danach zählt dein letzter Tausch wie ein Eulengeschenk für zwei Wochen. Die getauschte Eule erledigt noch ihren Auftrag, fliegt dann zu ihrem neuen Zuhause, behält ihre Kilometer und bekommt dort einen neuen Namen. Auch Küken lassen sich tauschen – sie bringt eine Eule des Postamts.',
     closed:
       'Gerade darfst du nicht tauschen: Nur aktive Spieler können alle zwei Wochen Gold oder eine Eule verschenken oder im Eulenbasar tauschen.',
     closedUntil:
@@ -1154,9 +1156,14 @@ export const de = {
       'Gerade bietet niemand eine Eule an. Schau später wieder vorbei – oder mach selbst ein Angebot.',
     offersAgain: 'Bei jedem Besuch liegen andere Angebote aus.',
     offered: '{species}, {sex}',
+    /** v3.3.4: chicks are swapped, too (SPEC 9.13). */
+    offeredChick: '{species} (Küken), {sex}',
     wanted: 'Gesucht: {wish}',
     anySpecies: 'beliebige Art',
     anySex: 'beliebiges Geschlecht',
+    anyAge: 'Küken oder erwachsen',
+    adult: 'erwachsen',
+    chick: 'Küken',
     female: 'weiblich',
     male: 'männlich',
     daysLeft: 'noch {count} Tage',
@@ -1167,9 +1174,9 @@ export const de = {
     swapTitle: 'Eule tauschen',
     swapPick: 'Welche deiner Eulen gibst du dafür?',
     swapConfirm:
-      '{name} gegen die angebotene Eule tauschen? {name} fliegt dann zu ihrem neuen Zuhause. Danach kannst du zwei Wochen lang weder Gold noch eine Eule verschenken und nicht tauschen.',
+      '{name} gegen die angebotene Eule tauschen? {name} zieht dann in ein neues Zuhause. Danach kannst du zwei Wochen lang weder Gold noch eine Eule verschenken und nicht tauschen.',
     swapConfirmHoliday:
-      '{name} gegen die angebotene Eule tauschen? {name} fliegt dann zu ihrem neuen Zuhause. Bis {time} darfst du trotzdem weiter tauschen und verschenken; danach zählt dieser Tausch zwei Wochen lang wie ein Geschenk.',
+      '{name} gegen die angebotene Eule tauschen? {name} zieht dann in ein neues Zuhause. Bis {time} darfst du trotzdem weiter tauschen und verschenken; danach zählt dieser Tausch zwei Wochen lang wie ein Geschenk.',
     swapYes: 'Ja, tauschen',
     swapDone: 'Getauscht! Deine neue Eule wartet unter „Meine Eulen“ auf ihren Namen.',
     mineTitle: 'Deine Angebote',
@@ -1184,19 +1191,23 @@ export const de = {
     formOwl: 'Deine Eule',
     formSpecies: 'Gesuchte Art',
     formSex: 'Gesuchtes Geschlecht',
+    formAge: 'Gesuchtes Alter',
     formHint:
       'Gib mindestens die Art oder das Geschlecht an. Ein Phönix kann nicht getauscht werden. Ein Angebot gilt zwei Wochen – Ändern verlängert es nicht.',
     formNoOwls:
-      'Gerade kannst du keine Eule anbieten: Sie muss erwachsen sein, einen Namen haben und zu Hause sein – oder in weniger als 48 Stunden zurück.',
+      'Gerade kannst du keine Eule anbieten: Sie muss einen Namen haben und zu Hause sein – oder in weniger als 48 Stunden zurück. Küken kannst du anbieten, sobald aus ihrem Gelege keines mehr verschenkt werden muss.',
     formNeedWish: 'Wähle mindestens eine Art oder ein Geschlecht.',
     save: 'Angebot speichern',
     cancel: 'Abbrechen',
     yourOwl: '{name} ({species}, {sex})',
+    yourChick: '{name} (Küken, {species}, {sex})',
     busy: 'Erledigt noch einen Auftrag und fliegt danach zu dir.',
     busyUntil: 'Erledigt noch einen Auftrag und bricht ca. {time} zu dir auf.',
     coming: 'Ist auf dem Weg zu dir.',
     comingAt: 'Ist auf dem Weg zu dir und landet ca. {time}.',
+    comingChickAt: 'Eine Eule des Postamts bringt es zu dir, Ankunft ca. {time}.',
     landed: 'Deine neue Eule ist bei dir gelandet',
+    landedChick: 'Dein neues Küken ist bei dir angekommen',
     landedNamed: '{name} ist bei dir eingezogen',
   },
   /** v0.10: the post office – loan owls (before in the Menagerie) and the borrowed ones. */
@@ -1698,7 +1709,7 @@ export const de = {
     /** v1.3.1: privileged players (SPEC 9.1.7, 13). */
     privilegedTitle: 'Sonderstatus für Spieler',
     privilegedIntro:
-      'Spieler mit Sonderstatus haben unbegrenzt Gold und dürfen Gold und Eulen ohne die üblichen Grenzen verschenken (keine Zwei-Wochen-Regel, kein Mindestrest, beim Kaufen keine Höchstzahl eigener Eulen – sonst so viele, wie es Arten gibt, derzeit 21). Ihr gewohnter Kontostand bleibt unberührt und gilt nach dem Ende wieder. Der Spieler bekommt beim Erteilen und beim Ende eine Systemnachricht.',
+      'Spieler mit Sonderstatus haben unbegrenzt Gold und dürfen Gold und Eulen ohne die üblichen Grenzen verschenken (keine Zwei-Wochen-Regel, kein Mindestrest, beim Kaufen keine Höchstzahl eigener Eulen – sonst so viele, wie es Arten gibt, derzeit 23). Ihr gewohnter Kontostand bleibt unberührt und gilt nach dem Ende wieder. Der Spieler bekommt beim Erteilen und beim Ende eine Systemnachricht.',
     privilegedName: 'Nutzername',
     privilegedDuration: 'Dauer',
     privilegedForever: 'Dauerhaft',

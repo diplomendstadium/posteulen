@@ -2,12 +2,12 @@
 
 <!-- statistik:start (npm run readme:stats) -->
 <p align="center">
-  <img src="https://img.shields.io/badge/Zeilen%20Code-123.105-2e7d32?style=for-the-badge" alt="Zeilen Code: 123.105">
+  <img src="https://img.shields.io/badge/Zeilen%20Code-124.778-2e7d32?style=for-the-badge" alt="Zeilen Code: 124.778">
   <img src="https://img.shields.io/badge/Gr%C3%B6%C3%9Fe%20des%20Repos-2%2C9%20GB-1565c0?style=for-the-badge" alt="Größe des Repos: 2,9 GB">
   <img src="https://img.shields.io/badge/erster%20Release-06.11.2026-6a1b9a?style=for-the-badge" alt="erster Release: 06.11.2026">
-  <img src="https://img.shields.io/badge/Releases-53-c62828?style=for-the-badge" alt="Releases: 53">
-  <img src="https://img.shields.io/badge/%C3%98%20zwischen%20Releases-22%20Stunden-ef6c00?style=for-the-badge" alt="Ø zwischen Releases: 22 Stunden">
-  <img src="https://img.shields.io/date/1798066197?style=for-the-badge&amp;label=neuester%20Release%20v3.3.3&amp;color=00838f" alt="neuester Release v3.3.3: 23.12.2026">
+  <img src="https://img.shields.io/badge/Releases-54-c62828?style=for-the-badge" alt="Releases: 54">
+  <img src="https://img.shields.io/badge/%C3%98%20zwischen%20Releases-24%20Stunden-ef6c00?style=for-the-badge" alt="Ø zwischen Releases: 24 Stunden">
+  <img src="https://img.shields.io/date/1798570289?style=for-the-badge&amp;label=neuester%20Release%20v3.3.4&amp;color=00838f" alt="neuester Release v3.3.4: 29.12.2026">
 </p>
 <!-- statistik:end -->
 
@@ -37,6 +37,7 @@ PostEulen bewegt sich bewusst im Grenzbereich zwischen Spiel und Messenger. Die 
 
 - Briefe zwischen Menschen werden **auf deinem Gerät** verschlüsselt (XChaCha20-Poly1305) und unterschrieben (Ed25519). Den Schlüssel bekommen nur Absender und Empfänger, verpackt nach dem Standard HPKE (RFC 9180).
 - Dein **Passwort verlässt nie dein Gerät.** Die Anmeldung läuft über OPAQUE (RFC 9807) – der Server kann dein Passwort weder sehen noch aus einer gestohlenen Datenbank erraten. Schon beim Erstellen achtet die App darauf, dass es nicht deinen Nutzernamen enthält und kein bekanntes Allerwelts-Passwort ist.
+- **Ehrlich gesagt: noch nicht quantensicher.** Der Inhalt der Briefe hält auch künftigen Quantencomputern stand, die Verpackung der Briefschlüssel (X25519) aber nicht. Wer heute eine Kopie der Datenbank erbeutet und sie aufhebt, könnte sie eines Tages öffnen, falls es einmal genügend große Quantencomputer gibt. Welcher Baustein was aushält, steht in [SPEC 5.12](SPEC.md).
 - Eine **Sicherheitsnummer** zeigt euch, dass niemand dazwischensitzt. Dein Gerät vergleicht die Schlüssel deiner Kontakte außerdem vor jedem Brief und beim Öffnen eines Briefwechsels und schlägt Alarm, wenn etwas nicht stimmt – auch gegen den eigenen Server: Es merkt sich die Schlüssel selbst und nimmt unverschlüsselte Briefe nur von Bots an.
 - **Verkleidete Links fallen auf:** Sieht eine Adresse nur so aus wie eine bekannte – etwa mit einem kyrillischen „а“ statt „a“ –, zeigt PostEulen sie in ihrer technischen Form und mit einem Warnhinweis.
 - **Nur eine gültige Sitzung:** Dein Konto ist immer nur auf einem Gerät angemeldet. Meldet sich jemand mit deinem Passwort an, fliegst du raus – wirst du ständig ausgeloggt, obwohl du dich nirgendwo sonst anmeldest, benutzt vermutlich jemand dein Passwort. Dann sofort ändern.
@@ -57,9 +58,12 @@ Wir lassen PostEulen von außen prüfen und legen jeden Bericht vollständig in 
 
 | Datum | Geprüfte Version | Bericht | Behoben in |
 |---|---|---|---|
+| 29.12.2026 | 3.3.3 | [`audits/2026-12-29_v3.3.3_Audit_PostEulen.pdf`](audits/2026-12-29_v3.3.3_Audit_PostEulen.pdf) | 3.3.4 |
 | 16.12.2026 | 3.1.1 | [`audits/2026-12-16_v3.1.1_Audit_PostEulen.pdf`](audits/2026-12-16_v3.1.1_Audit_PostEulen.pdf) | 3.2.0 |
 
-**Dezember 2026 (Version 3.1.1):** Ein unabhängiges, rein lesendes Review von Code, Architektur, Betrieb und Dokumentation. Ergebnis: ein „ungewöhnlich sorgfältig und sicherheitsbewusst umgesetztes Projekt“ ohne Lücke, die sich ohne Vorbedingung direkt aus dem Internet ausnutzen ließe. Die Schwächen lagen an den Grenzen: Adminpanel, Kontrollzentrum und Spieler-App teilen sich einen Prozess; der Browser vertraute dem Server bei den Schlüsseln seiner Kontakte zu sehr; einige Hilfsdienste auf dem Server liefen breiter als nötig; dazu Fehler wie Dauerlast im Wartungsmodus und eine SPEC, die mehr Geschichte als Ist-Zustand erzählte. **Unsere Schlüsse:** Mit 3.2.0 haben wir fast alle Befunde behoben (Unix-Sockets statt offener Ports, lokale Schlüsselkopie im Browser, Klartext nur von Bots, gehärtete Hilfsdienste, Wartung, Löschung) und die SPEC auf den reinen Ist-Zustand gebracht. Die vollständige Trennung von Spieler-App und Verwaltung in eigene Prozesse ist der größte offene Punkt; das Restrisiko steht offen in SPEC 3. Gegen Rückfälle gibt es jetzt Tests für die Dokumentation selbst und feste Regeln im Bauauftrag ([`PROMPT.md`](PROMPT.md), „Externe Audits“).
+**Ende Dezember 2026 (Version 3.3.3):** Ein zweites Review (DeepSeek V4.1 Flash, KI-gestützt), diesmal mit laufendem Server in einer VM. Ergebnis: weiterhin „ungewöhnlich sorgfältig“, keine Lücke, die sich ohne Vorbedingung aus dem Internet ausnutzen ließe – aber 30 Befunde an den Rändern, zwei davon mit hoher Priorität: Eigene Zugangsregeln für das Adminpanel, etwa eine IP-Freigabeliste, blieben wirkungslos, weil der Webserver sie nicht lesen durfte. Und wer viele Codes der Zwei-Faktor-Anmeldung gleichzeitig schickte, bekam mehr als die erlaubten fünf Versuche. **Unsere Schlüsse:** Wir haben jeden Befund selbst nachgestellt, statt ihn zu glauben. 29 stimmten und sind mit 3.3.4 behoben, entschärft oder – wo nur die Doku falsch war – richtiggestellt; einer (L-05) ließ sich nicht nachvollziehen. Beim wichtigsten hätte der vorgeschlagene Weg nicht gereicht: Selbst lesbar kam die Regel im Webserver zu spät an die Reihe – das zeigte erst der Versuch am echten Server. Der VM-Test sperrt das Adminpanel jetzt bei jeder Version wirklich und schaut nach. Offen bleibt wie bisher die Trennung der drei Oberflächen in eigene Prozesse.
+
+**Mitte Dezember 2026 (Version 3.1.1):** Ein unabhängiges, rein lesendes Review von Code, Architektur, Betrieb und Dokumentation. Ergebnis: ein „ungewöhnlich sorgfältig und sicherheitsbewusst umgesetztes Projekt“ ohne Lücke, die sich ohne Vorbedingung direkt aus dem Internet ausnutzen ließe. Die Schwächen lagen an den Grenzen: Adminpanel, Kontrollzentrum und Spieler-App teilen sich einen Prozess; der Browser vertraute dem Server bei den Schlüsseln seiner Kontakte zu sehr; einige Hilfsdienste auf dem Server liefen breiter als nötig; dazu Fehler wie Dauerlast im Wartungsmodus und eine SPEC, die mehr Geschichte als Ist-Zustand erzählte. **Unsere Schlüsse:** Mit 3.2.0 haben wir fast alle Befunde behoben (Unix-Sockets statt offener Ports, lokale Schlüsselkopie im Browser, Klartext nur von Bots, gehärtete Hilfsdienste, Wartung, Löschung) und die SPEC auf den reinen Ist-Zustand gebracht. Die vollständige Trennung von Spieler-App und Verwaltung in eigene Prozesse ist der größte offene Punkt; das Restrisiko steht offen in SPEC 3. Gegen Rückfälle gibt es jetzt Tests für die Dokumentation selbst und feste Regeln im Bauauftrag ([`PROMPT.md`](PROMPT.md), „Externe Audits“).
 
 ### Gut zu wissen
 
@@ -84,7 +88,7 @@ Wir lassen PostEulen von außen prüfen und legen jeden Bericht vollständig in 
 - **Geschenke unter Aktiven:** Gold und Eulen verschenken oder im Eulenbasar tauschen können nur aktive Spieler, und zwar alle zwei Wochen einmal. Hast du gerade erst etwas verschenkt oder getauscht, sagt dir die Eulenübersicht, ab wann es wieder geht. Beim Verschenken siehst du vorher und danach, wann die Eule ungefähr ankommt, und bis dahin auf deiner Karte, wo sie gerade fliegt.
 - **Feiertage zum Verschenken:** Vom 21. bis 24. Dezember und von Karfreitag bis Ostersonntag gilt die Pause von zwei Wochen nicht: Wer aktiv dabei ist, darf so oft Gold und Eulen verschenken und im Eulenbasar tauschen, wie er möchte. Zu Beginn schreiben dir die Eulen; danach zählt dein letztes Geschenk wieder für zwei Wochen.
 - **Wenn der Eulenturm ausgebessert wird:** Muss die Instanz einmal gewartet werden, kündigt ein Hinweis oben in der App das vorher an. Während der Arbeiten ruht die Eulenwelt – keine Eule fliegt, nichts geht verloren, danach geht alles genau dort weiter, und diese Tage zählen als aktive Tage.
-- **Der Eulenbasar:** Ganz unten unter „Meine Eulen“ führt eine Tür in den Basar. Ein Bild zeigt den Markt je nach Jahreszeit bei Tag oder bei Nacht. Dort tauschen Eulenhalter ihre Eulen – eine gegen eine, ohne Gold und ganz anonym: Niemand erfährt, wer ein Angebot gemacht hat oder mit wem er getauscht hat. Bei jedem Besuch liegen bis zu vier Angebote aus (die, für die du eine passende Eule hast, zuerst), und du kannst selbst bis zu drei machen: eine deiner Eulen gegen eine gesuchte Art, ein Geschlecht oder beides – nur der Phönix bleibt, wo er ist. Ein Angebot gilt zwei Wochen. Nach dem Tausch erledigt die Eule noch ihren Auftrag, fliegt dann zu ihrem neuen Zuhause, behält ihre Kilometer und bekommt dort einen neuen Namen; auf der Karte taucht sie erst ein Stück hinter ihrem Start auf.
+- **Der Eulenbasar:** Ganz unten unter „Meine Eulen“ führt eine Tür in den Basar. Ein Bild zeigt den Markt je nach Jahreszeit bei Tag oder bei Nacht. Dort tauschen Eulenhalter ihre Eulen – eine gegen eine, ohne Gold und ganz anonym: Niemand erfährt, wer ein Angebot gemacht hat oder mit wem er getauscht hat. Bei jedem Besuch liegen bis zu vier Angebote aus (die, für die du eine passende Eule hast, zuerst), und du kannst selbst bis zu drei machen: eine deiner Eulen gegen eine gesuchte Art, ein Geschlecht oder beides – nur der Phönix bleibt, wo er ist. Auch **Küken** dürfen auf den Markt; ob du ein Küken, eine erwachsene Eule oder egal was suchst, stellst du beim Angebot ein. Ein Angebot gilt zwei Wochen. Nach dem Tausch erledigt die Eule noch ihren Auftrag, fliegt dann zu ihrem neuen Zuhause, behält ihre Kilometer und bekommt dort einen neuen Namen; auf der Karte taucht sie erst ein Stück hinter ihrem Start auf.
 - **Keine Blitzflüge:** Jede Strecke dauert mindestens fünf Minuten in der Luft. Wohnt dein Brieffreund gleich nebenan, dreht die Eule einen natürlichen Bogen oder eine Runde, statt in Sekunden anzukommen.
 - **Umzug mit Nachricht:** Ziehst du um, erfahren deine bestätigten Kontakte es per Systemnachricht – samt der Entfernung zu ihrem eigenen Wohnort.
 - **Mit dabei:** Kommt mit einem Brief etwas mit – Gold, eine Eule, ein Küken oder von einem Bot Eulenkekse, Leckerlis oder Mehlwürmer –, steht das auf einem deutlichen Schild oben auf dem Brief. So übersieht niemand ein Mitbringsel.
@@ -164,7 +168,7 @@ Du willst deine eigene Eulerei aufmachen? Sehr gern. Diese Anleitung erklärt Sc
 
 Die Skripte sprechen Deutsch; Adminpanel und Bots-Kontrollzentrum lassen sich oben rechts auf Englisch umschalten. Die Befehle unten sind in jeder Sprache dieselben.
 
-Stand: **Version 3.3.3** – Briefe aus den ersten Wochen, die **zu Unrecht als verloren** galten, werden einmal neu geprüft; **fehlende Programmdateien** nach einem Update ergeben einen sauberen Fehler 404, statt dass sich der Browser eine falsche Datei merkt; alle Abhängigkeiten sind geprüft und auf dem neuesten zulässigen Stand. Eine Migration; was Betreiber beachten sollten, steht in [CHANGELOG.md](CHANGELOG.md) unter „Hinweise für Betreiber“.
+Stand: **Version 3.3.4** – **Küken** dürfen in den Eulenbasar; wer eine regelmäßige **Brieffreundschaft** pflegt, darf auch verschenken und tauschen; Eulen werden **seltener krank**; dazu die Reparaturen aus dem **externen Audit** vom 29. Dezember, darunter eigene Zugangsregeln für das Adminpanel, die jetzt wirklich greifen. Alle Abhängigkeiten sind auf dem neuesten zulässigen Stand. Eine Migration; was Betreiber beachten sollten, steht in [CHANGELOG.md](CHANGELOG.md) unter „Hinweise für Betreiber“.
 
 **Kurzfassung**
 
@@ -262,7 +266,7 @@ Testmodus (z. B. in einer VM ohne öffentliche Domain): `--test-mode` verwendet 
 - Statistik: erstellte, vorhandene und aktive Konten sowie Briefe (nur Tageszähler). Einige dieser Zahlen – Konten insgesamt und vorhanden, aktive Konten, Briefe und die Summe der Eulen in Spielerbesitz – stehen auch öffentlich ganz unten auf der Startseite unter „Über diese Instanz“ (höchstens alle 10 Minuten neu gezählt).
 - Nachrichten der Nutzer (ganz unten): Nutzer können aus den Einstellungen einmal am Tag eine kurze Nachricht (300 Zeichen) an den Admin schicken – für Probleme und Ideen. Sie sind nicht verschlüsselt, kommen ohne Absender an und werden nach 90 Tagen gelöscht.
 - Gutscheine: für Gold (0,1 bis 100), eine Eule (Art wählbar oder zufällig, erwachsen oder als Küken) oder 1 bis 50 Eulenkekse, Leckerlis bzw. Mehlwürmer für den Beutel des Spielers, einmal einlösbar, 90 Tage gültig. Der Code wird nur beim Erzeugen angezeigt; Nutzer lösen ihn in den Einstellungen der App ein. Wer einen Gutschein eingelöst hat, speichert PostEulen nicht.
-- Sonderstatus für Spieler: Nutzername eintippen, dauerhaft oder befristet bis zu einem frei gewählten Zeitpunkt. Der Spieler hat dann unbegrenzt Gold (oben steht „∞ Gold“) und darf Gold und Eulen ohne die üblichen Grenzen verschenken und im Eulenbasar tauschen (keine Zwei-Wochen-Regel, kein Mindestrest von 10 Gold, beim Kaufen keine Höchstzahl eigener Eulen – sonst so viele, wie es Arten gibt, derzeit 21; eine Eule trägt weiter höchstens 20 Gold). Sein gewohnter Kontostand bleibt unberührt und gilt nach dem Ende wieder. Beim Erteilen und beim Ende bekommt er eine Systemnachricht; die Liste zeigt alle, die den Status gerade haben, jeder lässt sich sofort widerrufen.
+- Sonderstatus für Spieler: Nutzername eintippen, dauerhaft oder befristet bis zu einem frei gewählten Zeitpunkt. Der Spieler hat dann unbegrenzt Gold (oben steht „∞ Gold“) und darf Gold und Eulen ohne die üblichen Grenzen verschenken und im Eulenbasar tauschen (keine Zwei-Wochen-Regel, kein Mindestrest von 10 Gold, beim Kaufen keine Höchstzahl eigener Eulen – sonst so viele, wie es Arten gibt, derzeit 23; eine Eule trägt weiter höchstens 20 Gold). Sein gewohnter Kontostand bleibt unberührt und gilt nach dem Ende wieder. Beim Erteilen und beim Ende bekommt er eine Systemnachricht; die Liste zeigt alle, die den Status gerade haben, jeder lässt sich sofort widerrufen.
 - **Admin-Info per Systemnachricht** (unter dem Sonderstatus): Bis zu drei Spieler, denen du vertraust, bekommen Neuigkeiten aus dem Adminpanel als Systemnachricht – ohne Push: jeden neuen Eintrag im Fehlerprotokoll (also auch Blocklisten, Sicherheitslücken, Speicherplatz, Tor und automatische Updates) mit allen Einzelheiten, jede Nachricht der Nutzer mit Text (ohne Absender), eine Stunde vor jedem Event des Bots-Kontrollzentrums, was es enthält (Brief, Geschenk, Umzug), und jeden Montag einen Wochenbericht mit den Zahlen des Panels. Dauerhaft oder befristet; Beginn und Ende erfahren die Spieler in einer Systemnachricht („Post aus dem Eulenturm“, „Abschied aus dem Eulenturm“). Die Nachrichten verschwinden nach 90 Tagen und sofort, wenn der Zugang endet. Gib die Admin-Info nur Menschen, denen du die Inhalte anvertrauen würdest – sie lesen dann auch die Nachrichten der Nutzer.
 - Löschfrist bei Inaktivität: Standard 180 Tage, mindestens 60. Betroffene werden 30 Tage vorher gewarnt; auch eine Verkürzung löscht niemanden ohne diese Warnung.
 - Rundnachricht: erscheint im Systemchat aller Konten, mit Benachrichtigung. Die Liste der gesendeten Rundnachrichten behält jeden Eintrag 180 Tage.
@@ -348,7 +352,7 @@ Bots-Kontrollzentrum: anmelden, einen Bot anlegen, Wohnort und Eule einstellen, 
 
 **Wiederherstellung A – auf demselben Server** (z. B. nach einem Bedienfehler): weiter mit Schritt 2 unten. Die Geheimnis-Datei ist ja noch da.
 
-**Wiederherstellung B – nach einem Totalausfall auf einem neuen Server:** Gebraucht werden die drei Dinge, die außerhalb des Servers gesichert sein sollten: `posteulen-secrets.json`, `posteulen-backup-schluessel.txt` und eine Sicherung (`posteulen-…-taeglich.sqlite.age`, dazu die gleichzeitige `posteulen-onion-…-taeglich.tar.age`). Alles per scp auf den neuen Server kopieren, z. B. nach `/root`.
+**Wiederherstellung B – nach einem Totalausfall auf einem neuen Server:** Gebraucht werden die drei Dinge, die außerhalb des Servers gesichert sein sollten: `posteulen-secrets.json`, `posteulen-backup-schluessel.txt` und eine Sicherung (`posteulen-…-taeglich.sqlite.age`, dazu die gleichzeitige `posteulen-onion-…-taeglich.tar.age`). Alles per scp auf den neuen Server nach `/root` kopieren (dort kann es sonst niemand lesen) und die Befehle unten von dort aus ausführen. Eine Instanz nur im Tor-Netz stellst du genauso wieder her – mit `--tor-only` statt `--domain`.
 
 1. **Vor** der Installation die Geheimnis-Datei zurücklegen. Das Skript übernimmt sie dann (es überschreibt sie nie) und setzt die richtigen Rechte:
 
@@ -372,17 +376,21 @@ Bots-Kontrollzentrum: anmelden, einen Bot anlegen, Wohnort und Eule einstellen, 
    sudo ./posteulen/deploy/install.sh --domain posteulen.de --backup-pubkey age1…
    ```
 
+   Bei einer Tor-only-Instanz: `sudo ./posteulen/deploy/install.sh --tor-only --backup-pubkey age1…`. Die **Erstpasswörter**, die das Skript am Ende zeigt, gelten nur, bis du im nächsten Schritt die Sicherung einspielst – danach gelten wieder deine alten Passwörter für Adminpanel und Kontrollzentrum (vergessen? `sudo posteulen-cli admin-reset` bzw. `bots-reset`).
+
    So bleiben auch alle künftigen Sicherungen mit dem bisherigen Schlüssel lesbar.
-2. Sicherung entschlüsseln und einspielen:
+2. Sicherung entschlüsseln und einspielen. Die entschlüsselte Datei landet dabei nur in `/root`, nie in `/tmp`:
 
    ```bash
    sudo systemctl stop posteulen
-   sudo age --decrypt --identity posteulen-backup-schluessel.txt \
-        --output /tmp/restore.sqlite posteulen-JJJJMMTTTHHMMSSZ-taeglich.sqlite.age
+   sudo sh -c 'umask 077; age --decrypt --identity /root/posteulen-backup-schluessel.txt \
+        --output /root/restore.sqlite /root/posteulen-JJJJMMTTTHHMMSSZ-taeglich.sqlite.age'
    sudo rm -f /var/lib/posteulen/posteulen.sqlite-wal /var/lib/posteulen/posteulen.sqlite-shm
-   sudo install -m 0600 -o posteulen -g posteulen /tmp/restore.sqlite /var/lib/posteulen/posteulen.sqlite
-   sudo rm /tmp/restore.sqlite
+   sudo install -m 0600 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
+   sudo rm /root/restore.sqlite
    ```
+
+   Bei A liegt die Sicherung in `/var/backups/posteulen/`; den Pfad entsprechend anpassen und den Schlüssel danach wieder vom Server löschen.
 
 3. Prüfen und starten (`migrate` ist nur nötig, wenn die Sicherung älter als die Version ist):
 
@@ -393,7 +401,7 @@ Bots-Kontrollzentrum: anmelden, einen Bot anlegen, Wohnort und Eule einstellen, 
    ```
 
    `check` meldet einen Fehler, wenn Geheimnis-Datei und Datenbank nicht zusammengehören.
-4. Bei B: die Schlüsseldatei und die Sicherungen vom neuen Server wieder löschen (`sudo rm /root/posteulen-backup-schluessel.txt /root/posteulen-*.sqlite.age /root/posteulen-onion-*.tar.age`). Danach mit einem Konto anmelden und einen alten Brief öffnen.
+4. Bei B: Schlüsseldatei, Geheimnis-Datei und Sicherungen in `/root` wieder löschen (`sudo sh -c 'rm /root/posteulen-backup-schluessel.txt /root/posteulen-secrets.json /root/posteulen-*.age'`). Danach mit einem Konto anmelden und einen alten Brief öffnen.
 
 Alles, was nach der verwendeten Sicherung geschah, ist verloren. Nutzer müssen sich neu anmelden, wenn ihre Sitzung nach der Sicherung entstanden ist. Eulen, die laut Sicherung unterwegs waren, landen nach dem Start sofort, wenn ihre Ankunftszeit schon vorbei ist.
 
@@ -417,7 +425,7 @@ sudo rm /var/tmp/posteulen-bots.zip
 ```bash
 sudo posteulen-update --check     # zeigt installierte und verfügbare Version
 sudo posteulen-update             # spielt die neueste Version ein
-sudo posteulen-update v3.3.0      # spielt eine bestimmte Version ein
+sudo posteulen-update vX.Y.Z      # spielt eine bestimmte, neuere Version ein
 ```
 
 Ablauf: aufräumen (Reste abgebrochener Läufe, alte Versionen) → neue Version prüfen (Signatur, Versionsnummer – dafür lädt es nur ein paar Kilobyte) → nur diese eine Version laden → deren Update-Schritte ausführen → bauen (die alte Version läuft währenddessen weiter) → verschlüsselte Sicherung → Dienst stoppen → Datenbank-Migrationen → umschalten → Onion-Dienst einrichten bzw. erhalten → starten → Funktionsprüfung (mit Prüfung aller IPv4- und IPv6-Adressen und von `www`, siehe Installation) → Prüfung der Onion-Adresse. Die Ausfallzeit beträgt höchstens wenige Minuten. Versionen dürfen übersprungen werden. Im Terminal zeigt ein **Fortschrittsbalken** („Schritt 5 von 12: Baue die neue Version …“), was gerade passiert; lange Schritte zeigen ein Drehsymbol mit der verstrichenen Zeit – auch auf schwachen Servern sieht man so, dass noch gearbeitet wird. Dasselbe gilt für die Installation. Probleme mit Tor oder DNS lösen nie einen Rückfall aus, sondern stehen am Ende gesammelt im gelben Kasten.
@@ -454,7 +462,7 @@ Nachträglich zurück zur vorigen Version (alles, was seit dem Update entstanden
 sudo posteulen-update --rollback
 ```
 
-Zurück geht es immer nur zur unmittelbar vorigen Version – nur sie wird aufbewahrt. Wer von 1.4.1 oder neuer per `--rollback` auf 1.4.0 oder älter zurückgeht, braucht für das nächste Update wieder die Git-Kopie, die diese alten Versionen erwarten: vorher einmal `sudo /opt/posteulen/current/deploy/install.sh` ausführen (es legt sie neu an und ändert sonst nichts).
+Zurück geht es immer nur zur unmittelbar vorigen Version – nur sie wird aufbewahrt. Wer von 1.4.1 oder neuer per `--rollback` auf 1.4.0 oder älter zurückgeht, braucht für das nächste Update wieder die Git-Kopie, die diese alten Versionen erwarten: vorher einmal `sudo git clone <Adresse des Repositorys> /opt/posteulen/repo` ausführen.
 
 Rückfälle lassen die Onion-Adresse unangetastet. Geht es auf eine Version ohne Onion-Dienst zurück, ruht Tor nur, bis das nächste Update ihn mit derselben Adresse wieder startet.
 
@@ -505,7 +513,7 @@ Die Logs enthalten bewusst keine IP-Adressen, keine Namen und keine Inhalte. Die
   respond @nicht_erlaubt 403
   ```
 
-  danach: `sudo systemctl reload caddy`
+  danach: `sudo /opt/posteulen/current/deploy/configure.sh` (macht die Datei für Caddy lesbar, prüft sie und lädt Caddy neu). Ob die Sperre greift, zeigt ein Aufruf des Adminpanels von einer fremden Adresse, z. B. mit dem Handy im Mobilfunknetz: Es muss „403“ kommen. Die Regel gilt auch unter der Onion-Adresse; dort sieht Caddy immer nur `127.0.0.1`. Soll das Adminpanel über Tor erreichbar bleiben, `127.0.0.1` mit in die Liste schreiben. Die Regeln gelten in der Reihenfolge, in der sie in der Datei stehen, und vor allem anderen; Einstellungen für die ganze Seite wie `tls` oder `log` gehen dort nicht.
 - Eigener ntfy-Server als UnifiedPush-Server: Wer Android ohne Google-Dienste nutzt und keinen fremden Push-Server möchte, kann ntfy selbst betreiben (<https://docs.ntfy.sh/install/>) und in der ntfy-App auf dem Handy als Server eintragen. PostEulen braucht dafür keine Einstellung: Es sendet an jede Push-Adresse, die der Browser meldet (nur HTTPS, keine privaten Adressen).
 - Ausgehende Verbindungen: Der Server muss Push-Dienste per HTTPS (Port 443) erreichen können (Mozilla, Google, Apple, UnifiedPush-Server), dazu einmal am Tag `api.osv.dev` (abschaltbar im Adminpanel). Der Tor-Dienst baut außerdem Verbindungen ins Tor-Netz auf (eingehend braucht Tor keinen offenen Port).
 
@@ -517,7 +525,7 @@ Wer die Bots nutzt, überträgt Briefe an Bots an den aktiven KI-Anbieter (OpenA
 
 ### Anhang: Lokale Entwicklung
 
-Voraussetzung: Node.js 26 (z. B. aus <https://deb.nodesource.com> oder <https://nodejs.org>).
+Voraussetzung: Node.js 26 (z. B. aus <https://deb.nodesource.com> oder <https://nodejs.org>). Für `npm test` dazu `shellcheck` (`sudo apt install shellcheck`) und einmal `npx playwright install --with-deps chromium webkit`; für `npm run test:vm` QEMU mit KVM und `xorriso` (`sudo apt install qemu-system-x86 qemu-utils xorriso`).
 
 | Befehl | Wirkung |
 |---|---|

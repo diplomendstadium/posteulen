@@ -21,14 +21,17 @@ interface CreditFlight {
  */
 export function addFlownKm(ctx: Context, flight: CreditFlight, at?: number): number {
   if (!flight.owl_id) return 0;
+  const row = flight.id
+    ? ctx.db.get<{ km_credited: number; chick_id: string | null }>(
+        'SELECT km_credited, chick_id FROM flights WHERE id = ?',
+        flight.id,
+      )
+    : undefined;
+  // v3.3.4: a swapped chick was carried – it did not fly itself (SPEC 9.13).
+  if (row?.chick_id === flight.owl_id) return 0;
   const plan = JSON.parse(flight.plan) as Segment[];
   const flown = flownKm(at === undefined ? plan : segmentsUntil(plan, at));
-  const credited = flight.id
-    ? (ctx.db.get<{ km_credited: number }>(
-        'SELECT km_credited FROM flights WHERE id = ?',
-        flight.id,
-      )?.km_credited ?? 0)
-    : 0;
+  const credited = row?.km_credited ?? 0;
   const km = flown - credited;
   // Below a metre is rounding (a re-plan rounds the cut point).
   if (!(km > 1e-3)) return 0;

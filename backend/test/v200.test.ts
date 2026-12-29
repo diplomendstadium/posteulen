@@ -128,7 +128,7 @@ const tradeFlightOf = (owlId: string) =>
   );
 
 describe('offers (SPEC 9.13)', () => {
-  it('one concrete owl against a wish; at most three; no phoenix, no chick, no unnamed owl', async () => {
+  it('one concrete owl against a wish; at most three; no phoenix, no unnamed owl', async () => {
     const owls = ['a1', 'a2', 'a3', 'a4'].map((key) => addOwl(anna, key));
     expect((await offer(anna, owls[0]!, null, null)).body.code).toBe('bazaar_wish_invalid');
     expect((await offer(anna, owls[0]!, 'phoenix', null)).body.code).toBe('bazaar_wish_invalid');
@@ -137,9 +137,8 @@ describe('offers (SPEC 9.13)', () => {
     expect((await offer(anna, owls[3]!, 'waldkauz', null)).body.code).toBe('bazaar_offer_limit');
     expect((await offer(anna, owls[0]!, 'waldkauz', null)).body.code).toBe('bazaar_owl_offered');
     const phoenix = addOwl(ben, 'phx', 'phoenix');
-    const chick = addOwl(ben, 'chick', 'waldkauz', 'f', { chick: true });
     const unnamed = addOwl(ben, 'unnamed', 'waldkauz', 'f', { name: null });
-    for (const owl of [phoenix, chick, unnamed])
+    for (const owl of [phoenix, unnamed])
       expect((await offer(ben, owl, null, 'f')).body.code).toBe('bazaar_owl_not_ready');
     // Others' owls stay invisible.
     expect((await offer(ben, owls[3]!, null, 'f')).status).toBe(404);

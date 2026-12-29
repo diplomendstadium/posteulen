@@ -197,6 +197,10 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
       const afterCommit: (() => void)[] = [];
       const result = ctx.db.transaction(() => {
         const { route, owl } = depart(ctx, token, letters, now, (work) => afterCommit.push(work));
+        // v3.3.4: the draft goes in the same transaction – a lost answer leaves none behind (8.4).
+        const only = token.recipients.length === 1 ? token.recipients[0] : undefined;
+        const draftOf = body.draftOf ?? only;
+        if (draftOf !== undefined) deleteDraft(ctx, me, draftOf);
         const home = route.find((stop) => stop.type === 'home')?.arrivesAt ?? null;
         return {
           owl: { name: owl.name, species: owl.species },
@@ -641,7 +645,11 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
       .map((row) => ({
         id: row.id,
         owl: row.owl_name,
-        species: row.species,
+        // v3.3.4: a chick from the owl bazaar with its chick look (9.13).
+        species: row.species.split(':')[0],
+        ...(row.species.includes(':chick:')
+          ? { chickLook: Number(row.species.split(':')[2]) }
+          : {}),
         letters: row.letters,
         at: row.created_at,
         kind: row.kind,

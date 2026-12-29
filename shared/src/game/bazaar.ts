@@ -9,27 +9,33 @@ import { isMythical, speciesById, type OwlKind, type OwlState } from './owls.ts'
 
 export type Sex = 'f' | 'm';
 
-/** What an offer asks for: a species, a sex or both (at least one, SPEC 9.13). */
+/** v3.3.4: chicks are swapped, too – a wish may name the age. */
+export type Age = 'adult' | 'chick';
+
+/** What an offer asks for: a species, a sex or both (at least one), and perhaps an age (9.13). */
 export interface Wish {
   readonly species: string | null;
   readonly sex: Sex | null;
+  /** v3.3.4: grown up or a chick; null: either. */
+  readonly age: Age | null;
 }
 
-/** At least one of species and sex; the species exists and is not the phoenix. */
+/** At least one of species and sex; the species exists and is not the phoenix. Any age is fine. */
 export function validWish(wish: Wish): boolean {
   if (wish.species === null && wish.sex === null) return false;
   if (wish.species === null) return true;
   return speciesById(wish.species) !== undefined && !isMythical(wish.species);
 }
 
-/** Whether an owl fulfils a wish (an open species or sex fits every owl). */
+/** Whether an owl fulfils a wish (an open species, sex or age fits every owl). */
 export function fitsWish(
   wish: Wish,
-  owl: { readonly species: string; readonly sex: Sex },
+  owl: { readonly species: string; readonly sex: Sex; readonly isChick: boolean },
 ): boolean {
   return (
     (wish.species === null || wish.species === owl.species) &&
-    (wish.sex === null || wish.sex === owl.sex)
+    (wish.sex === null || wish.sex === owl.sex) &&
+    (wish.age === null || (wish.age === 'chick') === owl.isChick)
   );
 }
 
@@ -38,6 +44,8 @@ export interface TradeFacts {
   readonly kind: OwlKind;
   readonly state: OwlState;
   readonly isChick: boolean;
+  /** v3.3.4: a chick of a clutch that still has one to give away (SPEC 9.9). */
+  readonly clutchOpen: boolean;
   readonly species: string;
   readonly named: boolean;
   /**
@@ -48,11 +56,14 @@ export interface TradeFacts {
 }
 
 /**
- * An adult, named own owl – never the phoenix – at home, or on its way and back within 48 hours
+ * A named own owl – never the phoenix – at home, or on its way and back within 48 hours
  * (SPEC 9.13). Sick, brooding, lent, on holiday, on a gift flight or already swapped: no.
+ * v3.3.4: a chick at home, too – unless its clutch still has a chick to give away (the player
+ * could otherwise swap the last ones away and leave nothing to give, 9.9).
  */
 export function tradeable(owl: TradeFacts, now: number): boolean {
-  if (owl.kind !== 'own' || owl.isChick || !owl.named || isMythical(owl.species)) return false;
+  if (owl.kind !== 'own' || !owl.named || isMythical(owl.species)) return false;
+  if (owl.isChick) return owl.state === 'home' && !owl.clutchOpen;
   if (owl.state === 'home') return true;
   if (owl.state !== 'flying' || owl.returnsAt === null) return false;
   return owl.returnsAt - now < BAZAAR.AWAY_MAX_HOURS * TIME.HOUR;

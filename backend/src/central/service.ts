@@ -151,7 +151,11 @@ function detachPlayer(
     userId,
   );
   for (const flight of ownFlights) {
-    if (routeOf(flight).some((stop) => stop.userId === botId && stop.status === 'pending')) {
+    if (
+      routeOf(flight).some(
+        (stop) => stop.userId === botId && (stop.status === 'pending' || stop.status === 'resting'),
+      )
+    ) {
       turnBack(ctx, flight, botId, now, after);
     }
   }

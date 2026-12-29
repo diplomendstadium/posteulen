@@ -1,11 +1,14 @@
 # PostEulen – wendet den Tor-Schalter aus dem Adminpanel an (v0.9, SPEC 16.5).
-# Das Backend schreibt nur „on“ oder „off“ in diese Datei; tor.sh apply startet oder stoppt
-# daraufhin den Onion-Dienst und passt Caddy an. Erzeugt von deploy/tor.sh.
+# Das Backend schreibt nur „on“ oder „off“ in tor-switch, tor-admin-switch und tor-bots-switch und
+# legt danach den Auftrag tor-apply an; tor.sh apply löscht ihn, startet oder stoppt den
+# Onion-Dienst und passt Caddy an. Erzeugt von deploy/tor.sh.
 [Unit]
 Description=PostEulen: Tor-Schalter aus dem Adminpanel beobachten
 
 [Path]
-PathModified=/var/lib/posteulen/tor-switch
+# v3.3.4: ein Auftrag statt beobachteter Dateien. systemd prüft ihn auch nach jedem Lauf des
+# Helfers – was sich währenddessen ändert, geht nicht verloren.
+PathExists=/var/lib/posteulen/tor-apply
 Unit=posteulen-tor-apply.service
 
 # v3.2.0 (Audit S-06): höchstens fünf Auslösungen in zehn Sekunden – ein übernommener Dienst

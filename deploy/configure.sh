@@ -36,17 +36,22 @@ umask 022
   [[ -n $onion_bots ]] && printf 'POSTEULEN_ONION_BOTS=%s\n' "$onion_bots"
   true
 } >"$PE_SERVICE_ENV.new"
-chmod 0644 "$PE_SERVICE_ENV.new"
+# v3.3.4: nur root und der Dienst – das Verzeichnis selbst darf seitdem jeder durchqueren.
+chown root:"$PE_USER" "$PE_SERVICE_ENV.new"
+chmod 0640 "$PE_SERVICE_ENV.new"
 mv "$PE_SERVICE_ENV.new" "$PE_SERVICE_ENV"
 
 # Platzhalter für lokale Anpassungen (nur anlegen, nie überschreiben).
-install -d -m 0755 "$PE_LOCAL"
+install -d -m 0750 -o root -g caddy "$PE_LOCAL"
 [[ -e $PE_LOCAL/global-00-leer.caddy ]] || printf '# Eigene globale Caddy-Blöcke hier oder in weiteren global-*.caddy-Dateien.\n' >"$PE_LOCAL/global-00-leer.caddy"
 [[ -e $PE_LOCAL/admin-00-leer.caddy ]] || printf '# Eigene Regeln für das Adminpanel hier oder in weiteren admin-*.caddy-Dateien.\n' >"$PE_LOCAL/admin-00-leer.caddy"
 [[ -e $PE_LOCAL/bots-00-leer.caddy ]] || printf '# Eigene Regeln für das Bots-Kontrollzentrum hier oder in weiteren bots-*.caddy-Dateien.\n' >"$PE_LOCAL/bots-00-leer.caddy"
+ensure_local_rules
 
 # v0.8.2: Firewall auch für IPv6 (eine später hinzugefügte IPv6-Adresse funktioniert dann sofort).
-ensure_firewall
+# v3.3.4: nicht beim Umlegen eines Tor-Schalters – der Helfer dafür läuft abgeschottet und hat mit
+# Firewall und SSH nichts zu tun.
+[[ $reload_if_changed -eq 1 ]] || ensure_firewall "$(tor_only && echo 1 || echo 0)"
 
 # v3.2.0 (Audit S-14): Die Geheimnisse liest nur der Dienst – zu weite Rechte älterer
 # Installationen werden hier enger gestellt (das Backend startet sonst nicht).
@@ -55,7 +60,7 @@ if [[ -f $PE_SECRETS && ! -L $PE_SECRETS ]]; then
   chmod 0640 "$PE_SECRETS"
 fi
 # v3.2.0 (Audit S-08): eine bestehende SSH-Härtung zieht nach 00-posteulen.conf um und wird geprüft.
-if [[ -f $PE_SSHD_CONF || -f $PE_SSHD_CONF_LEGACY ]]; then
+if [[ $reload_if_changed -eq 0 && (-f $PE_SSHD_CONF || -f $PE_SSHD_CONF_LEGACY) ]]; then
   apply_ssh_hardening || true
 fi
 # v3.2.0 (Audit S-06): Ergebnisse der Root-Helfer in ein Verzeichnis, das root gehört.
@@ -110,6 +115,9 @@ if [[ -n $onion ]]; then
   # v1.4: eigene Onion-Seiten für Adminpanel und Bots-Kontrollzentrum.
   [[ -n $onion_admin ]] && args+=(--onion-admin "$onion_admin")
   [[ -n $onion_bots ]] && args+=(--onion-bots "$onion_bots")
+  # v3.3.4 (Audit M-05): im Adminpanel abgeschaltet – dort nur noch 503, keine Anmeldeseite.
+  panel_tor_wanted admin || args+=(--onion-admin-off)
+  panel_tor_wanted bots || args+=(--onion-bots-off)
 fi
 node "$RELEASE/backend/src/cli.ts" "${args[@]}" >"$caddyfile.new"
 if ! caddy validate --config "$caddyfile.new" --adapter caddyfile >/dev/null 2>&1; then

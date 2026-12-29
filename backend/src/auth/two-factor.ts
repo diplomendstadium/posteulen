@@ -121,7 +121,12 @@ export function startSetup(
 ): { secret: string; uri: string } {
   if (twoFactorActive(ctx.db, subject)) throw new HttpError(409, 'two_factor_active');
   const secret = new Uint8Array(crypto.randomBytes(TWO_FACTOR.SECRET_BYTES));
-  ctx.twoFactorSetups.set(subject, { secret }, TWO_FACTOR.SETUP_MINUTES * TIME.MINUTE, now);
+  ctx.twoFactorSetups.set(
+    subject,
+    { secret, tries: 0 },
+    TWO_FACTOR.SETUP_MINUTES * TIME.MINUTE,
+    now,
+  );
   const text = base32Encode(secret);
   return { secret: text, uri: otpauthUri(text, account, TWO_FACTOR.ISSUER) };
 }
@@ -137,7 +142,15 @@ export async function finishSetup(
   const pending = ctx.twoFactorSetups.get(subject, now);
   if (!pending) throw new HttpError(409, 'two_factor_setup_expired');
   const step = matchTotp(pending.secret, code.trim(), now, 0);
-  if (step === null) throw new HttpError(400, 'two_factor_wrong');
+  if (step === null) {
+    // v3.3.4: like a login ticket, a setup is good for a few codes only (SPEC 5.11).
+    pending.tries += 1;
+    if (pending.tries >= TWO_FACTOR.TICKET_TRIES) {
+      ctx.twoFactorSetups.delete(subject);
+      throw new HttpError(409, 'two_factor_setup_expired');
+    }
+    throw new HttpError(400, 'two_factor_wrong');
+  }
   const codes = Array.from({ length: TWO_FACTOR.BACKUP_CODES }, newBackupCode);
   const hashes = await Promise.all(codes.map((item) => backupHash(ctx, item)));
   const sealed = await seal(ctx, subject, pending.secret);
@@ -155,6 +168,16 @@ export async function finishSetup(
   // Two setups at the same time: only the first one counts, the other gets no codes.
   if (stored.changes !== 1) throw new HttpError(409, 'two_factor_active');
   return codes;
+}
+
+/**
+ * v3.3.4: counts a try of a login ticket **before** its code is checked – the check awaits, so
+ * codes sent at the same time would otherwise all still see the old count. The last allowed try
+ * uses the ticket up; its own check still goes on.
+ */
+export function countTicketTry(ctx: Context, key: string, ticket: { tries: number }): void {
+  ticket.tries += 1;
+  if (ticket.tries >= TWO_FACTOR.TICKET_TRIES) ctx.twoFactorTickets.delete(key);
 }
 
 /**

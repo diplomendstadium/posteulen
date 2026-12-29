@@ -131,7 +131,8 @@ export const OWL = {
   /** How far back the care bonus looks for such days; care days and absences are kept as long. */
   CARE_BONUS_LOOKBACK_DAYS: 60,
   CARE_BONUS_FACTOR: 0.3,
-  SICKNESS_PROBABILITY: 1 / 30,
+  /** v3.3.4: 1/60 a day (before: 1/30), with the care bonus 1/200. */
+  SICKNESS_PROBABILITY: 1 / 60,
   SICKNESS_HOUR_UTC: 3,
   SICKNESS_GRACE_DAYS: 28,
   MENAGERIE_DAYS: 7,
@@ -215,9 +216,10 @@ export const INSTANCE_STATS_CACHE_MS = 10 * 60 * 1000;
  */
 export const GIFTS = {
   WINDOW_DAYS: 14,
-  MIN_ACTIVE_DAYS: 7,
-  MIN_RECEIVED_DAYS: 4,
-  MIN_SENT_DAYS: 4,
+  /** v3.3.4: one pen friendship is enough for those who look in every three days (before: 7, 4, 4). */
+  MIN_ACTIVE_DAYS: 5,
+  MIN_RECEIVED_LETTERS: 3,
+  MIN_SENT_LETTERS: 3,
 } as const;
 
 /**

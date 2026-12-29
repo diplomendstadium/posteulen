@@ -26,19 +26,35 @@ const NOW = Date.UTC(2026, 11, 7, 9);
 
 describe('wishes', () => {
   it('need a species or a sex, never the phoenix or an unknown species', () => {
-    expect(validWish({ species: null, sex: null })).toBe(false);
-    expect(validWish({ species: null, sex: 'f' })).toBe(true);
-    expect(validWish({ species: 'waldkauz', sex: null })).toBe(true);
-    expect(validWish({ species: 'phoenix', sex: 'm' })).toBe(false);
-    expect(validWish({ species: 'drache', sex: null })).toBe(false);
+    expect(validWish({ species: null, sex: null, age: null })).toBe(false);
+    expect(validWish({ species: null, sex: 'f', age: null })).toBe(true);
+    expect(validWish({ species: 'waldkauz', sex: null, age: null })).toBe(true);
+    expect(validWish({ species: 'phoenix', sex: 'm', age: null })).toBe(false);
+    expect(validWish({ species: 'drache', sex: null, age: null })).toBe(false);
   });
 
   it('an open species or sex fits every owl', () => {
-    const owl = { species: 'waldkauz', sex: 'f' } as const;
-    expect(fitsWish({ species: null, sex: 'f' }, owl)).toBe(true);
-    expect(fitsWish({ species: 'waldkauz', sex: null }, owl)).toBe(true);
-    expect(fitsWish({ species: 'waldkauz', sex: 'm' }, owl)).toBe(false);
-    expect(fitsWish({ species: 'bartkauz', sex: 'f' }, owl)).toBe(false);
+    const owl = { species: 'waldkauz', sex: 'f', isChick: false } as const;
+    expect(fitsWish({ species: null, sex: 'f', age: null }, owl)).toBe(true);
+    expect(fitsWish({ species: 'waldkauz', sex: null, age: null }, owl)).toBe(true);
+    expect(fitsWish({ species: 'waldkauz', sex: 'm', age: null }, owl)).toBe(false);
+    expect(fitsWish({ species: 'bartkauz', sex: 'f', age: null }, owl)).toBe(false);
+  });
+
+  it('v3.3.4: may name the age – grown up, a chick or either', () => {
+    const chick = { species: 'waldkauz', sex: 'f', isChick: true } as const;
+    const adult = { ...chick, isChick: false };
+    const wish = (age: 'adult' | 'chick' | null) => ({ species: null, sex: 'f', age }) as const;
+    expect([wish('chick'), wish('adult'), wish(null)].map((w) => fitsWish(w, chick))).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    expect([wish('chick'), wish('adult'), wish(null)].map((w) => fitsWish(w, adult))).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 });
 
@@ -47,14 +63,14 @@ describe('which owls can be swapped', () => {
     kind: 'own',
     state: 'home',
     isChick: false,
+    clutchOpen: false,
     species: 'waldkauz',
     named: true,
     returnsAt: null,
   };
 
-  it('adult, named own owls at home – or back within 48 hours', () => {
+  it('named own owls at home – or back within 48 hours', () => {
     expect(tradeable(home, NOW)).toBe(true);
-    expect(tradeable({ ...home, isChick: true }, NOW)).toBe(false);
     expect(tradeable({ ...home, named: false }, NOW)).toBe(false);
     expect(tradeable({ ...home, species: 'phoenix' }, NOW)).toBe(false);
     expect(tradeable({ ...home, kind: 'loan' }, NOW)).toBe(false);
@@ -67,6 +83,14 @@ describe('which owls can be swapped', () => {
     );
     // Already swapped away (it does not come home to its owner).
     expect(tradeable({ ...away, returnsAt: null }, NOW)).toBe(false);
+  });
+
+  it('v3.3.4: a named chick at home, once its clutch has none left to give away', () => {
+    const chick = { ...home, isChick: true };
+    expect(tradeable(chick, NOW)).toBe(true);
+    expect(tradeable({ ...chick, clutchOpen: true }, NOW)).toBe(false);
+    expect(tradeable({ ...chick, named: false }, NOW)).toBe(false);
+    expect(tradeable({ ...chick, state: 'flying', returnsAt: NOW + 1 }, NOW)).toBe(false);
   });
 });
 

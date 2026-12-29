@@ -264,6 +264,122 @@ hoster_protected() {
 ioc_ignores_mask() {
   systemctl start posteulen-ioc.service && ! grep -q 'qemu-guest-agent' /var/lib/posteulen-status/ioc
 }
+# v3.3.4 (Audit H-01, M-04, M-05, M-10, M-11, M-13): eigene Caddy-Regeln, SSH-Port, Schalter der
+# Panels im Tor-Netz, abgeschottete Helfer, Reste abgebrochener Sicherungen, Protokoll der Übernahmen.
+has_local_rule_support() { grep -q 'ensure_local_rules' /opt/posteulen/current/deploy/lib.sh 2>/dev/null; }
+etc_permissions() {
+  [[ $(stat -c '%a %U:%G' /etc/posteulen) == '711 root:posteulen' ]] &&
+    [[ $(stat -c '%a %U:%G' /etc/posteulen/local) == '750 root:caddy' ]] &&
+    [[ $(stat -c '%a %U:%G' /etc/posteulen/service.env) == '640 root:posteulen' ]] &&
+    runuser -u caddy -- cat /etc/posteulen/local/admin-00-leer.caddy >/dev/null &&
+    ! runuser -u nobody -- ls /etc/posteulen 2>/dev/null &&
+    ! runuser -u nobody -- cat /etc/posteulen/service.env /etc/posteulen/posteulen.conf \
+      /etc/posteulen/secrets.json /etc/posteulen/onion/hostname 2>/dev/null | grep -q .
+}
+web_code() { curl -s --insecure -o /dev/null -w '%{http_code}' --max-time 10 --resolve "$1:443:127.0.0.1" "https://$1$2"; }
+onion_code() { curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H "Host: $(onion_of "$1")" "http://127.0.0.1:$2$3"; }
+admin_rule() {
+  printf '@nicht_erlaubt not remote_ip %s\nrespond @nicht_erlaubt 403\n' "$1" >/etc/posteulen/local/admin-allowlist.caddy
+  # Wie eine Datei, die der Betreiber mit enger Umask anlegt: configure.sh macht sie für Caddy lesbar.
+  chmod 0600 /etc/posteulen/local/admin-allowlist.caddy
+  /opt/posteulen/current/deploy/configure.sh >/dev/null
+}
+admin_blocked() {
+  admin_rule 203.0.113.7/32 || return 1
+  local codes
+  codes="$(web_code "admin.$DOMAIN" /) $(web_code "admin.$DOMAIN" /api/health) $(web_code "admin.$DOMAIN" /assets/x.js) $(onion_code admin 3006 /) $(onion_code admin 3006 /api/health)"
+  echo "   Adminpanel mit fremder Freigabeliste: $codes"
+  [[ $codes == '403 403 403 403 403' && $(web_code "$DOMAIN" /) == 200 && $(web_code "bots.$DOMAIN" /) == 200 ]]
+}
+health_check_ok() {
+  # Erst alles in die Datei: „grep -q“ am Ende einer Pipe schließt sie beim ersten Treffer, und die
+  # Zeilen danach gälten mit pipefail als Fehler.
+  bash -c "source /opt/posteulen/current/deploy/lib.sh && health_check '$DOMAIN' 1" >/tmp/health.log 2>&1 &&
+    grep -q 'Funktionsprüfung bestanden' /tmp/health.log && ! grep -q Warnung /tmp/health.log && return 0
+  sed 's/^/   /' /tmp/health.log
+  return 1
+}
+admin_allowed() { admin_rule 127.0.0.1/32 && [[ $(web_code "admin.$DOMAIN" /) == 200 ]]; }
+ssh_port_opened() {
+  printf 'Port 22\nPort 2022\n' >/etc/ssh/sshd_config.d/10-vmtest.conf
+  /opt/posteulen/current/deploy/configure.sh >/dev/null
+  local rules
+  rules=$(ufw status)
+  rm -f /etc/ssh/sshd_config.d/10-vmtest.conf
+  ufw delete allow 2022/tcp >/dev/null
+  systemctl reload ssh
+  grep -q '^22/tcp' <<<"$rules" && grep -q '^2022/tcp' <<<"$rules"
+}
+panel_switch() {
+  sql "INSERT INTO settings (key, value) VALUES ('tor_admin_enabled', '$1') ON CONFLICT (key) DO UPDATE SET value = excluded.value" >/dev/null
+  systemctl restart posteulen
+  sleep 2
+  flock -w 900 /run/posteulen-update.lock true
+}
+admin_announced() {
+  curl -s --insecure -o /dev/null -D - --resolve "admin.$DOMAIN:443:127.0.0.1" "https://admin.$DOMAIN/" | grep -qi '^onion-location:'
+}
+panel_off() { [[ $(onion_code admin 3006 /) == 503 && $(onion_code admin 3006 /api/health) == 503 && $(onion_code bots 3007 /) == 200 ]] && ! admin_announced; }
+panel_on() { [[ $(onion_code admin 3006 /) == 200 ]] && admin_announced; }
+# Wie das Backend: Schalter schreiben, danach den Auftrag anlegen – kurz nach dem vorigen Umschalten,
+# also während der Helfer noch läuft oder gerade endet.
+switches_never_lost() {
+  local pause value
+  for pause in 0 0.3 0.6 1 1.5 2; do
+    for value in off on; do
+      runuser -u posteulen -- sh -c "echo $value >/var/lib/posteulen/.vmtest && mv /var/lib/posteulen/.vmtest /var/lib/posteulen/tor-admin-switch && echo 1 >/var/lib/posteulen/tor-apply"
+      if [[ $value == off ]]; then wait_for admin_onion_code 503 || return 1; else wait_for admin_onion_code 200 || return 1; fi
+      sleep "$pause"
+    done
+  done
+}
+admin_onion_code() { [[ $(onion_code admin 3006 /) == "$1" ]]; }
+helper_ok() { systemctl start "$1" && [[ $(systemctl show -p Result --value "$1") == success ]]; }
+tor_failed_reports() {
+  sql "DELETE FROM error_log WHERE component = 'Tor'" >/dev/null
+  helper_ok posteulen-tor-failed.service && [[ $(sql "SELECT COUNT(*) AS n FROM error_log WHERE component = 'Tor'") == '[{"n":1}]' ]]
+}
+stale_parts_removed() {
+  touch -d '2 days ago' /var/backups/posteulen/alt.sqlite.age.part /var/backups/posteulen/snapshots/alt.sqlite.part
+  touch /var/backups/posteulen/laufend.part
+  helper_ok posteulen-backup.service || return 1
+  local left
+  left=$(find /var/backups/posteulen -name '*.part')
+  rm -f /var/backups/posteulen/laufend.part
+  [[ $left == /var/backups/posteulen/laufend.part ]]
+}
+# Die Sicherung startet danach die automatischen Updates (OnSuccess). Hier abgeschaltet, und zwar
+# erst jetzt: Bei jedem Start schreibt das Backend den Schalter neu. Ein echtes Update hielte die
+# Update-Sperre, auf die der Tor-Helfer der folgenden Prüfungen wartet.
+nightly_ok() {
+  runuser -u posteulen -- sh -c 'printf "off\n" >/var/lib/posteulen/auto-update-switch'
+  helper_ok posteulen-nightly.service || return 1
+  auto_update_off
+}
+v334_checks() {
+  echo "── 2a. Eigene Caddy-Regeln, SSH-Port, Schalter der Panels, Helfer (v3.3.4)"
+  check "/etc/posteulen: Caddy liest local/, sonst niemand" etc_permissions
+  check "Eigene Regel sperrt das Adminpanel wirklich (403, auch im Tor-Netz)" admin_blocked
+  check "Funktionsprüfung besteht trotz gesperrtem Adminpanel" health_check_ok
+  check "Eigene Regel lässt eine erlaubte Adresse durch" admin_allowed
+  rm -f /etc/posteulen/local/admin-allowlist.caddy
+  check "Ohne Regel wieder offen" bash -c "/opt/posteulen/current/deploy/configure.sh >/dev/null"
+  check "Adminpanel antwortet wieder" test "$(web_code "admin.$DOMAIN" /)" = 200
+  check "Firewall öffnet den Port, auf dem SSH lauscht" ssh_port_opened
+  check "Einbruchsspuren: Übernahme steht im Protokoll von root" bash -c "posteulen-cli ioc | grep -q 'tmp /tmp/pe-ioc-test'"
+  check "Reste abgebrochener Sicherungen verschwinden, laufende bleiben" stale_parts_removed
+  check "Nächtliche Sicherung läuft abgeschottet" nightly_ok
+  if has_panel_onions; then
+    panel_switch 0
+    check "Adminpanel im Tor-Netz aus: nur noch 503, nicht mehr angekündigt" wait_for panel_off
+    panel_switch 1
+    check "Adminpanel im Tor-Netz an: Anmeldeseite wieder da" wait_for panel_on
+    check "Schalter umgelegt, während der Tor-Helfer läuft: nichts geht verloren" switches_never_lost
+    check "Tor-Helfer läuft abgeschottet" helper_ok posteulen-tor-apply.service
+    check "Meldung eines Tor-Ausfalls läuft abgeschottet" tor_failed_reports
+    helper_ok posteulen-tor-apply.service || true
+  fi
+}
 account_registered=0
 wait_delivered() {
   local _
@@ -462,6 +578,7 @@ check "Lokale Anpassung erhalten" grep -q '# lokale Anpassung' /etc/posteulen/lo
 check "Dienst läuft weiter" test "$(api_version)" = "${v1#v}"
 has_account_support && check "Konto nach zweitem Lauf" account login
 has_tor_support && tor_checks "zweiter Lauf"
+has_local_rule_support && v334_checks
 
 echo "── 3. Update $v1 → $v2"
 check "posteulen-update --check" posteulen-update --check
@@ -535,10 +652,10 @@ latest=$(find /var/backups/posteulen -name '*-taeglich.sqlite.age' | sort | tail
 check "Sicherung ist verschlüsselt (kein SQLite-Klartext)" bash -c "! head -c 16 \"\$1\" | grep -q 'SQLite format'" _ "$latest"
 sql "DELETE FROM settings WHERE key = 'vmtest-marker'" >/dev/null
 systemctl stop posteulen
-age --decrypt --identity /root/posteulen-backup-schluessel.txt --output /tmp/restore.sqlite "$latest"
+(umask 077 && age --decrypt --identity /root/posteulen-backup-schluessel.txt --output /root/restore.sqlite "$latest")
 rm -f /var/lib/posteulen/posteulen.sqlite-wal /var/lib/posteulen/posteulen.sqlite-shm
-install -m 0600 -o posteulen -g posteulen /tmp/restore.sqlite /var/lib/posteulen/posteulen.sqlite
-rm -f /tmp/restore.sqlite
+install -m 0600 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
+rm -f /root/restore.sqlite
 check "posteulen-cli check nach Wiederherstellung" posteulen-cli check
 systemctl start posteulen
 sleep 2
@@ -595,10 +712,10 @@ check "Backup-Schlüssel ist der bisherige" test "$(cat /etc/posteulen/backup.pu
 check "Kein neuer privater Backup-Schlüssel" test ! -e /root/posteulen-backup-schluessel.txt
 # Schritt 3: Sicherung einspielen.
 systemctl stop posteulen
-age --decrypt --identity "$rescue/posteulen-backup-schluessel.txt" --output /tmp/restore.sqlite "$rescued_backup"
+(umask 077 && age --decrypt --identity "$rescue/posteulen-backup-schluessel.txt" --output /root/restore.sqlite "$rescued_backup")
 rm -f /var/lib/posteulen/posteulen.sqlite-wal /var/lib/posteulen/posteulen.sqlite-shm
-install -m 0600 -o posteulen -g posteulen /tmp/restore.sqlite /var/lib/posteulen/posteulen.sqlite
-rm -f /tmp/restore.sqlite
+install -m 0600 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
+rm -f /root/restore.sqlite
 check "posteulen-cli migrate" posteulen-cli migrate
 check "posteulen-cli check nach Neuaufbau" posteulen-cli check
 systemctl start posteulen

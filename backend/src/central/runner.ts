@@ -779,6 +779,9 @@ export class CentralRunner {
         letterId ? language : null,
         delivery.id,
       );
+      // v3.3.4: letters this one did not answer (no AI, or a gift without a letter) – nothing else
+      // would remember them until the player writes again (SPEC 10.9).
+      scheduleSpontaneous(ctx, bot.id, delivery.user_id, now);
     });
   }
 }

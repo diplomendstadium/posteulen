@@ -389,7 +389,7 @@ describe('sickness (SPEC 9.8, 17.2)', () => {
     runDaily('sickness', nextRoll());
     expect(owlRow(id)?.state).toBe('home');
     app.db.run('UPDATE users SET last_active_date = ? WHERE id = ?', '2026-11-05', anna.id);
-    // 0.02 < 1/30 but not < 1/30 × 0.3: with care bonus the owl stays healthy.
+    // 0.01 < 1/60 but not < 1/60 × 0.3: with care bonus the owl stays healthy.
     // Roll on 2026-11-07: cared for on 10 of the 14 days before (2026-10-27 … 11-05).
     for (let day = 0; day < 10; day++) {
       app.db.run(
@@ -398,7 +398,7 @@ describe('sickness (SPEC 9.8, 17.2)', () => {
         utcDay(Date.UTC(2026, 9, 27) + day * TIME.DAY),
       );
     }
-    setRandom(0.02);
+    setRandom(0.01);
     runDaily('sickness', nextRoll() + TIME.DAY);
     expect(owlRow(id)?.state).toBe('home');
     // Roll on 2026-11-12 after six whole days on the road (11-06 … 11-11): those days are

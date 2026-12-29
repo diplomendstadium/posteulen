@@ -73,6 +73,10 @@ function screenshotNoise(guard: { consoleErrors: string[] }): void {
   guard.consoleErrors.push(...kept);
 }
 
+// The live view is drawn without a graphics card here: some tests take 30 to 45 s even alone and
+// ran into the default limit of 60 s in the full parallel run.
+test.describe.configure({ timeout: 120_000 });
+
 test.describe('Version 3.3.0: Liveansicht in 3D', () => {
   test.use({ serviceWorkers: 'block' });
 

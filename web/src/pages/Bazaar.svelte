@@ -25,6 +25,7 @@
     loadBazaar,
     makeOffer,
     withdrawOffer,
+    type Age,
     type Bazaar,
     type BazaarOffer,
     type BazaarWish,
@@ -57,7 +58,24 @@
     fill(t.bazaar.wanted, {
       wish: `${wish.species ? speciesName(wish.species) : t.bazaar.anySpecies}, ${
         wish.sex ? sexText(wish.sex) : t.bazaar.anySex
+      }, ${
+        wish.age === null ? t.bazaar.anyAge : wish.age === 'chick' ? t.bazaar.chick : t.bazaar.adult
       }`,
+    });
+  /** An owl or (v3.3.4) a chick on offer: species and sex. */
+  const offeredText = (item: { species: string; sex: Sex; isChick: boolean }): string =>
+    fill(item.isChick ? t.bazaar.offeredChick : t.bazaar.offered, {
+      species: speciesName(item.species),
+      sex: sexText(item.sex),
+    });
+  const yourOwlText = (
+    name: string,
+    item: { species: string; sex: Sex; isChick: boolean },
+  ): string =>
+    fill(item.isChick ? t.bazaar.yourChick : t.bazaar.yourOwl, {
+      name,
+      species: speciesName(item.species),
+      sex: sexText(item.sex),
     });
   const daysText = (expiresAt: number): string => {
     const days = offerDaysLeft(expiresAt, now);
@@ -112,6 +130,7 @@
   let formOwl = $state('');
   let formSpecies = $state('');
   let formSex = $state<'' | Sex>('');
+  let formAge = $state<'' | Age>('adult');
   let formError = $state<string | null>(null);
 
   /** Owls that can be offered: not in another offer (the one being changed keeps its owl). */
@@ -133,10 +152,13 @@
       formOwl = offerable[0]?.id ?? '';
       formSpecies = '';
       formSex = '';
+      // Chicks only for those who ask for one: they need a week until they fly.
+      formAge = 'adult';
     } else {
       formOwl = offer.owlId;
       formSpecies = offer.want.species ?? '';
       formSex = offer.want.sex ?? '';
+      formAge = offer.want.age ?? '';
     }
   }
 
@@ -152,6 +174,7 @@
       owlId: formOwl,
       wantSpecies: formSpecies || null,
       wantSex: formSex || null,
+      wantAge: formAge || null,
     };
     try {
       if (editing === 'new') await makeOffer(input);
@@ -212,13 +235,13 @@
       <ul class="offers">
         {#each bazaar.offers as offer (offer.id)}
           <li class="card" data-testid="bazaar-offer">
-            <OwlPicture speciesId={offer.species} alt={speciesName(offer.species)} size={480} />
-            <h3>
-              {fill(t.bazaar.offered, {
-                species: speciesName(offer.species),
-                sex: sexText(offer.sex),
-              })}
-            </h3>
+            <OwlPicture
+              speciesId={offer.species}
+              kind={offer.isChick ? 'chick' : 'normal'}
+              alt={speciesName(offer.species)}
+              size={480}
+            />
+            <h3>{offeredText(offer)}</h3>
             <p class="wish">{wishText(offer.want)}</p>
             <div class="validity">
               <GaugeBar share={offerLeft(offer.expiresAt, now)} />
@@ -251,14 +274,13 @@
       <ul class="offers">
         {#each bazaar.mine as offer (offer.id)}
           <li class="card" data-testid="bazaar-mine">
-            <OwlPicture speciesId={offer.species} alt={offer.owlName} size={480} />
-            <h3>
-              {fill(t.bazaar.yourOwl, {
-                name: offer.owlName,
-                species: speciesName(offer.species),
-                sex: sexText(offer.sex),
-              })}
-            </h3>
+            <OwlPicture
+              speciesId={offer.species}
+              kind={offer.isChick ? 'chick' : 'normal'}
+              alt={offer.owlName}
+              size={480}
+            />
+            <h3>{yourOwlText(offer.owlName, offer)}</h3>
             <p class="wish">{wishText(offer.want)}</p>
             <div class="validity">
               <GaugeBar share={offerLeft(offer.expiresAt, now)} />
@@ -302,13 +324,7 @@
         <label for="offer-owl">{t.bazaar.formOwl}</label>
         <select id="offer-owl" bind:value={formOwl} required>
           {#each offerable as owl (owl.id)}
-            <option value={owl.id}>
-              {fill(t.bazaar.yourOwl, {
-                name: owl.name,
-                species: speciesName(owl.species),
-                sex: sexText(owl.sex),
-              })}
-            </option>
+            <option value={owl.id}>{yourOwlText(owl.name, owl)}</option>
           {/each}
         </select>
         <label for="offer-species">{t.bazaar.formSpecies}</label>
@@ -323,6 +339,12 @@
           <option value="">{t.bazaar.anySex}</option>
           <option value="f">{t.bazaar.female}</option>
           <option value="m">{t.bazaar.male}</option>
+        </select>
+        <label for="offer-age">{t.bazaar.formAge}</label>
+        <select id="offer-age" bind:value={formAge}>
+          <option value="">{t.bazaar.anyAge}</option>
+          <option value="adult">{t.bazaar.adult}</option>
+          <option value="chick">{t.bazaar.chick}</option>
         </select>
         <p class="hint">{t.bazaar.formHint}</p>
         <ErrorText message={formError} />
@@ -357,22 +379,13 @@
 <dialog bind:this={swapDialog} aria-labelledby="swap-title" onclose={() => (swapping = null)}>
   <h2 id="swap-title">{t.bazaar.swapTitle}</h2>
   {#if swapping}
-    <p>
-      {fill(t.bazaar.offered, {
-        species: speciesName(swapping.species),
-        sex: sexText(swapping.sex),
-      })}
-    </p>
+    <p>{offeredText(swapping)}</p>
     <fieldset>
       <legend>{t.bazaar.swapPick}</legend>
       {#each matching as owl (owl.id)}
         <label class="choice">
           <input type="radio" name="giving" value={owl.id} bind:group={giving} />
-          {fill(t.bazaar.yourOwl, {
-            name: owl.name,
-            species: speciesName(owl.species),
-            sex: sexText(owl.sex),
-          })}
+          {yourOwlText(owl.name, owl)}
         </label>
       {/each}
     </fieldset>

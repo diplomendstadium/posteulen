@@ -43,44 +43,49 @@ test.describe('Version 2.0.0', () => {
   test('Eulenbasar: Angebot machen, anonym beim anderen sehen, tauschen und neu benennen', async ({
     browser,
     page,
-  }) => {
+  }, testInfo) => {
+    // Both browsers share one bazaar: each run swaps species of its own, so the one offer that
+    // fits comes first and nobody takes the owl of the other run.
+    const [given, givenName, wanted, wantedName] =
+      testInfo.project.name === 'chromium-desktop'
+        ? (['waldkauz', 'Waldkauz', 'bartkauz', 'Bartkauz'] as const)
+        : (['schleiereule', 'Schleiereule', 'riesenkauz', 'Riesenkauz'] as const);
     const anna = await registerViaUi(page);
     const otherContext = await browser.newContext({ locale: 'de-DE', timezoneId: 'Europe/Berlin' });
     const other = await otherContext.newPage();
     const ben = await registerViaUi(other);
     for (const who of [anna, ben]) looksActive(who.name);
-    addOwls(anna.name, 'waldkauz', 1);
-    addOwls(ben.name, 'bartkauz', 1);
+    addOwls(anna.name, given, 1);
+    addOwls(ben.name, wanted, 1);
 
     await page.goto('/app/eulen/basar');
     await expect(page.getByText('Du hast gerade kein Angebot im Basar.')).toBeVisible();
     await page.getByRole('button', { name: 'Neues Angebot' }).click();
-    await page.getByLabel('Gesuchte Art').selectOption({ label: 'Bartkauz' });
+    await page.getByLabel('Gesuchte Art').selectOption({ label: wantedName });
     await page.getByRole('button', { name: 'Angebot speichern' }).click();
     const mine = page.getByTestId('bazaar-mine');
-    await expect(mine).toContainText('Helfer 1 (Waldkauz, männlich)');
-    await expect(mine).toContainText('Gesucht: Bartkauz, beliebiges Geschlecht');
+    await expect(mine).toContainText(`Helfer 1 (${givenName}, männlich)`);
+    await expect(mine).toContainText(`Gesucht: ${wantedName}, beliebiges Geschlecht`);
     await expect(mine).toContainText('noch 14 Tage');
     await expectAccessible(page, 'Eulenbasar mit eigenem Angebot');
 
     // Ben sees the owl – picture, species and sex only, nothing about Anna.
     await other.goto('/app/eulen/basar');
-    const offer = other.getByTestId('bazaar-offer');
+    const offer = other.getByTestId('bazaar-offer').filter({ hasText: `${givenName}, männlich` });
     await expect(offer).toHaveCount(1);
-    await expect(offer).toContainText('Waldkauz, männlich');
-    await expect(offer).toContainText('Gesucht: Bartkauz, beliebiges Geschlecht');
+    await expect(offer).toContainText(`Gesucht: ${wantedName}, beliebiges Geschlecht`);
     await expect(offer).not.toContainText(anna.name);
     await expect(offer).not.toContainText('Helfer');
     await offer.getByRole('button', { name: 'Tauschen' }).click();
     const dialog = other.getByRole('dialog', { name: 'Eule tauschen' });
     await expect(
-      dialog.getByRole('radio', { name: /Helfer 1 \(Bartkauz, männlich\)/ }),
+      dialog.getByRole('radio', { name: `Helfer 1 (${wantedName}, männlich)` }),
     ).toBeChecked();
     await expect(dialog).toContainText('zwei Wochen lang');
     await dialog.getByRole('button', { name: 'Ja, tauschen' }).click();
     await expect(other).toHaveURL(/\/app\/eulen$/);
     await expect(
-      other.getByRole('heading', { name: /Neuzugang heißen\? \(Waldkauz\)/ }),
+      other.getByRole('heading', { name: `Wie soll dein Neuzugang heißen? (${givenName})` }),
     ).toBeVisible();
 
     // Both may not swap now (on the gift holidays they may, 9.1.5); Anna's offer is gone, and

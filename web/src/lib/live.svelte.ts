@@ -155,6 +155,8 @@ async function showHomecomings(context: AccountContext): Promise<void> {
        * an owl swapped in the bazaar that landed here (its arrival picture).
        */
       kind?: 'home' | 'freedom' | 'trade';
+      /** v3.3.4: a chick from the owl bazaar – its chick look. */
+      chickLook?: number;
     }[];
   }>('GET', '/api/homecomings', undefined, { context });
   if (!isCurrent(context)) return;
@@ -175,8 +177,15 @@ async function showHomecomings(context: AccountContext): Promise<void> {
       if (item.kind === 'trade')
         return {
           species: item.species,
-          kind: 'arrival',
-          caption: item.owl ? fill(t.bazaar.landedNamed, { name: item.owl }) : t.bazaar.landed,
+          kind:
+            item.chickLook === undefined
+              ? 'arrival'
+              : chickKind(asChickLook(item.chickLook), homeLight().day),
+          caption: item.owl
+            ? fill(t.bazaar.landedNamed, { name: item.owl })
+            : item.chickLook === undefined
+              ? t.bazaar.landed
+              : t.bazaar.landedChick,
         };
       const caption =
         item.letters === 0

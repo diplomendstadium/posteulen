@@ -375,6 +375,7 @@
             parchment,
             text,
             asciiMode && mono ? 'mono' : 'hand',
+            peerId,
           );
       showOwlImage(
         result.owl.species,
@@ -390,7 +391,8 @@
       sentNotice = true;
       draftNote = null;
       // v3.1.0: sending removes the draft of this conversation (SPEC 8.4) – always, also one
-      // saved in another browser or one that could not be opened here.
+      // saved in another browser or one that could not be opened here. v3.3.4: the server does so
+      // together with the letter; this catches a draft saved while the letter was on its way.
       if (context) void deleteDraft(context, peerId).catch(() => undefined);
       onsent();
       // The owl has flown: a fresh choice for the next letter (a bot takes one letter a day,

@@ -35,11 +35,11 @@ function rate(trials: number, event: (random: number) => boolean, seed = 7): num
 }
 
 describe('probabilities with a fixed seed (SPEC 17.2)', () => {
-  it('sickness 1/30, with care bonus × 0.3', () => {
-    expect(sicknessProbability(false)).toBeCloseTo(1 / 30, 10);
-    expect(sicknessProbability(true)).toBeCloseTo(0.01, 10);
-    expect(rate(300_000, (r) => rollsSick(r, false))).toBeCloseTo(1 / 30, 2);
-    expect(rate(300_000, (r) => rollsSick(r, true))).toBeCloseTo(0.01, 2);
+  it('sickness 1/60, with care bonus 1/200 (v3.3.4)', () => {
+    expect(sicknessProbability(false)).toBeCloseTo(1 / 60, 10);
+    expect(sicknessProbability(true)).toBeCloseTo(1 / 200, 10);
+    expect(rate(300_000, (r) => rollsSick(r, false))).toBeCloseTo(1 / 60, 3);
+    expect(rate(300_000, (r) => rollsSick(r, true))).toBeCloseTo(1 / 200, 3);
   });
 
   it('eggs 1/100', () => {

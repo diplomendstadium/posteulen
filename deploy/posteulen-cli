@@ -9,4 +9,8 @@ cli=$PE_CURRENT/backend/src/cli.ts
 if [[ ${1:-} == setup ]]; then
   exec env POSTEULEN_SECRETS_FILE="$PE_SECRETS" node "$cli" "$@"
 fi
+# v3.3.4: Einbruchsspuren und ihre Übernahmen direkt aus den Dateien von root – ohne den Dienst.
+if [[ ${1:-} == ioc ]]; then
+  exec "$PE_CURRENT/deploy/server-check.sh" ioc-list
+fi
 as_service node "$cli" "$@"

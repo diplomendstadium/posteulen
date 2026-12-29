@@ -696,6 +696,8 @@ export const en: Texts = {
     /** v2.0.0: the owl bazaar (SPEC 9.13). */
     bazaar_trade:
       'A swap at the owl bazaar: {owl} is moving to a new home. In return an owl is coming to you ({species}, {sex}) – it is waiting for its name under “My owls”.',
+    bazaar_trade_chick:
+      'A swap at the owl bazaar: {owl} is moving to a new home. In return a chick is coming to you ({species}, {sex}) – it is waiting for its name under “My owls”.',
     bazaar_offer_expired: 'Your offer with {owl} at the owl bazaar has run out after two weeks.',
     bazaar_offer_removed:
       'Your offer with {owl} at the owl bazaar was removed because {owl} cannot be swapped right now.',
@@ -1094,10 +1096,10 @@ export const en: Texts = {
     intro:
       'At the owl bazaar, owl keepers swap their owls – one for one, without any gold. Nobody learns who made an offer or with whom you swap, and nothing gives away where the other owl lives.',
     rules:
-      'A swap counts as an owl gift for both of you: for two weeks afterwards neither of you can give away gold or an owl or swap again. The swapped owl finishes its errand, then flies to its new home, keeps its kilometres and gets a new name there.',
+      'A swap counts as an owl gift for both of you: for two weeks afterwards neither of you can give away gold or an owl or swap again. The swapped owl finishes its errand, then flies to its new home, keeps its kilometres and gets a new name there. Chicks can be swapped, too – an owl of the post office brings them.',
     /** v2.0.2: the gift holidays (SPEC 9.1.5). */
     rulesHoliday:
-      'Holidays at the owl post office: until {time} you can swap and give as often as you like. Afterwards your last swap counts as an owl gift for two weeks. The swapped owl finishes its errand, then flies to its new home, keeps its kilometres and gets a new name there.',
+      'Holidays at the owl post office: until {time} you can swap and give as often as you like. Afterwards your last swap counts as an owl gift for two weeks. The swapped owl finishes its errand, then flies to its new home, keeps its kilometres and gets a new name there. Chicks can be swapped, too – an owl of the post office brings them.',
     closed:
       'You cannot swap right now: only active players can give away gold or an owl, or swap at the owl bazaar, once every two weeks.',
     closedUntil:
@@ -1106,9 +1108,13 @@ export const en: Texts = {
     offersNone: 'Nobody is offering an owl right now. Come back later – or make an offer yourself.',
     offersAgain: 'Every visit shows different offers.',
     offered: '{species}, {sex}',
+    offeredChick: '{species} (chick), {sex}',
     wanted: 'Wanted: {wish}',
     anySpecies: 'any species',
     anySex: 'either sex',
+    anyAge: 'chick or grown up',
+    adult: 'grown up',
+    chick: 'chick',
     female: 'female',
     male: 'male',
     daysLeft: '{count} days left',
@@ -1136,19 +1142,23 @@ export const en: Texts = {
     formOwl: 'Your owl',
     formSpecies: 'Species wanted',
     formSex: 'Sex wanted',
+    formAge: 'Age wanted',
     formHint:
       'Give at least the species or the sex. A phoenix cannot be swapped. An offer is valid for two weeks – changing it does not extend it.',
     formNoOwls:
-      'You cannot offer an owl right now: it must be grown up, have a name and be at home – or back in less than 48 hours.',
+      'You cannot offer an owl right now: it must have a name and be at home – or back in less than 48 hours. You can offer chicks as soon as none of their clutch has to be given away any more.',
     formNeedWish: 'Choose at least a species or a sex.',
     save: 'Save offer',
     cancel: 'Cancel',
     yourOwl: '{name} ({species}, {sex})',
+    yourChick: '{name} (chick, {species}, {sex})',
     busy: 'Still finishing an errand, then it flies to you.',
     busyUntil: 'Still finishing an errand; it sets off to you around {time}.',
     coming: 'On its way to you.',
     comingAt: 'On its way to you, landing around {time}.',
+    comingChickAt: 'An owl of the post office is bringing it to you, arriving around {time}.',
     landed: 'Your new owl has landed with you',
+    landedChick: 'Your new chick has arrived with you',
     landedNamed: '{name} has moved in with you',
   },
   /** v0.10: the post office – loan owls (before in the Menagerie) and the borrowed ones. */
@@ -1629,7 +1639,7 @@ export const en: Texts = {
     /** v1.3.1: privileged players (SPEC 9.1.7, 13). */
     privilegedTitle: 'Special status for players',
     privilegedIntro:
-      'Players with the special status have unlimited gold and may give away gold and owls without the usual limits (no two-week rule, no minimum left, no maximum of own owls when buying – otherwise as many as there are species, currently 21). Their usual balance stays untouched and counts again afterwards. The player gets a system message when it is granted and when it ends.',
+      'Players with the special status have unlimited gold and may give away gold and owls without the usual limits (no two-week rule, no minimum left, no maximum of own owls when buying – otherwise as many as there are species, currently 23). Their usual balance stays untouched and counts again afterwards. The player gets a system message when it is granted and when it ends.',
     privilegedName: 'User name',
     privilegedDuration: 'Duration',
     privilegedForever: 'For good',

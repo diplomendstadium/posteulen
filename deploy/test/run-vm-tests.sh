@@ -122,8 +122,9 @@ git -C "$work" -c user.name=vmtest -c user.email=vmtest@invalid commit --quiet -
 signed_tag "v$version-vmtest.4"
 git -C "$work" checkout --quiet -
 git -C "$work" bundle create --quiet "$run_dir/posteulen.bundle" --all
-# Vorige Stufe: das neueste Release-Tag vor HEAD (SPEC 17.6: Update vom Tag der vorigen Stufe).
-previous=$(git -C "$ROOT" describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
+# Vorige Stufe: das neueste Release-Tag vor HEAD (SPEC 17.6: Update vom Tag der vorigen Stufe) –
+# v3.3.4: nicht das Tag der geprüften Version selbst, falls HEAD es schon trägt.
+previous=$(git -C "$ROOT" describe --tags --abbrev=0 --match 'v*' --exclude "v$version" HEAD 2>/dev/null || true)
 echo "Vorige Stufe: ${previous:-keine}"
 
 # v1.4.2: startet eine frische VM (neue Platte); eine laufende wird vorher beendet.

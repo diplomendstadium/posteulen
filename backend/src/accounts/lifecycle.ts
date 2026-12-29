@@ -101,7 +101,13 @@ export function beginFinalDeletion(ctx: Context, userId: string, now: number, af
     userId,
   );
   for (const flight of incoming) {
-    if (routeOf(flight).some((stop) => stop.userId === userId && stop.status === 'pending')) {
+    // v3.3.4: also owls resting there right now – they fly on at once.
+    if (
+      routeOf(flight).some(
+        (stop) =>
+          stop.userId === userId && (stop.status === 'pending' || stop.status === 'resting'),
+      )
+    ) {
       turnBack(ctx, flight, userId, now, after);
     }
   }

@@ -1,8 +1,8 @@
 /**
  * v3.1.0: letter drafts (SPEC 8.4) – one per account and conversation. The browser encrypts a
  * draft with the vault key before it comes here; the server keeps only the opaque blob and when
- * it was saved, replaces it with every new draft and forgets it when the letter is sent (the
- * browser deletes it), when the chat is deleted or with the account.
+ * it was saved, replaces it with every new draft and forgets it when the letter is sent (v3.3.4:
+ * in the same transaction), when the chat is deleted or with the account.
  */
 import * as v from 'valibot';
 import type { FastifyInstance } from 'fastify';

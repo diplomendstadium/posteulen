@@ -45,6 +45,7 @@ import { effectiveRegistrationMode, inviteHmac, findValidInvite } from '../admin
 import { checkPublicKeys, checkRegistrationRecord, opaqueStep } from './opaque-guard.ts';
 import {
   checkSecondFactor,
+  countTicketTry,
   disableTwoFactor,
   finishSetup,
   startSetup,
@@ -111,8 +112,9 @@ interface Throttle {
 }
 
 /**
- * Same rules for every name, known or not (SPEC 5.10). The caller counts the attempt right
- * after this returns, without awaiting anything in between.
+ * Same rules for every name, known or not (SPEC 5.10). An attempt that may go on is counted as a
+ * failure right here, in the same step as the last look at the waiting time (v3.3.4) – so no
+ * number of requests sent at the same time gets past it. A completed login takes it back (D-19).
  *
  * v1.0: over Tor all visitors share one address key. Its waiting time would let a single person
  * lock everybody out, so there the shared key never waits – instead every login over Tor needs
@@ -138,6 +140,13 @@ async function loginThrottle(
     );
     return wait > 0 ? { status: 'wait', retryAfterSeconds: Math.ceil(wait / 1000) } : null;
   };
+  const admit = (): Throttle | null => {
+    const wait = waiting();
+    if (wait) return wait;
+    nameGuard.fail(keys.name, ctx.now());
+    ctx.guards.ips.fail(keys.ip, ctx.now());
+    return null;
+  };
   const before = waiting();
   if (before) return before;
   const now = ctx.now();
@@ -145,11 +154,11 @@ async function loginThrottle(
     tor ||
     nameGuard.captchaRequired(keys.name, now) ||
     ctx.guards.ips.captchaRequired(keys.ip, now);
-  if (!needsCaptcha) return null;
+  if (!needsCaptcha) return admit();
   if (!(altcha && (await ctx.altcha.verify(altcha, now)))) return { status: 'captcha_required' };
   // v0.6.1: requests sent at the same time may have counted failures while the solution was
   // checked – without this second look they would all pass the waiting time.
-  return waiting();
+  return admit();
 }
 
 export { loginThrottle };
@@ -316,9 +325,6 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Context): void {
       "SELECT id, opaque_record FROM users WHERE name_key = ? AND state != 'deleting'",
       nameKey,
     );
-    // Counted as a failure until the login is completed (D-19) – also a malformed request.
-    ctx.guards.names.fail(nameKey, now);
-    ctx.guards.ips.fail(ip, now);
     const { serverLoginState, loginResponse } = opaqueStep(() =>
       opaque.server.startLogin({
         serverSetup: ctx.secrets.opaqueServerSetup,
@@ -394,6 +400,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Context): void {
     const now = ctx.now();
     const ticket = ctx.twoFactorTickets.get(body.ticket, now);
     if (!ticket || ticket.userId === null) throw new HttpError(401, 'login_failed');
+    countTicketTry(ctx, body.ticket, ticket);
     const matched = await checkSecondFactor(
       ctx,
       ticket.subject as `user:${string}`,
@@ -401,13 +408,11 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Context): void {
       now,
     );
     if (!matched) {
-      ticket.tries += 1;
       ctx.guards.names.fail(ticket.nameKey, now);
-      if (ticket.tries >= TWO_FACTOR.TICKET_TRIES) {
-        ctx.twoFactorTickets.delete(body.ticket);
-        throw new HttpError(401, 'login_failed');
-      }
-      throw new HttpError(401, 'two_factor_wrong');
+      throw new HttpError(
+        401,
+        ticket.tries >= TWO_FACTOR.TICKET_TRIES ? 'login_failed' : 'two_factor_wrong',
+      );
     }
     ctx.twoFactorTickets.delete(body.ticket);
     return completeLogin(ticket.userId, ticket.nameKey, ticket.ipKey, ticket.record, reply);
@@ -502,8 +507,6 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Context): void {
       const throttle = await loginThrottle(ctx, { name: user.name_key, ip }, body.altcha);
       if (throttle) return throttle as LoginStartResponse;
       const now = ctx.now();
-      ctx.guards.names.fail(user.name_key, now);
-      ctx.guards.ips.fail(ip, now);
       const { serverLoginState, loginResponse } = opaqueStep(() =>
         opaque.server.startLogin({
           serverSetup: ctx.secrets.opaqueServerSetup,

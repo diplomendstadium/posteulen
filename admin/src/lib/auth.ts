@@ -94,10 +94,11 @@ async function reauth(
 ): Promise<{ token: string } | 'wrong' | 'code' | { wait: number }> {
   const client = await opaqueClient();
   const start = client.startLogin(password);
-  const first = await api<Start>('POST', '/api/reauth/start', {
-    startLoginRequest: start.request,
-    purpose,
-  });
+  const request = { startLoginRequest: start.request, purpose };
+  let first = await api<Start>('POST', '/api/reauth/start', request);
+  if (first.status === 'captcha_required') {
+    first = await api<Start>('POST', '/api/reauth/start', { ...request, altcha: await captcha() });
+  }
   if (first.status === 'wait') return { wait: first.retryAfterSeconds ?? 60 };
   if (first.status !== 'ok' || !first.loginResponse) return 'wrong';
   await paint();

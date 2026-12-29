@@ -76,7 +76,8 @@ export class EventHub {
     this.streams.set(userId, set);
     stream.on('close', () => {
       set.delete(stream);
-      if (set.size === 0) this.streams.delete(userId);
+      // v3.3.4: only the own set – after `close` a new login may already have a set of its own.
+      if (set.size === 0 && this.streams.get(userId) === set) this.streams.delete(userId);
     });
   }
 

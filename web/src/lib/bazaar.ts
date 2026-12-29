@@ -2,10 +2,13 @@
 import { api } from './api.ts';
 
 export type Sex = 'f' | 'm';
+/** v3.3.4: grown up or a chick (SPEC 9.13). */
+export type Age = 'adult' | 'chick';
 
 export interface BazaarWish {
   readonly species: string | null;
   readonly sex: Sex | null;
+  readonly age: Age | null;
 }
 
 /** An offer of someone else: no name, no player – only the owl and the wish. */
@@ -13,6 +16,7 @@ export interface BazaarOffer {
   readonly id: string;
   readonly species: string;
   readonly sex: Sex;
+  readonly isChick: boolean;
   readonly want: BazaarWish;
   readonly expiresAt: number;
   /** The visitor's owls that fulfil the wish and can be given now. */
@@ -25,6 +29,7 @@ export interface OwnOffer {
   readonly owlName: string;
   readonly species: string;
   readonly sex: Sex;
+  readonly isChick: boolean;
   readonly want: BazaarWish;
   readonly expiresAt: number;
 }
@@ -34,6 +39,7 @@ export interface BazaarOwl {
   readonly name: string;
   readonly species: string;
   readonly sex: Sex;
+  readonly isChick: boolean;
 }
 
 export interface Bazaar {
@@ -55,6 +61,7 @@ export interface OfferInput {
   readonly owlId: string;
   readonly wantSpecies: string | null;
   readonly wantSex: Sex | null;
+  readonly wantAge: Age | null;
 }
 
 export function makeOffer(input: OfferInput): Promise<{ ok: true }> {

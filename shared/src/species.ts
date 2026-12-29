@@ -21,8 +21,6 @@ export interface Species {
    * get such a species only from bots (gift of an event) and vouchers.
    */
   readonly notForSale?: true;
-  /** v0.8.4: a special species bots may use anyway (own bot owl, gift of an event). */
-  readonly forBots?: true;
   /**
    * v0.10: what the owl can carry (SPEC 9.2.1): `short` only the short parchment, `long` short
    * and long parchment, `gold` both parchments and gold. Applies to the owls of players (own,

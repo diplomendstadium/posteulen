@@ -23,7 +23,7 @@ export const PRIVACY_SECTIONS: readonly HelpSection[] = [
     blocks: [
       'PostEulen fragt weder nach E-Mail-Adresse noch nach Klarname oder Telefonnummer. Gespeichert wird nur, was die App zum Funktionieren braucht:',
       [
-        'Konto: Nutzername, fiktiver Wohnort (auf etwa 1 km gerundet), Tag der Registrierung, Tag deiner letzten Aktivität (nur der Tag, keine Uhrzeit, kein Verlauf) und die gewählte Sprache der App.',
+        'Konto: Nutzername, fiktiver Wohnort (auf etwa 1 km gerundet), Tag der Registrierung, Tag deiner letzten Aktivität (nur der Tag, keine Uhrzeit) und die gewählte Sprache der App. Dazu 15 Tage lang, an welchen Tagen du aktiv warst und wie viele Briefe du an diesen Tagen an Menschen geschickt und von Menschen bekommen hast – nur die Zahl, nie mit wem; daran erkennt PostEulen, wer gerade verschenken und tauschen darf.',
         'Anmeldung: ein OPAQUE-Datensatz. Aus ihm lässt sich dein Passwort nicht ermitteln; das Passwort selbst verlässt nie dein Gerät.',
         'Zwei-Faktor-Anmeldung (nur wenn du sie einschaltest): das Geheimnis für die Codes deiner App, verschlüsselt mit einem Schlüssel des Servers, der Zeitpunkt des Einschaltens, der zuletzt benutzte Zeitschritt und die noch nicht benutzten Notfallcodes nur als nicht umkehrbare Prüfwerte. Ausschalten oder Kontolöschung entfernt alles.',
         `Sitzung: ein Prüfwert deines Sitzungs-Cookies und der Zeitpunkt der letzten Nutzung; nach ${ACCOUNT.USER_SESSION_IDLE_DAYS} Tagen ohne Nutzung gelöscht.`,
@@ -33,7 +33,7 @@ export const PRIVACY_SECTIONS: readonly HelpSection[] = [
         'Spielstand: Gold, die letzten 20 Buchungen, Eulen mit ihren Werten und Flügen, Beginn und Ende deiner Urlaube (Urlaubsmodus).',
         'Bot-Chats und Systemnachrichten: im Klartext (siehe unten).',
         `Briefentwürfe (freiwillig, je Chat einer): nur verschlüsselt mit einem Schlüssel, den nur du hast – lesbar für den Server sind nur ungefähre Größe, Zeitpunkt und zu welchem Chat er gehört. Gelöscht beim Absenden, beim Verwerfen, mit dem Chat, mit dem Konto und spätestens ${LETTER.RETENTION_MAX_DAYS} Tage nach dem letzten Speichern.`,
-        `Nachrichten an den Admin (freiwillig, aus den Einstellungen): im Klartext und ohne Absender, ${FEEDBACK.RETENTION_DAYS} Tage lang. Am Konto steht nur der Tag der letzten Nachricht (für die Grenze von einer Nachricht pro Tag). Hat der Admin bis zu drei Spieler für die Admin-Info eingetragen, bekommen sie den Text ohne Absender ebenfalls als Systemnachricht; dort wird er nach ${ADMIN_INFO.RETENTION_DAYS} Tagen gelöscht, und sofort, wenn ihr Zugang endet.`,
+        `Nachrichten an den Admin (freiwillig, aus den Einstellungen): im Klartext und ohne Absender, ${FEEDBACK.RETENTION_DAYS} Tage lang. Am Konto steht nur der Tag der letzten Nachricht (für die Grenze von einer Nachricht pro Tag). Hat der Admin bis zu drei Spieler für die Admin-Info eingetragen, bekommen sie den Text ohne Absender ebenfalls als Systemnachricht. Dieselben Spieler erhalten auch neue Einträge des Fehlerprotokolls, eine Vorschau auf Events der Bots und einmal in der Woche die zusammengezählten Zahlen der Instanz – nichts davon nennt einzelne Konten. Bei ihnen wird das nach ${ADMIN_INFO.RETENTION_DAYS} Tagen gelöscht, und sofort, wenn ihr Zugang endet.`,
         'Benachrichtigungen: die Adresse deines Push-Abos und noch nicht bestätigte Benachrichtigungen (ohne Inhalte).',
         `Namenssperren: für gelöschte oder alte Namen nur ein nicht umkehrbarer Prüfwert, ${ACCOUNT.NAME_LOCK_DAYS} Tage lang.`,
       ],

@@ -39,7 +39,25 @@ install -d -m 0700 -o root -g root "$PE_SNAPSHOTS"
 
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 tmp=$(runuser -u "$PE_USER" -- mktemp -d "$PE_DATA/tmp/backup.XXXXXX")
-trap 'runuser -u "$PE_USER" -- rm -rf "$tmp"' EXIT
+# v3.3.4 (Audit M-11): Nach einem Abbruch bleiben keine halben Dateien (*.part) liegen – weder von
+# diesem Lauf noch von einem früheren, den z. B. ein Stromausfall beendet hat.
+# shellcheck disable=SC2317 # wird über trap aufgerufen
+cleanup() {
+  runuser -u "$PE_USER" -- rm -rf "$tmp"
+  rm -f "$PE_BACKUPS"/*"-$stamp-$reason".*.part "$PE_SNAPSHOTS/vor-update-$stamp.sqlite.part"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+find "$PE_BACKUPS" -maxdepth 2 -type f -name '*.part' -mmin +1440 -delete
+
+# Eine fertige Datei erst auf die Platte schreiben, dann unter ihrem Namen zeigen und auch den
+# Verzeichniseintrag sichern: Was wie eine Sicherung heißt, ist nach einem Absturz vollständig.
+finish_file() {
+  chmod 0600 "$1.part"
+  sync -- "$1.part"
+  mv -T -- "$1.part" "$1"
+  sync -- "${1%/*}"
+}
 plain="$tmp/posteulen.sqlite"
 
 # Als Dienstbenutzer, damit keine root-eigenen WAL-Dateien entstehen.
@@ -48,13 +66,12 @@ as_service node "$RELEASE/backend/src/cli.ts" backup --out "$plain" >/dev/null
 target="$PE_BACKUPS/posteulen-$stamp-$reason.sqlite.age"
 (umask 077 && runuser -u "$PE_USER" -- cat -- "$plain" |
   age --encrypt --recipients-file "$PE_BACKUP_PUB" --output "$target.part")
-chmod 0600 "$target.part"
-mv "$target.part" "$target"
+finish_file "$target"
 
 if [[ $reason == update ]]; then
   snapshot="$PE_SNAPSHOTS/vor-update-$stamp.sqlite"
   (umask 077 && runuser -u "$PE_USER" -- cat -- "$plain" >"$snapshot.part")
-  mv -T "$snapshot.part" "$snapshot"
+  finish_file "$snapshot"
   install -d -m 0755 "$PE_STATE"
   printf '%s\n' "$snapshot" >"$PE_STATE/last-snapshot"
 fi
@@ -67,9 +84,8 @@ if [[ -s $PE_ONION_KEYS/hs_ed25519_secret_key ]]; then
   onion_dirs=(onion)
   [[ -s $PE_ONION_KEYS_ADMIN/hs_ed25519_secret_key ]] && onion_dirs+=(onion-admin)
   [[ -s $PE_ONION_KEYS_BOTS/hs_ed25519_secret_key ]] && onion_dirs+=(onion-bots)
-  if tar -C "$PE_ETC" -cf - "${onion_dirs[@]}" | age --encrypt --recipients-file "$PE_BACKUP_PUB" --output "$onion_target.part"; then
-    chmod 0600 "$onion_target.part"
-    mv "$onion_target.part" "$onion_target"
+  if (umask 077 && tar -C "$PE_ETC" -cf - "${onion_dirs[@]}" | age --encrypt --recipients-file "$PE_BACKUP_PUB" --output "$onion_target.part"); then
+    finish_file "$onion_target"
   else
     rm -f "$onion_target.part"
     warn "Sicherung der Onion-Schlüssel fehlgeschlagen – die Datenbanksicherung ist trotzdem da."
@@ -81,7 +97,7 @@ fi
 bots_zip="$PE_BACKUPS/posteulen-bots-$stamp-$reason.zip"
 if as_service node "$RELEASE/backend/src/cli.ts" bots-export --out "$tmp/bots.zip" >/dev/null; then
   (umask 077 && runuser -u "$PE_USER" -- cat -- "$tmp/bots.zip" >"$bots_zip.part")
-  mv -T "$bots_zip.part" "$bots_zip"
+  finish_file "$bots_zip"
 else
   warn "Export der Bots fehlgeschlagen – die Datenbanksicherung ist trotzdem da."
 fi

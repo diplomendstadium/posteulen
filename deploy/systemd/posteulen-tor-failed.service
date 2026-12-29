@@ -6,3 +6,23 @@ Description=PostEulen: Ausfall von Tor melden
 [Service]
 Type=oneshot
 ExecStart=/opt/posteulen/current/deploy/tor.sh failed
+# v3.2.0 (Audit S-05): auch Helfer mit root-Rechten nur so weit wie nötig – kein Laden von
+# Kernelmodulen, keine Kernel-Parameter, keine neuen Namensräume, keine Uhr, kein SUID.
+# Hier seit v3.3.4 (Audit M-04).
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+ProtectSystem=strict
+ReadWritePaths=/var/lib/posteulen -/var/lib/posteulen-status /run
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes

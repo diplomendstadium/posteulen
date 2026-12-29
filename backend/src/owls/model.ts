@@ -64,7 +64,10 @@ export interface OwlRow {
   readonly cared_at: number | null;
   readonly pending_sickness: number;
   readonly loan_expires_at: number | null;
+  /** When a chick grows up; NULL for adult owls. */
   readonly adult_at: number | null;
+  /** v3.3.4: when the owl grew up here (NULL: bought, a gift as an adult, or before v3.3.4). */
+  readonly grown_at?: number | null;
   readonly clutch_id: string | null;
   readonly hatched_at: number | null;
   readonly created_at: number;
@@ -129,6 +132,8 @@ export function activeFlightOf(ctx: Context, owlId: string): FlightRow | undefin
 export function currentEnergy(ctx: Context, owl: OwlRow, now: number): number {
   const species = speciesById(owl.species);
   if (!species) return 0;
+  // v3.3.4: a swapped chick is carried to its new home; its energy stands still (SPEC 9.13).
+  if (owl.state === 'flying' && owl.is_chick === 1) return owl.energy;
   if (owl.state === 'flying' || owl.state === 'gift_flight') {
     const flight = activeFlightOf(ctx, owl.id);
     const position = flight ? flightPosition(flight, now) : undefined;

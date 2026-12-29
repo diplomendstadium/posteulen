@@ -71,8 +71,8 @@ describe('gift holidays (SPEC 9.1.5)', () => {
           .toISOString()
           .slice(0, 10),
         active: true,
-        sentHuman: true,
-        receivedHuman: true,
+        sentHuman: 1,
+        receivedHuman: 1,
       }));
     expect(
       giftBlock({ today: '2026-12-20', lastGiftDay: '2026-12-20', days: days(10, '2026-12-20') }),
@@ -81,7 +81,7 @@ describe('gift holidays (SPEC 9.1.5)', () => {
       giftBlock({ today: '2026-12-22', lastGiftDay: '2026-12-21', days: days(10, '2026-12-22') }),
     ).toBeNull();
     expect(
-      giftBlock({ today: '2026-12-22', lastGiftDay: '2026-12-21', days: days(3, '2026-12-22') }),
+      giftBlock({ today: '2026-12-22', lastGiftDay: '2026-12-21', days: days(2, '2026-12-22') }),
     ).toBe('inactive');
     expect(
       giftBlock({ today: '2026-12-25', lastGiftDay: '2026-12-24', days: days(10, '2026-12-25') }),

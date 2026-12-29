@@ -56,6 +56,11 @@ readonly PE_TOR_HS_DIR=$PE_TOR_DATA/onion
 readonly PE_TOR_SOCKS=/run/tor-instances/posteulen/socks
 readonly PE_ONION_KEYS=$PE_ETC/onion
 readonly PE_TOR_SWITCH=$PE_DATA/tor-switch
+# v3.3.4: die Schalter der Onion-Seiten von Adminpanel und Bots-Kontrollzentrum (ebenso „on“/„off“).
+readonly PE_TOR_SWITCH_ADMIN=$PE_DATA/tor-admin-switch
+readonly PE_TOR_SWITCH_BOTS=$PE_DATA/tor-bots-switch
+# Liegt da, solange ein geänderter Schalter noch anzuwenden ist (vom Backend, weckt tor.sh apply).
+readonly PE_TOR_APPLY=$PE_DATA/tor-apply
 # Caddy nimmt die Onion-Seite nur lokal an; Tor leitet Port 80 der Onion-Adresse hierher.
 readonly PE_ONION_LISTEN_PORT=3005
 # v1.4: eigene Onion-Adressen für Adminpanel und Bots-Kontrollzentrum (SPEC 16.5) – im selben
@@ -287,6 +292,25 @@ tor_only() {
   [[ $(conf_get POSTEULEN_TOR_ONLY) == 1 ]]
 }
 
+# v3.3.4: Hat der Betreiber eigene Regeln für eine Seite (admin|bots) – mehr als Kommentare?
+local_rules() {
+  grep -qsE '^[[:space:]]*[^#[:space:]]' "$PE_LOCAL/$1"-*.caddy
+}
+
+# v3.3.4: Antwortet eine Seite? panel_answers <web|admin|bots> <curl-Argumente …>. 2xx und 3xx sind
+# in Ordnung; mit eigenen Regeln auch eine Ablehnung (4xx) – eine IP-Freigabeliste sperrt den
+# Server selbst meist mit aus, und das ist kein Grund für einen Rückfall. Dann fragt die Prüfung
+# das Backend direkt über seinen Socket.
+panel_answers() {
+  local site=$1 code
+  shift
+  code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "$@" 2>/dev/null) || true
+  [[ $code == [23]?? ]] && return 0
+  [[ $code == 4?? ]] && local_rules "$site" || return 1
+  [[ -S $PE_RUN/$site.sock ]] || return 0
+  curl --silent --fail --max-time 10 --output /dev/null --unix-socket "$PE_RUN/$site.sock" "http://localhost/api/health" 2>/dev/null
+}
+
 # v1.4.2: Funktionsprüfung einer Tor-only-Instanz über die lokalen Listener der Onion-Seiten –
 # genau der Weg, den Tor nimmt (ohne HTTPS, deshalb ohne HSTS).
 health_check_tor() {
@@ -300,7 +324,7 @@ health_check_tor() {
   fi
   for attempt in $(seq 1 "$PE_HEALTH_TRIES"); do
     if curl "${curl_opts[@]}" -H "Host: $onion" "http://127.0.0.1:$PE_ONION_LISTEN_PORT/api/health" >/dev/null 2>&1 &&
-      curl "${curl_opts[@]}" -H "Host: $onion_admin" "http://127.0.0.1:$PE_ONION_ADMIN_LISTEN_PORT/api/health" >/dev/null 2>&1; then
+      panel_answers admin -H "Host: $onion_admin" "http://127.0.0.1:$PE_ONION_ADMIN_LISTEN_PORT/api/health"; then
       break
     fi
     [[ $attempt -eq $PE_HEALTH_TRIES ]] && { warn "Health-Endpunkt antwortet nicht."; return 1; }
@@ -308,8 +332,14 @@ health_check_tor() {
   done
   for target in "$onion $PE_ONION_LISTEN_PORT" "$onion_admin $PE_ONION_ADMIN_LISTEN_PORT"; do
     read -r host port <<<"$target"
-    headers=$(curl "${curl_opts[@]}" -H "Host: $host" --dump-header - --output /dev/null "http://127.0.0.1:$port/") || { warn "http://$host/ nicht erreichbar."; return 1; }
-    for header in content-security-policy x-content-type-options referrer-policy cross-origin-opener-policy; do
+    local -a page_opts=("${curl_opts[@]}") headers_wanted=(content-security-policy x-content-type-options referrer-policy cross-origin-opener-policy)
+    # v3.3.4: hinter eigenen Regeln kommt evtl. nur eine Ablehnung (ohne die Kopfzeilen der Seite).
+    if [[ $host == "$onion_admin" ]] && local_rules admin; then
+      page_opts=(--silent --show-error --max-time 10)
+      headers_wanted=("${headers_wanted[@]:1}")
+    fi
+    headers=$(curl "${page_opts[@]}" -H "Host: $host" --dump-header - --output /dev/null "http://127.0.0.1:$port/") || { warn "http://$host/ nicht erreichbar."; return 1; }
+    for header in "${headers_wanted[@]}"; do
       if ! grep -qi "^$header:" <<<"$headers"; then
         warn "Sicherheits-Header $header fehlt bei http://$host/."
         return 1
@@ -334,14 +364,15 @@ health_check() {
     return
   fi
   local domain=$1 test_mode=$2 attempt host url headers
-  local -a curl_opts=(--silent --show-error --fail --max-time 10 --resolve "$domain:443:127.0.0.1" --resolve "admin.$domain:443:127.0.0.1" --resolve "bots.$domain:443:127.0.0.1")
+  local -a page_opts=(--silent --show-error --max-time 10 --resolve "$domain:443:127.0.0.1" --resolve "admin.$domain:443:127.0.0.1" --resolve "bots.$domain:443:127.0.0.1")
   if [[ $test_mode -eq 1 ]]; then
     local ca=/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt
-    [[ -f $ca ]] && curl_opts+=(--cacert "$ca") || curl_opts+=(--insecure)
+    [[ -f $ca ]] && page_opts+=(--cacert "$ca") || page_opts+=(--insecure)
   fi
+  local -a curl_opts=("${page_opts[@]}" --fail)
   for attempt in $(seq 1 "$PE_HEALTH_TRIES"); do
     if curl "${curl_opts[@]}" "https://$domain/api/health" >/dev/null 2>&1 &&
-      curl "${curl_opts[@]}" "https://admin.$domain/api/health" >/dev/null 2>&1; then
+      panel_answers admin "${page_opts[@]}" "https://admin.$domain/api/health"; then
       break
     fi
     [[ $attempt -eq $PE_HEALTH_TRIES ]] && { warn "Health-Endpunkt antwortet nicht."; return 1; }
@@ -349,9 +380,15 @@ health_check() {
   done
   for host in "$domain" "admin.$domain"; do
     url="https://$host/"
-    headers=$(curl "${curl_opts[@]}" --dump-header - --output /dev/null "$url") || { warn "$url nicht erreichbar."; return 1; }
     local header
-    for header in content-security-policy strict-transport-security x-content-type-options referrer-policy cross-origin-opener-policy; do
+    local -a fail=(--fail) headers_wanted=(content-security-policy strict-transport-security x-content-type-options referrer-policy cross-origin-opener-policy)
+    # v3.3.4: hinter eigenen Regeln kommt evtl. nur eine Ablehnung (ohne die Kopfzeilen der Seite).
+    if [[ $host == "admin.$domain" ]] && local_rules admin; then
+      fail=()
+      headers_wanted=("${headers_wanted[@]:1}")
+    fi
+    headers=$(curl "${page_opts[@]}" "${fail[@]}" --dump-header - --output /dev/null "$url") || { warn "$url nicht erreichbar."; return 1; }
+    for header in "${headers_wanted[@]}"; do
       if ! grep -qi "^$header:" <<<"$headers"; then
         warn "Sicherheits-Header $header fehlt bei $url."
         return 1
@@ -374,24 +411,44 @@ health_check() {
   # kein Zertifikat – das ist kein Grund für einen Rückfall, nur ein Hinweis.
   # Nur wenn die laufende Version das Kontrollzentrum kennt (nach einem Rückfall auf eine ältere nicht).
   if grep -q "bots.$domain" /etc/caddy/Caddyfile 2>/dev/null &&
-    ! curl "${curl_opts[@]}" "https://bots.$domain/api/health" >/dev/null 2>&1; then
+    ! panel_answers bots "${page_opts[@]}" "https://bots.$domain/api/health"; then
     notice "https://bots.$domain antwortet (noch) nicht. Für das Bots-Kontrollzentrum braucht bots.$domain einen DNS-Eintrag (A/AAAA) auf diesen Server."
   fi
 }
 
+# v3.3.4: die Ports, auf denen sshd wirklich lauscht bzw. laut Konfiguration lauschen soll, einer
+# je Zeile. Wer SSH auf einen anderen Port gelegt hat, sperrte sich sonst mit der Firewall aus.
+# Berücksichtigt auch die Socket-Aktivierung (ssh.socket); ohne Ergebnis der übliche Port 22.
+ssh_ports() {
+  local ports
+  ports=$({
+    sshd -T 2>/dev/null | sed -n 's/^listenaddress //p'
+    ss -Hltnp 2>/dev/null | awk '/"sshd"/ {print $4}'
+    if systemctl is-active --quiet ssh.socket 2>/dev/null; then
+      systemctl show -p Listen --value ssh.socket 2>/dev/null | awk '{print $1}'
+    fi
+  } | awk '!/^(127\.|\[::1\])/ {n = split($0, part, ":"); print part[n]}' |
+    grep -E '^[1-9][0-9]{0,4}$' | sort -un) || true
+  printf '%s\n' "${ports:-22}"
+}
+
 # v0.8.2: Firewall für IPv4 UND IPv6 (SPEC 16.2). Kommt später eine IPv6-Adresse dazu, muss ufw
 # auch IPv6 filtern und die Ports dort öffnen – sonst scheitern Zertifikate über AAAA-Einträge.
+# $1 = 1 bzw. 0: nur im Tor-Netz oder mit Domain (ohne Angabe laut posteulen.conf).
 ensure_firewall() {
+  local only=${1:-}
+  if [[ -z $only ]]; then tor_only && only=1 || only=0; fi
   command -v ufw >/dev/null 2>&1 || return 0
   if [[ -f /etc/default/ufw ]] && grep -q '^IPV6=no' /etc/default/ufw; then
     sed -i 's/^IPV6=no/IPV6=yes/' /etc/default/ufw
     info "Firewall: IPv6 eingeschaltet."
   fi
   local rule
-  local -a rules=(22/tcp 80/tcp 443/tcp 443/udp)
+  local -a rules
+  mapfile -t rules < <(ssh_ports | sed 's#$#/tcp#')
   # v1.4.2: Eine Tor-only-Instanz braucht keine offenen Ports außer SSH – Tor baut seine
   # Verbindungen selbst nach außen auf (SPEC 16.6).
-  tor_only && rules=(22/tcp)
+  [[ $only == 1 ]] || rules+=(80/tcp 443/tcp 443/udp)
   for rule in "${rules[@]}"; do ufw allow "$rule" >/dev/null; done
   if ufw status | grep -q '^Status: active'; then ufw reload >/dev/null; fi
 }
@@ -416,6 +473,39 @@ onion_host() {
 tor_wanted() {
   tor_only && return 0
   [[ $(cat "$PE_TOR_SWITCH" 2>/dev/null || true) != off ]]
+}
+
+# v3.3.4: Ist die Onion-Seite eines Panels (admin|bots) eingeschaltet? Tor-only: immer.
+panel_tor_wanted() {
+  tor_only && return 0
+  local file=$PE_TOR_SWITCH_ADMIN
+  [[ $1 == bots ]] && file=$PE_TOR_SWITCH_BOTS
+  [[ $(cat "$file" 2>/dev/null || true) != off ]]
+}
+
+# v3.3.4 (Audit H-01): Caddy läuft als eigener Benutzer und muss die eigenen Regeln des Betreibers
+# lesen können. Bis 3.3.3 ließ /etc/posteulen (0750 root:posteulen) ihn nicht hinein: Caddy fand
+# keine Datei und überging die Regeln still. Jetzt darf jeder das Verzeichnis durchqueren, aber
+# nicht auflisten; jede Datei darin hat eigene Rechte, und local/ liest nur Caddy.
+ensure_local_rules() {
+  local file before
+  before=$(stat -c %a "$PE_ETC" 2>/dev/null || true)
+  install -d -m 0711 -o root -g "$PE_USER" "$PE_ETC"
+  install -d -m 0750 -o root -g caddy "$PE_LOCAL"
+  [[ -f $PE_CONF ]] && chmod 0640 "$PE_CONF"
+  for file in "$PE_LOCAL"/*.caddy; do
+    [[ -e $file || -L $file ]] || continue
+    runuser -u caddy -- test -r "$file" && continue
+    if [[ -f $file && ! -L $file ]]; then
+      chgrp caddy "$file"
+      chmod g+r "$file"
+    fi
+    runuser -u caddy -- test -r "$file" ||
+      die "Caddy kann $file nicht lesen – die Regeln darin wären wirkungslos." "Die Datei als gewöhnliche Datei (kein Link) in $PE_LOCAL ablegen."
+  done
+  if [[ $before == 750 ]] && { local_rules admin || local_rules bots || local_rules global; }; then
+    notice "Die eigenen Regeln in $PE_LOCAL greifen ab jetzt wirklich (bis 3.3.3 konnte Caddy sie nicht lesen). Bitte prüfen, ob Adminpanel und Bots-Kontrollzentrum noch erreichbar sind; sonst die Datei dort anpassen und „sudo $PE_CURRENT/deploy/configure.sh“ ausführen."
+  fi
 }
 
 # v0.9: Meldet den Zustand von Tor ans Adminpanel (ok|off|error|warning, bei error/warning mit
@@ -637,9 +727,11 @@ address_check() {
     fi
   fi
   probe() {
-    local target=$2
+    local target=$2 site=web
     [[ $target == *:* ]] && target="[$target]"
-    curl --silent --fail --max-time 10 "${ca_opts[@]}" --resolve "$1:443:$target" "https://$1/api/health" >/dev/null 2>&1
+    [[ $1 == "admin.$domain" ]] && site='admin'
+    [[ $1 == "bots.$domain" ]] && site='bots'
+    panel_answers "$site" "${ca_opts[@]}" --resolve "$1:443:$target" "https://$1/api/health"
   }
   for host in "${hosts[@]}"; do
     if [[ $test_mode -eq 1 ]]; then

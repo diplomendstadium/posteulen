@@ -39,6 +39,11 @@ export const LetterSend = v.strictObject({
     v.minLength(1),
     v.maxLength(LETTER.MAX_RECIPIENTS),
   ),
+  /**
+   * v3.3.4: the conversation whose editor the letter was written in – its draft goes together
+   * with the letter (SPEC 8.4). Missing (older apps): the only recipient's.
+   */
+  draftOf: v.optional(Id),
 });
 
 export const IdList = v.strictObject({

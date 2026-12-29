@@ -66,6 +66,9 @@ export function countFlightKm(
 
 /** A gift of gold or an owl was sent today (chicks that must be given away do not count). */
 export function recordGift(ctx: Context, userId: string, now: number): void {
+  // v3.3.4: gifts of a privileged player do not count (9.1.7) – otherwise the day the privilege
+  // ends would find them locked for gifts nobody had limited.
+  if (isPrivileged(ctx.db, userId, now)) return;
   ctx.db.run('UPDATE users SET last_gift_day = ? WHERE id = ?', utcDay(now), userId);
 }
 
@@ -88,8 +91,8 @@ export function giftBlockOf(ctx: Context, userId: string, now: number): GiftBloc
     .map((row) => ({
       day: row.day,
       active: row.active === 1,
-      sentHuman: row.sent_human === 1,
-      receivedHuman: row.received_human === 1,
+      sentHuman: row.sent_human,
+      receivedHuman: row.received_human,
     }));
   return giftBlock({ today, lastGiftDay: user?.last_gift_day ?? null, days });
 }
@@ -235,30 +238,32 @@ export function backfillStats(ctx: Context, now: number): number {
         );
       }
       const human = `EXISTS (SELECT 1 FROM users u WHERE u.id = l.recipient_id) AND EXISTS (SELECT 1 FROM users v WHERE v.id = l.sender_id) AND l.kind = 'letter'`;
-      for (const row of ctx.db.all<{ day: string }>(
-        `SELECT DISTINCT strftime('%Y-%m-%d', l.sent_at / 1000, 'unixepoch') AS day FROM letters l
-          WHERE l.sender_id = ? AND ${human}`,
+      for (const row of ctx.db.all<{ day: string; n: number }>(
+        `SELECT strftime('%Y-%m-%d', l.sent_at / 1000, 'unixepoch') AS day, COUNT(*) AS n FROM letters l
+          WHERE l.sender_id = ? AND ${human} GROUP BY day`,
         user.id,
       )) {
         if (row.day < windowStart) continue;
         ctx.db.run(
-          `INSERT INTO activity_days (user_id, day, sent_human) VALUES (?, ?, 1)
-           ON CONFLICT (user_id, day) DO UPDATE SET sent_human = 1`,
+          `INSERT INTO activity_days (user_id, day, sent_human) VALUES (?, ?, ?)
+           ON CONFLICT (user_id, day) DO UPDATE SET sent_human = excluded.sent_human`,
           user.id,
           row.day,
+          row.n,
         );
       }
-      for (const row of ctx.db.all<{ day: string }>(
-        `SELECT DISTINCT strftime('%Y-%m-%d', l.arrives_at / 1000, 'unixepoch') AS day FROM letters l
-          WHERE l.recipient_id = ? AND l.status = 'delivered' AND ${human}`,
+      for (const row of ctx.db.all<{ day: string; n: number }>(
+        `SELECT strftime('%Y-%m-%d', l.arrives_at / 1000, 'unixepoch') AS day, COUNT(*) AS n FROM letters l
+          WHERE l.recipient_id = ? AND l.status = 'delivered' AND ${human} GROUP BY day`,
         user.id,
       )) {
         if (row.day < windowStart) continue;
         ctx.db.run(
-          `INSERT INTO activity_days (user_id, day, received_human) VALUES (?, ?, 1)
-           ON CONFLICT (user_id, day) DO UPDATE SET received_human = 1`,
+          `INSERT INTO activity_days (user_id, day, received_human) VALUES (?, ?, ?)
+           ON CONFLICT (user_id, day) DO UPDATE SET received_human = excluded.received_human`,
           user.id,
           row.day,
+          row.n,
         );
       }
       const gift = ctx.db.get<{ at: number | null }>(

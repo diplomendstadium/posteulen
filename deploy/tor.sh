@@ -238,11 +238,13 @@ cmd_setup() {
 
 # Lokale Prüfung über den Caddy-Listener einer Onion-Seite (genau der Weg, den Tor nimmt).
 # Antwortet die API dort mit 503, ist die Seite im Adminpanel abgeschaltet – auch das ist in Ordnung.
+# v3.3.4: ebenso eine Ablehnung durch eigene Regeln des Betreibers ($3 = admin|bots).
 local_check() {
-  local onion=$1 port=${2:-$PE_ONION_LISTEN_PORT} attempt code
+  local onion=$1 port=${2:-$PE_ONION_LISTEN_PORT} site=${3:-web} attempt code
   for attempt in 1 2 3 4 5 6 7 8 9 10; do
     code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 -H "Host: $onion" "http://127.0.0.1:$port/api/health" 2>/dev/null || true)
     [[ $code == 200 || $code == 503 ]] && return 0
+    [[ $code == [34]?? ]] && local_rules "$site" && return 0
     sleep 2
   done
   return 1
@@ -269,12 +271,12 @@ cmd_check() {
     return 0
   fi
   # v1.4: die Onion-Seiten von Adminpanel und Bots-Kontrollzentrum.
-  local panel_onion panel_port panel_keys
-  for panel_keys in "$PE_ONION_KEYS_ADMIN $PE_ONION_ADMIN_LISTEN_PORT" "$PE_ONION_KEYS_BOTS $PE_ONION_BOTS_LISTEN_PORT"; do
-    read -r panel_keys panel_port <<<"$panel_keys"
+  local panel_onion panel_port panel_keys panel_site
+  for panel_keys in "$PE_ONION_KEYS_ADMIN $PE_ONION_ADMIN_LISTEN_PORT admin" "$PE_ONION_KEYS_BOTS $PE_ONION_BOTS_LISTEN_PORT bots"; do
+    read -r panel_keys panel_port panel_site <<<"$panel_keys"
     panel_onion=$(onion_host "$panel_keys")
     [[ -n $panel_onion ]] || continue
-    if ! local_check "$panel_onion" "$panel_port"; then
+    if ! local_check "$panel_onion" "$panel_port" "$panel_site"; then
       tor_problem "Eine Onion-Seite antwortet lokal nicht." "Caddy liefert unter 127.0.0.1:$panel_port keine Antwort für $panel_onion." "„journalctl -u caddy -u posteulen -n 50“ ansehen."
       return 0
     fi
@@ -299,6 +301,11 @@ cmd_apply() {
   # Nicht gleichzeitig mit einem Update (es wendet den Schalter am Ende ohnehin selbst an).
   exec 9>/run/posteulen-update.lock
   flock -w 1800 9 || return 0
+  # v3.3.4: Erst den Auftrag löschen, dann die Schalter lesen. Ändert sich danach noch einer, legt
+  # das Backend den Auftrag neu an, und systemd startet diesen Helfer gleich noch einmal
+  # (PathExists wird nach seinem Ende geprüft; Änderungen an Dateien beobachtet systemd
+  # währenddessen nicht).
+  rm -f -- "$PE_TOR_APPLY"
   [[ -d $PE_TOR_ETC ]] || { "$RELEASE/deploy/configure.sh" --reload-if-changed >/dev/null || true; return 0; }
   if tor_wanted; then
     # Läuft Tor schon (z. B. der erste Abgleich nach der Installation), bleibt es dabei –

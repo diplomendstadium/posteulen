@@ -3,6 +3,52 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v3.3.4 – Küken auf dem Markt
+
+Küken im Eulenbasar, leichtere Bedingungen für aktive Spieler, seltener kranke Eulen und die Reparaturen aus dem externen Audit vom 29. Dezember 2026 (D-674 bis D-682). Eine Migration (`0041_v334.sql`).
+
+**Spiel:**
+
+- **Küken im Eulenbasar (SPEC 9.13, D-676):** Küken mit Namen lassen sich tauschen, sobald sie zu Hause sind und aus ihrem Gelege keines mehr verschenkt werden muss. Angebote zeigen, ob es um ein Küken geht; beim eigenen Angebot wählt man „erwachsen“ (vorgewählt), „Küken“ oder „egal“. Den Weg ins neue Zuhause übernimmt eine kostenlose Eule des Postamts; sieben Tage nach der Ankunft ist das Küken erwachsen. Ein Tausch zählt wie bisher für beide als Geschenk.
+- **Aktive Spieler (SPEC 9.1.5, D-675):** Verschenken und tauschen darf jetzt, wer in den letzten 14 Tagen an mindestens 5 Tagen (bisher 7) aktiv war und mindestens 3 Briefe an Menschen geschickt und 3 von Menschen bekommen hat. Bisher zählten nicht Briefe, sondern **Tage** mit Brief, und zwar vier: Wer mit einer Brieffreundschaft alle drei Tage in die App schaute, konnte das nie erreichen; jetzt genügt es.
+- **Krankheit (SPEC 9.8, D-677):** Wahrscheinlichkeit 1/60 je Tag statt 1/30, mit Pflegebonus 1/200 statt 1/100.
+
+**Aus dem Audit – Sicherheit:**
+
+- **Eigene Regeln für Adminpanel und Kontrollzentrum greifen wirklich (H-01, D-678):** Dateien in `/etc/posteulen/local` – etwa die IP-Freigabeliste – hatten nie eine Wirkung. Caddy durfte das Verzeichnis nicht betreten und überging sie still; außerdem stand die Regel in der Reihenfolge von Caddy hinter der App. Jetzt sind die Rechte richtig, die Regeln stehen vor der App, und eine nicht lesbare Datei hält die Konfiguration mit einer klaren Meldung an.
+- **Fehlversuche zählen vor der Prüfung (H-02, M-03, L-01, L-02, D-679):** Viele gleichzeitige Anfragen brachten mehr als die erlaubten Versuche bei Codes der Zwei-Faktor-Anmeldung und Passwörtern. Auch das Einschalten der Zwei-Faktor-Anmeldung und die erneute Passwortabfrage der Panels haben jetzt eine Höchstzahl bzw. Wartezeit und Captcha.
+- **Installation (M-01, M-10):** `install.sh` nimmt ohne `--ref` die neueste gültig **signierte** Version, das Adminpanel bietet nur noch solche an, und die Firewall öffnet den Port, auf dem SSH wirklich läuft (bisher immer 22 – mit anderem Port sperrte man sich aus).
+- **Tor-Schalter der Panels (M-05, D-680):** Ein im Adminpanel für das Tor-Netz abgeschaltetes Adminpanel oder Kontrollzentrum zeigt dort auch keine Anmeldeseite mehr und wird nicht mehr angekündigt. Außerdem geht kein Umschalten mehr verloren: Wer einen Tor-Schalter umlegte, während der Server den vorigen gerade fertig anwandte, wurde bisher womöglich übergangen.
+- **Helfer mit root-Rechten (M-04):** Nächtliche Sicherung und Tor-Helfer laufen abgeschottet wie die anderen; der Tor-Helfer rührt Firewall und SSH nicht mehr an.
+- **Einbruchsspuren (M-13, D-681):** Jede Übernahme mit „Ist in Ordnung“ steht dauerhaft in einer Datei, die nur root lesen und schreiben kann. `sudo posteulen-cli ioc` zeigt sie zusammen mit den offenen Funden, ohne den überwachten Dienst zu fragen.
+- **Sicherungen (M-11, M-12):** Fertige Dateien stehen erst nach dem Schreiben auf die Platte unter ihrem Namen; Reste abgebrochener Läufe verschwinden. Die Anleitung zur Wiederherstellung legt die entschlüsselte Datenbank nicht mehr in `/tmp` ab und nennt den Weg für Tor-only-Instanzen.
+- **Ereignisverbindungen und Basar (L-03, L-06):** Eine abgelöste Verbindung kann die neue nicht mehr abmelden; Änderungen im Basar zählen als teure Anfragen.
+
+**Aus dem Audit – Spiel:**
+
+- Der Entwurf eines Chats verschwindet in derselben Transaktion, in der der Brief losfliegt, auch bei Briefen an Bots (M-02).
+- Zwei gleichzeitige Hilfen in der Rettungsstation oder eine Einweisung zur selben Zeit zählen nicht mehr falsch (M-06).
+- Ein frisch erwachsenes Küken zählt erst ab diesem Moment als Partner (M-07).
+- Während der Frist vor der Kontolöschung bleiben Angebote im Basar sichtbar (M-08); rastende Eulen und ihre Briefe werden bei der endgültigen Löschung mit abgewickelt (M-09).
+- Spontane Antworten der Bots werden nach einem Neustart neu geplant (M-14); eine Eule, deren Geschenkflug umkehrte, beginnt ihren Leerlauf neu (M-15); die Höchstzahl eigener Eulen gilt an allen Stellen gleich, samt Geschenken unterwegs (M-16).
+- Geschenke und Tausche mit Sonderstatus sperren nach dessen Ende nicht mehr (L-04); ungenutzte Reste im Code sind weg (L-10).
+
+**Bewusst anders oder nicht übernommen (D-674):** L-05 ließ sich nicht nachstellen. Das Ticket der Zwei-Faktor-Anmeldung wird nicht an die IP-Adresse gebunden (Handys wechseln das Netz). Die Trennung der drei Oberflächen in eigene Prozesse bleibt ein eigenes Vorhaben.
+
+**Kryptografie:** SPEC 5.12 hält fest, welche Bausteine künftigen Quantencomputern standhalten und welche nicht (die Verpackung der Briefschlüssel und die Anmeldung nicht), und was sich ohne Umbau austauschen lässt (D-682). README und Hilfe sagen es ebenfalls.
+
+**Dokumentation und Tests:** Audit in `audits/`, README DE/EN; Datenschutzerklärung nennt jetzt auch das 15-Tage-Log der Aktivität und alles, was die Admin-Info enthält (L-09); veraltete Zahlen und Beispiele berichtigt (L-07, L-08). Neu: `backend/test/v334.test.ts` (ein Test je Befund, die Zähler mit echten gleichzeitigen Anfragen). Der VM-Test sperrt das Adminpanel mit einer eigenen Regel und erwartet 403, prüft den SSH-Port, die Tor-Schalter der Panels, die abgeschotteten Helfer und das Aufräumen halber Sicherungen; er testet das Update jetzt auch dann von der vorigen Version, wenn HEAD das neue Tag schon trägt (L-11).
+
+**Abhängigkeiten:** `libsodium-wrappers-sumo` 0.9.0, `three` 0.188.0, Schriften `@fontsource/*` 6.0.0, `vite` 8.4.6, `@sveltejs/vite-plugin-svelte` 7.4.0, `typescript-eslint` 8.77.0, `svelte-check` 4.8.2, `globals` 17.15.1, Override `minimatch` 11.0.27, Lockfile neu (Stichtag 2026-12-26).
+
+### Hinweise für Betreiber
+
+- **Update wie immer** mit `sudo posteulen-update`. Die Migration `0041` läuft dabei automatisch.
+- **Wichtig, wenn du eigene Dateien in `/etc/posteulen/local` hast** (auch über `--admin-allowlist` angelegt): Sie wirken ab diesem Update zum ersten Mal. Prüfe **vorher**, ob deine heutige IP-Adresse in der Freigabeliste steht – sonst kommt beim Adminpanel „403“. Aussperren kannst du dich nicht: Per SSH die Datei anpassen und `sudo /opt/posteulen/current/deploy/configure.sh` ausführen. Unter der Onion-Adresse sieht Caddy nur `127.0.0.1`; wer das Panel dort weiter nutzen will, nimmt diese Adresse in die Liste auf. Einstellungen für die ganze Seite (`tls`, `bind`, `log`) sind in `admin-*.caddy` und `bots-*.caddy` nicht möglich; mit ihnen bricht das Update ab und nimmt sich selbst zurück.
+- **Angebote im Basar** aus der Zeit vor dem Update suchen weiter erwachsene Eulen.
+- **Neuer Befehl:** `sudo posteulen-cli ioc` zeigt Einbruchsspuren und alle bisherigen Übernahmen.
+- **Eigene, unsignierte Stände:** `install.sh --ref <Branch oder Commit>` braucht `--no-verify-tags`; das Adminpanel meldet für unsignierte Tags keine neue Version.
+
 ## v3.3.3 – Zwei Nachzügler im Postsack
 
 Zu Unrecht als unlesbar gemeldete Briefe aus den ersten Wochen werden neu geprüft, und fehlende Programmdateien ergeben 404 (D-672, D-673). Eine Migration (`0040_v333.sql`).

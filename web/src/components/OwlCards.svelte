@@ -307,6 +307,8 @@
     // v1.4: on the way to the island or back home, by day or at night where it is right now.
     if (owl.state === 'vacation' && owl.vacation)
       return owl.vacation.daylight ? 'flyingDay' : 'flyingNight';
+    // v3.3.4: a swapped chick is carried to its new home (SPEC 9.13).
+    if (owl.state === 'flying' && owl.isChick) return 'chick';
     if (owl.state === 'flying' && owl.absence) {
       // v0.5.1: asleep on the way, by day or at night where it is right now.
       if (owl.absence.sleeping) return owl.absence.daylight ? 'sleepDay' : 'sleepNight';
@@ -331,7 +333,7 @@
     if (owl.state === 'menagerie') return fill(t.owls.perchAlt, { name });
     if (owl.state === 'sick') return fill(t.owls.perchRescueAlt, { name });
     if (restingAway(owl)) return fill(t.owls.perchRestingAlt, { name });
-    if (owl.state === 'flying' && owl.absence) {
+    if (owl.state === 'flying' && owl.absence && !owl.isChick) {
       const text = owl.absence.sleeping
         ? owl.absence.daylight
           ? t.owls.sleepDayAlt
@@ -393,7 +395,9 @@
     if (absence.trade?.phase === 'coming')
       return absence.returnsAt === null
         ? t.bazaar.coming
-        : fill(t.bazaar.comingAt, { time: dateTime(absence.returnsAt) });
+        : fill(owl.isChick ? t.bazaar.comingChickAt : t.bazaar.comingAt, {
+            time: dateTime(absence.returnsAt),
+          });
     const names = absence.recipients.map((name) => name ?? t.letters.unknown).join(t.owls.and);
     // v0.7: resting at a recipient right now.
     const resting = absence.resting

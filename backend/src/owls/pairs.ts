@@ -15,7 +15,7 @@ import type { OwlRow } from './model.ts';
 
 type PairOwl = Pick<
   OwlRow,
-  'id' | 'owner_id' | 'kind' | 'species' | 'sex' | 'is_chick' | 'owned_since' | 'adult_at'
+  'id' | 'owner_id' | 'kind' | 'species' | 'sex' | 'is_chick' | 'owned_since' | 'grown_at'
 > & { readonly created_at: number };
 
 /** The owl is at home but not ready from now on (sick, brooding). */
@@ -40,7 +40,7 @@ function readyTimesOf(ctx: Context, owl: PairOwl): ReadyTimes {
     owl.id,
   );
   return {
-    from: Math.max(owl.created_at, Date.parse(`${owl.owned_since}T00:00:00Z`), owl.adult_at ?? 0),
+    from: Math.max(owl.created_at, Date.parse(`${owl.owned_since}T00:00:00Z`), owl.grown_at ?? 0),
     notReady: rows.map((row) => ({ since: row.since_at, until: row.until_at })),
   };
 }
@@ -48,7 +48,7 @@ function readyTimesOf(ctx: Context, owl: PairOwl): ReadyTimes {
 /** Adult own males of this species of a player (partners for the pair rules). */
 function malesOf(ctx: Context, userId: string, species: string): PairOwl[] {
   return ctx.db.all<PairOwl>(
-    `SELECT id, owner_id, kind, species, sex, is_chick, owned_since, adult_at, created_at FROM owls
+    `SELECT id, owner_id, kind, species, sex, is_chick, owned_since, grown_at, created_at FROM owls
       WHERE owner_id = ? AND kind = 'own' AND is_chick = 0 AND sex = 'm' AND species = ?`,
     userId,
     species,

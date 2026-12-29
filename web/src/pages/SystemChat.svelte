@@ -115,6 +115,8 @@
     if (message.type === 'bazaar_trade') {
       if (typeof params['species'] === 'string') params['species'] = speciesName(params['species']);
       params['sex'] = params['sex'] === 'f' ? t.bazaar.female : t.bazaar.male;
+      // v3.3.4: a chick comes.
+      if (params['chick'] === 1) return fill(texts['bazaar_trade_chick'] ?? message.type, params);
     }
     if (message.type === 'bazaar_offers_closed' && Number(params['count']) === 1)
       return fill(texts['bazaar_offers_closed_one'] ?? message.type, params);
