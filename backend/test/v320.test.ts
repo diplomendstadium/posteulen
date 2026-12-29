@@ -113,7 +113,7 @@ describe('transport of letters (audit B-05)', () => {
       wrapRecipient: toBase64Url(new Uint8Array(WRAPPED_KEY_BYTES)),
       wrapSender: toBase64Url(new Uint8Array(WRAPPED_KEY_BYTES)),
     };
-    expect(() => checkLetters(token, [item, item])).toThrow('bad_request');
+    expect(() => checkLetters(app.ctx, token, [item, item])).toThrow('bad_request');
   });
 
   it('a malformed request does not use up the prepared delivery', async () => {
@@ -140,6 +140,8 @@ describe('transport of letters (audit B-05)', () => {
       'Hallo!',
       {
         senderEd25519Secret: anna.identity.ed25519Secret,
+        senderKemPublic: null,
+        recipientKemPublic: null,
         senderX25519Public: anna.identity.x25519Public,
         recipientX25519Public: ben.identity.x25519Public,
       },
@@ -374,8 +376,8 @@ describe('accounts and sessions (audit S-13, S-16)', () => {
 
   it('a panel has one session: a new login ends the older one', async () => {
     await client.ready();
-    const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
-    app.db.run('UPDATE admin SET must_change_password = 0');
+    const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
+    app.panelDb.run('UPDATE admin SET must_change_password = 0');
     const panelLogin = async (agent: Agent) => {
       const start = client.startLogin(password);
       const first = await agent.json<{ attemptId: string; loginResponse: string }>(
@@ -501,6 +503,7 @@ describe('only Caddy reaches the backend (audit S-02, S-12)', () => {
       adminPort: 3002,
       botsPort: 3003,
       socketDir: '/run/posteulen',
+      panelSocketDir: '/run/posteulen-panel',
       adminSocket: '/run/caddy/admin.sock',
       onion: {
         host: `${'a'.repeat(56)}.onion`,
@@ -511,8 +514,8 @@ describe('only Caddy reaches the backend (audit S-02, S-12)', () => {
     });
     expect(caddyfile).toContain('\tadmin unix//run/caddy/admin.sock\n');
     expect(caddyfile).toContain('reverse_proxy unix//run/posteulen/user.sock');
-    expect(caddyfile).toContain('reverse_proxy unix//run/posteulen/admin.sock');
-    expect(caddyfile).toContain('reverse_proxy unix//run/posteulen/bots.sock');
+    expect(caddyfile).toContain('reverse_proxy unix//run/posteulen-panel/admin.sock');
+    expect(caddyfile).toContain('reverse_proxy unix//run/posteulen-panel/bots.sock');
     expect(caddyfile).toContain('reverse_proxy unix//run/posteulen/user-tor.sock');
     expect(caddyfile).not.toMatch(/reverse_proxy 127\.0\.0\.1/);
   });

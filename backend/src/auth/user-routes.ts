@@ -4,6 +4,7 @@
  */
 import { owlOrderOf } from '@posteulen/shared/game/owl-order.ts';
 import { DEFAULT_LANGUAGE, isLanguage } from '@posteulen/shared/i18n.ts';
+import { hasKemKey } from '../accounts/kem.ts';
 import { giftAgainAt, giftBlockOf } from '../accounts/stats.ts';
 import { giftHolidayAt } from '@posteulen/shared/game/holidays.ts';
 import { dailyWage } from '@posteulen/shared/game/gold.ts';
@@ -368,7 +369,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Context): void {
       throw new HttpError(401, 'login_failed');
     // v1.4.3: with a second factor the password alone opens nothing yet – the login waits for a
     // code (SPEC 5.11). Until then it still counts as a failure (D-19).
-    if (twoFactorActive(ctx.db, userSubject(attempt.userId))) {
+    if (twoFactorActive(ctx, userSubject(attempt.userId))) {
       const current = ctx.db.get<{ opaque_record: string }>(
         "SELECT opaque_record FROM users WHERE id = ? AND state != 'deleting'",
         attempt.userId,
@@ -558,7 +559,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Context): void {
     // v1.4.3: before a critical action also the second factor, if it is on (SPEC 5.11).
     const subject = userSubject(attempt.userId);
     if (
-      twoFactorActive(ctx.db, subject) &&
+      twoFactorActive(ctx, subject) &&
       (body.code === undefined || !(await checkSecondFactor(ctx, subject, body.code, now)))
     ) {
       ctx.guards.names.fail(attempt.nameKey, now);
@@ -612,8 +613,8 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Context): void {
     const body = parse(TwoFactorDisable, request.body);
     const userId = reauthFor(request, body.token);
     ctx.reauthTokens.delete(body.token);
-    if (twoFactorActive(ctx.db, userSubject(userId))) {
-      disableTwoFactor(ctx.db, userSubject(userId));
+    if (twoFactorActive(ctx, userSubject(userId))) {
+      disableTwoFactor(ctx, userSubject(userId));
       addSystemMessage(ctx, userId, 'two_factor_off', {}, ctx.now());
     }
     return { profile: profileOf(ctx, userId) };
@@ -776,13 +777,15 @@ export function profileOf(ctx: Context, userId: string) {
     // v1.5.1: hide paid feeding, planned delivery (SPEC 8.4, 8.10).
     hidePaidCare: row.hide_paid_care === 1,
     scheduledDelivery: row.scheduled_delivery === 1,
+    // v3.3.5: without an X-Wing key the browser hands one in (SPEC 5.12).
+    kemKey: hasKemKey(ctx, userId),
     // v3.3.1: the order of one's own owls (SPEC 8.10).
     owlOrder: owlOrderOf(row.owl_order),
     privileged: privilegeOf(ctx.db, userId, ctx.now()),
     // v1.4: a planned or running holiday – the banner at the top (SPEC 8.10, 9.12).
     vacation: vacationView(ctx, userId, ctx.now()).current,
     // v1.4.3: second factor switched on, backup codes left (SPEC 5.11).
-    twoFactor: twoFactorStatus(ctx.db, userSubject(userId)),
+    twoFactor: twoFactorStatus(ctx, userSubject(userId)),
     // v1.5.0: a chick to give away – banner and daily notice (SPEC 8.5, 9.9).
     clutch: clutchNotice(ctx, userId, ctx.now()),
   };

@@ -241,9 +241,8 @@ fi
 # ───────────────────────── 4. Benutzer, Verzeichnisse, Release ─────────────────────────
 step "Lade und baue PostEulen – auf schwachen Servern dauert das bis zu 30 Minuten."
 info "Richte PostEulen ein …"
-id -u "$PE_USER" >/dev/null 2>&1 || useradd --system --home-dir "$PE_DATA" --shell /usr/sbin/nologin --user-group "$PE_USER"
+ensure_users
 install -d -m 0755 "$PE_OPT" "$PE_RELEASES" "$PE_STATE"
-install -d -m 0700 -o "$PE_USER" -g "$PE_USER" "$PE_DATA"
 # v3.3.4: für andere nur zu durchqueren (Caddy liest local/), nicht aufzulisten.
 install -d -m 0711 -o root -g "$PE_USER" "$PE_ETC"
 install -d -m 0700 "$PE_BACKUPS"
@@ -360,7 +359,7 @@ if [[ -n $allowlist && ! -e $PE_LOCAL/admin-allowlist.caddy ]]; then
   printf '# Nur diese IP-Bereiche dürfen das Adminpanel sehen.\n@nicht_erlaubt not remote_ip %s\nrespond @nicht_erlaubt 403\n' "$ranges" >"$PE_LOCAL/admin-allowlist.caddy"
 fi
 
-# Datenbank-Migrationen als Dienstbenutzer.
+# Datenbank-Migrationen, jede als Benutzer ihres Dienstes.
 if [[ $tor_only -eq 1 ]]; then
   printf 'POSTEULEN_TOR_ONLY=1\n' >"$PE_SERVICE_ENV"
 else
@@ -368,12 +367,12 @@ else
 fi
 chown root:"$PE_USER" "$PE_SERVICE_ENV"
 chmod 0640 "$PE_SERVICE_ENV"
-busy 'Richte die Datenbank ein' as_service node "$release/backend/src/cli.ts" migrate
+busy 'Richte die Datenbank ein' migrate_databases "$release"
 # Adminzugang mit Erstpasswort, nur wenn noch keiner existiert (SPEC 13).
-admin_output=$(as_service node "$release/backend/src/cli.ts" admin-init)
+admin_output=$(as_panel node "$release/backend/src/cli.ts" admin-init)
 admin_password=$(sed -n 's/^ADMIN-ERSTPASSWORT: //p' <<<"$admin_output")
 # v0.8: eigener Zugang zum Bots-Kontrollzentrum, ebenfalls nur einmal (SPEC 10.12).
-bots_output=$(as_service node "$release/backend/src/cli.ts" bots-init)
+bots_output=$(as_panel node "$release/backend/src/cli.ts" bots-init)
 bots_password=$(sed -n 's/^BOTS-ERSTPASSWORT: //p' <<<"$bots_output")
 
 switch_symlink "$release" "$PE_CURRENT"
@@ -394,7 +393,7 @@ step "Starte PostEulen und prüfe, ob alles erreichbar ist …"
 systemctl enable --quiet posteulen.service posteulen-backup.timer
 systemctl restart posteulen.service
 systemctl start posteulen-backup.timer
-busy --show 'Funktionsprüfung' health_check "$domain" "$test_mode" || die "Die Funktionsprüfung ist fehlgeschlagen." "„journalctl -u posteulen -u caddy -n 100“ ansehen."
+busy --show 'Funktionsprüfung' health_check "$domain" "$test_mode" || die "Die Funktionsprüfung ist fehlgeschlagen." "„journalctl -u posteulen -u posteulen-panel -u caddy -n 100“ ansehen."
 # v3.2.0 (Audit S-07): Den Grundzustand der Prüfung auf Einbruchsspuren gleich auf dem frisch
 # eingerichteten Server festhalten – nicht erst beim ersten Lauf des Zeitgebers Stunden später.
 # Sie wartet, bis die Installation die Sperre freigibt.

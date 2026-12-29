@@ -53,6 +53,9 @@ ensure_local_rules
 # Firewall und SSH nichts zu tun.
 [[ $reload_if_changed -eq 1 ]] || ensure_firewall "$(tor_only && echo 1 || echo 0)"
 
+# v3.3.5: Benutzer und Verzeichnisse von App und Verwaltung (nicht im abgeschotteten Tor-Helfer).
+[[ $reload_if_changed -eq 1 ]] || ensure_users
+
 # v3.2.0 (Audit S-14): Die Geheimnisse liest nur der Dienst – zu weite Rechte älterer
 # Installationen werden hier enger gestellt (das Backend startet sonst nicht).
 if [[ -f $PE_SECRETS && ! -L $PE_SECRETS ]]; then
@@ -76,7 +79,8 @@ ensure_caddy_isolation && caddy_restart=1
 # v1.5.3: posteulen-osv (täglich: bekannte Sicherheitslücken laut osv.dev).
 # v2.0.1: posteulen-ioc (täglich: Spuren eines Einbruchs) und posteulen-ioc-accept („Ist in Ordnung“).
 # v2.0.2: posteulen-maintenance-backup (Sicherung zu Beginn des Wartungsmodus).
-for unit in posteulen.service posteulen-backup.service posteulen-backup.timer posteulen-nightly.service posteulen-stats.service posteulen-stats.timer \
+# v3.3.5: posteulen-panel (Adminpanel und Bots-Kontrollzentrum); posteulen.service startet ihn mit.
+for unit in posteulen.service posteulen-panel.service posteulen-backup.service posteulen-backup.timer posteulen-nightly.service posteulen-stats.service posteulen-stats.timer \
   posteulen-autoupdate.service posteulen-check.service posteulen-check.timer posteulen-blocklists.service posteulen-blocklists.timer \
   posteulen-osv.service posteulen-osv.timer posteulen-ioc.service posteulen-ioc.timer posteulen-ioc-accept.service posteulen-ioc-accept.path \
   posteulen-maintenance-backup.service posteulen-maintenance-backup.path; do
@@ -92,6 +96,8 @@ install -m 0755 "$RELEASE/deploy/posteulen-server-load" /usr/local/sbin/posteule
 systemctl enable --now --quiet posteulen-stats.timer
 systemctl enable --now --quiet posteulen-check.timer posteulen-blocklists.timer posteulen-osv.timer \
   posteulen-ioc.timer posteulen-ioc-accept.path posteulen-maintenance-backup.path
+# v3.3.5: Sie beobachten jetzt Dateien der Verwaltung – das greift erst nach einem Neustart der Unit.
+[[ $reload_if_changed -eq 1 ]] || systemctl restart posteulen-ioc-accept.path posteulen-maintenance-backup.path
 
 # Caddyfile (eine fremde, vorhandene Caddyfile wird einmalig gesichert)
 caddyfile=/etc/caddy/Caddyfile

@@ -17,7 +17,11 @@
  *   the local copy or unreadable is taken from the copy and written back. Only an entry that
  *   decrypts with the vault key at the same or a newer version replaces the copy – nobody but
  *   the account's own browsers can write such an entry.
+ * - v3.3.5: the X-Wing key of a contact joins the binding the first time it comes with a valid
+ *   signature of the bound identity. From then on it must always come, and unchanged: a missing
+ *   key would lead back to X25519 alone and counts as a change of keys (SPEC 5.7, 5.12).
  */
+import type { KemRecord } from '@posteulen/shared/crypto/kem.ts';
 import type { KeySet, VaultEntry } from '@posteulen/shared/crypto/vault.ts';
 import { ApiError } from './api.ts';
 import type { SealedVaultEntry } from './crypto/keystore.ts';
@@ -55,8 +59,10 @@ export interface VaultDeps {
   readonly state: VaultState;
   readonly api: Api;
   readonly crypto: () => Promise<
-    Pick<VaultCrypto, 'openVaultEntry' | 'sealVaultEntry' | 'bindKeys'>
+    Pick<VaultCrypto, 'openVaultEntry' | 'sealVaultEntry' | 'bindKeys' | 'pinKem'>
   >;
+  /** Fingerprint of a signed X-Wing key of a contact, null if its signature is not valid. */
+  readonly checkKem: (userId: string, ed25519: string, record: KemRecord) => Promise<string | null>;
   /** The keys of exactly this context, or null (never those of another account). */
   readonly keysFor: (context: AccountContext) => { userId: string; vaultKey: Uint8Array } | null;
   readonly now: () => number;
@@ -83,7 +89,18 @@ interface Session {
 export interface ServerKeys {
   readonly ed25519: string;
   readonly x25519: string;
+  /** v3.3.5: the signed X-Wing key, null while the contact has none (SPEC 5.12). */
+  readonly kem?: KemRecord | null;
 }
+
+/** What the synchronisation needs of a contact; `kem`: the server has an X-Wing key of theirs. */
+export interface VaultContact {
+  readonly userId: string;
+  readonly kem?: boolean;
+}
+
+/** Another tab of the account may write the same entry; after that many lost races we give up. */
+const PIN_ATTEMPTS = 3;
 
 export function createVault(deps: VaultDeps) {
   const { state } = deps;
@@ -261,7 +278,7 @@ export function createVault(deps: VaultDeps) {
     }
   }
 
-  async function runSync(current: Session, contacts: readonly { userId: string }[]): Promise<void> {
+  async function runSync(current: Session, contacts: readonly VaultContact[]): Promise<void> {
     await loadVault(current.context);
     const { bindKeys } = await deps.crypto();
     assertCurrent(current.context);
@@ -269,7 +286,9 @@ export function createVault(deps: VaultDeps) {
     await restoreEntries(current, ids);
     for (const contact of contacts) {
       const existing = state.entries[contact.userId];
-      if (existing && !existing.entry.separated) continue;
+      const settled = existing !== undefined && !existing.entry.separated;
+      if (settled && (contact.kem !== true || currentKeySet(contact.userId)?.kem !== undefined))
+        continue;
       let serverKeys: ServerKeys;
       try {
         serverKeys = await deps.api<ServerKeys>(
@@ -285,6 +304,11 @@ export function createVault(deps: VaultDeps) {
         throw error;
       }
       assertCurrent(current.context);
+      if (settled) {
+        // Bound before the contact had an X-Wing key: it joins the binding now.
+        await keysMatch(current.context, contact.userId, serverKeys);
+        continue;
+      }
       // Compared with the entry of this context as it is now (another sync may have bound it).
       const latest = state.entries[contact.userId];
       const { entry, changed } = bindKeys(
@@ -297,6 +321,7 @@ export function createVault(deps: VaultDeps) {
       if (stored && changed && own(current)) {
         state.changedKeys = [...state.changedKeys, contact.userId];
       }
+      if (stored && serverKeys.kem) await keysMatch(current.context, contact.userId, serverKeys);
     }
     for (const [contactId, stored] of Object.entries(state.entries)) {
       if (!ids.includes(contactId) && !stored.entry.separated) {
@@ -310,10 +335,7 @@ export function createVault(deps: VaultDeps) {
    * Runs after the previous synchronisation of the same context, with the contact list that
    * was loaded in this context.
    */
-  function syncVault(
-    context: AccountContext,
-    contacts: readonly { userId: string }[],
-  ): Promise<void> {
+  function syncVault(context: AccountContext, contacts: readonly VaultContact[]): Promise<void> {
     const current = sessionFor(context);
     state.synced = false;
     const run = current.chain.then(async () => {
@@ -368,12 +390,56 @@ export function createVault(deps: VaultDeps) {
     if (!own(current)) return false;
     const bound = currentKeySet(contactId);
     if (!bound) return false;
-    if (bound.ed25519 === serverKeys.ed25519 && bound.x25519 === serverKeys.x25519) return true;
+    const warn = async (): Promise<false> => {
+      assertCurrent(context);
+      await deps
+        .api('POST', `/api/contacts/${contactId}/key-warning`, {}, { context })
+        .catch(() => undefined);
+      return false;
+    };
+    if (bound.ed25519 !== serverKeys.ed25519 || bound.x25519 !== serverKeys.x25519) return warn();
+    return kemMatches(current, contactId, serverKeys, warn);
+  }
+
+  /** The second half of `keysMatch`: the identity fits, now the X-Wing key (SPEC 5.12). */
+  async function kemMatches(
+    current: Session,
+    contactId: string,
+    serverKeys: ServerKeys,
+    warn: () => Promise<false>,
+  ): Promise<boolean> {
+    const { context } = current;
+    if (!serverKeys.kem) {
+      if (currentKeySet(contactId)?.kem === undefined) return true;
+      // Bound, but not delivered. Before a warning that cannot be taken back: were these keys
+      // read just before the contact's key arrived? Then the sender simply prepares again.
+      const fresh = await deps.api<ServerKeys>(
+        'GET',
+        `/api/contacts/${contactId}/keys`,
+        undefined,
+        { context },
+      );
+      assertCurrent(context);
+      if (!fresh.kem) return warn();
+      if (!(await keysMatch(context, contactId, fresh))) return false;
+      throw new ApiError(410, { code: 'letter_token_expired' });
+    }
+    const { pinKem } = await deps.crypto();
+    const fingerprint = await deps.checkKem(contactId, serverKeys.ed25519, serverKeys.kem);
     assertCurrent(context);
-    await deps
-      .api('POST', `/api/contacts/${contactId}/key-warning`, {}, { context })
-      .catch(() => undefined);
-    return false;
+    if (fingerprint === null) return warn();
+    for (let attempt = 0; attempt < PIN_ATTEMPTS; attempt++) {
+      if (!own(current)) return false;
+      const stored = state.entries[contactId];
+      const bound = currentKeySet(contactId);
+      if (!stored || !bound) return false;
+      if (bound.kem !== undefined) return bound.kem === fingerprint || warn();
+      // A lost race reads the vault again; then the other tab's binding decides.
+      if (await store(current, contactId, pinKem(stored.entry, fingerprint), stored.version + 1))
+        return true;
+      assertCurrent(context);
+    }
+    throw new ApiError(409, { code: 'vault_version' });
   }
 
   /**

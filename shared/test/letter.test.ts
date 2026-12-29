@@ -50,6 +50,8 @@ const meta = (over: Partial<LetterMeta> = {}): LetterMeta => ({
 async function seal(m: LetterMeta, text: string, to: IdentityKeys = bob) {
   return sealLetter(m, text, {
     senderEd25519Secret: alice.ed25519Secret,
+    senderKemPublic: null,
+    recipientKemPublic: null,
     senderX25519Public: alice.x25519Public,
     recipientX25519Public: to.x25519Public,
   });
@@ -65,6 +67,7 @@ function openAsBob(
     server: m,
     role: 'recipient',
     ownUserId: B,
+    ownKem: null,
     ownX25519Secret: bob.x25519Secret,
     ownX25519Public: bob.x25519Public,
     senderEd25519Publics: [signer.ed25519Public],
@@ -90,6 +93,7 @@ describe('letters (SPEC 5.8, 17.1)', () => {
         server: m,
         role: 'sender',
         ownUserId: A,
+        ownKem: null,
         ownX25519Secret: alice.x25519Secret,
         ownX25519Public: alice.x25519Public,
         senderEd25519Publics: [alice.ed25519Public],
@@ -124,6 +128,8 @@ describe('letters (SPEC 5.8, 17.1)', () => {
     const m = meta({ parchment: 'large' });
     const keys = {
       senderEd25519Secret: alice.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: alice.x25519Public,
       recipientX25519Public: bob.x25519Public,
     };
@@ -200,6 +206,8 @@ describe('letters (SPEC 5.8, 17.1)', () => {
     // Bob would need his own letter key re-wrapped for Carol; even then the signed recipient is Bob.
     const forwarded = await sealUnchecked(m, 'nur für Bob', {
       senderEd25519Secret: alice.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: alice.x25519Public,
       recipientX25519Public: carol.x25519Public,
     });
@@ -207,6 +215,7 @@ describe('letters (SPEC 5.8, 17.1)', () => {
       server: { ...m, recipientId: C },
       role: 'recipient',
       ownUserId: C,
+      ownKem: null,
       ownX25519Secret: carol.x25519Secret,
       ownX25519Public: carol.x25519Public,
       senderEd25519Publics: [alice.ed25519Public],
@@ -218,6 +227,7 @@ describe('letters (SPEC 5.8, 17.1)', () => {
       server: m,
       role: 'recipient',
       ownUserId: C,
+      ownKem: null,
       ownX25519Secret: carol.x25519Secret,
       ownX25519Public: carol.x25519Public,
       senderEd25519Publics: [alice.ed25519Public],
@@ -231,6 +241,8 @@ describe('letters (SPEC 5.8, 17.1)', () => {
     const m = meta();
     const sealed = await sealUnchecked(m, 'Hallo ‮txt.exe 🦉', {
       senderEd25519Secret: alice.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: alice.x25519Public,
       recipientX25519Public: bob.x25519Public,
     });
@@ -240,6 +252,8 @@ describe('letters (SPEC 5.8, 17.1)', () => {
     });
     const tooLong = await sealUnchecked(m, 'a'.repeat(LETTER.SMALL_MAX_CHARS + 1), {
       senderEd25519Secret: alice.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: alice.x25519Public,
       recipientX25519Public: bob.x25519Public,
     });
@@ -316,6 +330,7 @@ describe('contact vault and safety number (SPEC 5.7, 17.1)', () => {
       server: m,
       role: 'recipient',
       ownUserId: B,
+      ownKem: null,
       ownX25519Secret: bob.x25519Secret,
       ownX25519Public: bob.x25519Public,
       senderEd25519Publics: [carol.ed25519Public, alice.ed25519Public],
@@ -364,6 +379,7 @@ describe('old cover letters of chicks (SPEC 5.8, old stock)', () => {
     server,
     role: 'recipient',
     ownUserId: B,
+    ownKem: null,
     ownX25519Secret: bob.x25519Secret,
     ownX25519Public: bob.x25519Public,
     senderEd25519Publics: [signer.ed25519Public],
@@ -385,6 +401,7 @@ describe('old cover letters of chicks (SPEC 5.8, old stock)', () => {
         ...input(stored, sealed),
         role: 'sender',
         ownUserId: A,
+        ownKem: null,
         ownX25519Secret: alice.x25519Secret,
         ownX25519Public: alice.x25519Public,
         wrap: sealed.wrapSender,

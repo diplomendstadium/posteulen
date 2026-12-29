@@ -3,6 +3,38 @@
 Alle Versionen von PostEulen.de. Format: neueste Version oben. Jede Version enthält einen
 Abschnitt **Hinweise für Betreiber**.
 
+## v3.3.5 – Ein Schloss für übermorgen
+
+Quantensichere Verpackung der Briefschlüssel, Adminpanel und Kontrollzentrum als eigener Dienst und „irgendein Küken“ im Eulenbasar (D-683 bis D-689). Eine Migration (`0042_v335.sql`) und eine neue Datenbank der Verwaltung (`migrations-panel/0001_v335.sql`).
+
+**Briefe:**
+
+- **Quantensichere Briefschlüssel (SPEC 5.12, D-683):** Der Schlüssel jedes neuen Briefs wird mit X-Wing verpackt, das X25519 und ML-KEM-768 verbindet; er bleibt zu, solange eines von beiden hält. Alles kommt aus der vorhandenen libsodium, keine neue Abhängigkeit. Ein Brief wächst dadurch um gut 2 KB.
+- **Übergang (D-684):** Die App hinterlegt den neuen Schlüssel von selbst, sobald man sie nach dem Update öffnet. Kontakte, die das noch nicht getan haben, bekommen Briefe wie bisher; beim Schreiben und im Adressbuch steht ein Hinweis. Wurde der neue Schlüssel eines Kontakts einmal gesehen, führt kein Weg zurück: Fehlt er plötzlich, warnt die App und sperrt den Versand.
+- **Unverändert:** Sicherheitsnummern und „verglichen“, ältere Briefe, Unterschriften (Ed25519), Anmeldung (OPAQUE) und Sicherungen (age). README und Hilfe nennen das beim Namen (D-685).
+
+**Sicherheit auf dem Server (SPEC 3, 4.1, 16.3, D-687 bis D-689):**
+
+- **Eigener Dienst für Adminpanel und Kontrollzentrum:** `posteulen-panel.service` mit eigenem Benutzer und eigener Datenbank für Passwörter, Sitzungen, Zwei-Faktor-Anmeldung und Schalter. Wer die App der Spieler übernimmt, kommt an nichts davon heran und kann keine Root-Helfer mehr anstoßen. Das war der größte offene Punkt aus beiden Audits. Die Spieldaten sind weiter für beide Dienste erreichbar.
+
+**Spiel:**
+
+- **„Irgendein Küken“ (SPEC 9.13, D-686):** Beim eigenen Angebot im Eulenbasar genügt „Küken“, ohne Art und Geschlecht.
+
+**Tests:** `shared/test/v335.test.ts` (Testvektoren des X-Wing-Drafts), `backend/test/v335.test.ts`, `backend/test/v335-processes.test.ts` (zuletzt mit zwei echten Prozessen), `e2e/v335.spec.ts`. Der VM-Test prüft die Trennung auf dem Server, die Übernahme der Zugänge beim Update, den Rückfall auf die vorige Version und die Wiederherstellung beider Datenbanken.
+
+**Abhängigkeiten:** unverändert; neuere Versionen sind jünger als drei Tage oder passen noch nicht zusammen.
+
+### Hinweise für Betreiber
+
+- **Update wie immer** mit `sudo posteulen-update`. Es legt den Benutzer `posteulen-panel` und den neuen Dienst an und zieht die Zugänge um.
+- **Einmal neu anmelden:** Offene Sitzungen in Adminpanel und Kontrollzentrum enden mit dem Update. Passwörter und Zwei-Faktor-Anmeldung bleiben dieselben.
+- **Dienste:** Starten, anhalten und neu starten musst du weiter nur `posteulen`; `posteulen-panel` macht mit. Die Protokolle der Panels stehen in `journalctl -u posteulen-panel`.
+- **Sicherungen:** Neben `posteulen-…sqlite.age` liegt jetzt `posteulen-panel-…db.age`. Wer Sicherungen mit einem eigenen Muster abholt, nimmt sie dazu. Bei der Wiederherstellung kommen beide zurück (README, Abschnitt 5); ohne die zweite helfen `sudo posteulen-cli admin-reset` und `bots-reset`.
+- **Rückfall** auf 3.3.4 geht wie gewohnt mit `--rollback`; die Zugänge wandern dabei zurück.
+- **Eigene Skripte**, die Schalter in `/var/lib/posteulen` lesen (`tor-switch`, `auto-update-switch`, `osv-switch` …): Sie liegen jetzt in `/var/lib/posteulen-panel`.
+- **Arbeitsspeicher:** Der zweite Dienst braucht zusätzlich rund 125 MB (gemessen kurz nach dem Start auf einem Server mit Debian 13).
+
 ## v3.3.4 – Küken auf dem Markt
 
 Küken im Eulenbasar, leichtere Bedingungen für aktive Spieler, seltener kranke Eulen und die Reparaturen aus dem externen Audit vom 29. Dezember 2026 (D-674 bis D-682). Eine Migration (`0041_v334.sql`).

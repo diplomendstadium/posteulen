@@ -161,7 +161,7 @@ describe('an owl falls ill (SPEC 8.13, 9.8)', () => {
 describe('one event text for all four fields (SPEC 10.8)', () => {
   async function centre(): Promise<Agent> {
     const password = await setInitialAdminPassword(
-      app.db,
+      app.panelDb,
       app.secrets.opaqueServerSetup,
       'bots_admin',
     );
@@ -178,7 +178,7 @@ describe('one event text for all four fields (SPEC 10.8)', () => {
       attemptId: first.body.attemptId,
       finishLoginRequest: result.finishRequest,
     });
-    app.db.run('UPDATE bots_admin SET must_change_password = 0');
+    app.panelDb.run('UPDATE bots_admin SET must_change_password = 0');
     return agent;
   }
 

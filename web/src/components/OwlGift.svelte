@@ -7,6 +7,7 @@
    */
   import { t, fill } from '../lib/i18n.svelte.ts';
   import CoverInput from './CoverInput.svelte';
+  import KemHint from './KemHint.svelte';
   import ArrivalChoice from './ArrivalChoice.svelte';
   import CarrierChoice from './CarrierChoice.svelte';
   import ErrorText from './ErrorText.svelte';
@@ -126,6 +127,7 @@
     />
   {/if}
   <CoverInput bind:value={cover} id={`gift-cover-${owl.id}`} />
+  {#if cover !== null && recipient}<KemHint recipients={[recipient]} />{/if}
   <ArrivalChoice {earliest} bind:value={arriveAt} id={`gift-arrival-${owl.id}`} />
   <!-- v2.0.1: when the owl will be there, as for letters (SPEC 9.2.7). -->
   {#if recipient && earliest !== null}<p class="hint" data-testid="gift-arrival">

@@ -3,8 +3,9 @@
  * once the server scripts have set up Tor, on an onion address – same accounts, letters and game
  * states, and still one active session per account for the whole instance.
  *
- * - The admin panel switches Tor on and off (`tor_enabled`, default on). The backend mirrors the
- *   switch into a small file; a root helper (systemd path unit, deploy/tor.sh apply) then starts
+ * - The admin panel switches Tor on and off (`tor_enabled`, default on). What counts is the value
+ *   in the database of the panel process (v3.3.5); the game database holds a copy for the app
+ *   (footer link, addresses). The panel mirrors the switch into a small file; a root helper (systemd path unit, deploy/tor.sh apply) then starts
  *   or stops the Tor service and adds or removes the onion site and the Onion-Location header.
  * - The server scripts report the state of Tor (`tor_status`: ok, error, off) through
  *   `posteulen-cli tor-status`; errors also land in the error log of the admin panel.
@@ -12,7 +13,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Context } from '../context.ts';
+import { panelStore, type Context } from '../context.ts';
 import type { Database } from '../db/database.ts';
 import { logError } from './error-log.ts';
 
@@ -35,6 +36,21 @@ function store(db: Database, key: string, value: string): void {
     key,
     value,
   );
+}
+
+const SWITCHES = ['tor_enabled', 'tor_admin_enabled', 'tor_bots_enabled'] as const;
+
+function storeSwitch(ctx: Context, key: (typeof SWITCHES)[number], value: string): void {
+  store(panelStore(ctx), key, value);
+  store(ctx.db, key, value);
+}
+
+/** At every start of the panel process: the copy for the app follows (e.g. after a restore). */
+function mirrorSwitches(ctx: Context): void {
+  for (const key of SWITCHES) {
+    const value = setting(panelStore(ctx), key) ?? '1';
+    if ((setting(ctx.db, key) ?? '1') !== value) store(ctx.db, key, value);
+  }
 }
 
 /** Tor is on unless the admin switched it off (SPEC 16.5: on by default). */
@@ -97,10 +113,12 @@ function switchContent(enabled: boolean): string {
  */
 export function syncTorSwitch(ctx: Context): void {
   const { torPanelSwitchFiles, torSwitchFile, torApplyFile } = ctx.config;
+  const panelDb = panelStore(ctx);
+  mirrorSwitches(ctx);
   const changed = [
-    writeTorSwitch(ctx, torPanelSwitchFiles.admin, switchContent(panelSwitch(ctx.db, 'admin'))),
-    writeTorSwitch(ctx, torPanelSwitchFiles.bots, switchContent(panelSwitch(ctx.db, 'bots'))),
-    writeTorSwitch(ctx, torSwitchFile, switchContent(torEnabled(ctx.db))),
+    writeTorSwitch(ctx, torPanelSwitchFiles.admin, switchContent(panelSwitch(panelDb, 'admin'))),
+    writeTorSwitch(ctx, torPanelSwitchFiles.bots, switchContent(panelSwitch(panelDb, 'bots'))),
+    writeTorSwitch(ctx, torSwitchFile, switchContent(torEnabled(panelDb))),
   ];
   if (changed.includes(true)) writeTorSwitch(ctx, torApplyFile, `${ctx.now()}\n`);
 }
@@ -130,7 +148,7 @@ function writeTorSwitch(ctx: Context, file: string, wanted: string): boolean {
 }
 
 export function setTorEnabled(ctx: Context, enabled: boolean): void {
-  store(ctx.db, 'tor_enabled', enabled ? '1' : '0');
+  storeSwitch(ctx, 'tor_enabled', enabled ? '1' : '0');
   syncTorSwitch(ctx);
 }
 
@@ -152,14 +170,13 @@ export function panelTorEnabled(db: Database, site: PanelSite): boolean {
 }
 
 export function setPanelTorEnabled(ctx: Context, site: PanelSite, enabled: boolean): void {
-  store(ctx.db, `tor_${site}_enabled`, enabled ? '1' : '0');
+  storeSwitch(ctx, `tor_${site}_enabled`, enabled ? '1' : '0');
   syncTorSwitch(ctx);
 }
 
 /** v1.4.2: on a Tor-only instance all three onion sites are always on (SPEC 16.6). */
 export function keepTorOn(ctx: Context): void {
-  for (const key of ['tor_enabled', 'tor_admin_enabled', 'tor_bots_enabled'])
-    store(ctx.db, key, '1');
+  for (const key of SWITCHES) storeSwitch(ctx, key, '1');
 }
 
 /** The onion address of this instance (from the server configuration), if Tor is set up. */
@@ -206,15 +223,16 @@ export function footerOnionLink(ctx: Context, viaTor: boolean): string | null {
 /** Overview for the admin panel (SPEC 13 item 9). */
 export function torOverview(ctx: Context) {
   const status = torStatus(ctx.db);
+  const panelDb = panelStore(ctx);
   return {
     // v1.4.2: Tor only – the switches are gone (SPEC 16.6).
     torOnly: ctx.config.torOnly,
     onion: onionAddress(ctx),
-    enabled: torEnabled(ctx.db),
+    enabled: torEnabled(panelDb),
     adminOnion: panelOnionAddress(ctx, 'admin'),
-    adminEnabled: panelSwitch(ctx.db, 'admin'),
+    adminEnabled: panelSwitch(panelDb, 'admin'),
     botsOnion: panelOnionAddress(ctx, 'bots'),
-    botsEnabled: panelSwitch(ctx.db, 'bots'),
+    botsEnabled: panelSwitch(panelDb, 'bots'),
     status: status?.state ?? null,
     statusAt: status?.at ?? null,
     message: status?.message ?? null,

@@ -30,6 +30,8 @@ export interface CaddyfileOptions {
    * ports (servers). Without it the ports on loopback are used (tests, local trials).
    */
   readonly socketDir?: string | undefined;
+  /** v3.3.5: the sockets of admin panel and control centre – a process of their own (SPEC 3). */
+  readonly panelSocketDir?: string | undefined;
   /**
    * v3.2.0 (audit S-02): Caddy's admin API only on this Unix socket (directory 0700 of the user
    * caddy) instead of localhost:2019, where every local process could change the configuration.
@@ -187,7 +189,7 @@ export function generateCaddyfile(options: CaddyfileOptions): string {
   for (const p of [options.webRoot, options.adminRoot, options.botsRoot, options.localDir]) {
     if (!PATH_PATTERN.test(p)) throw new Error(`invalid path: ${p}`);
   }
-  for (const p of [options.socketDir, options.adminSocket]) {
+  for (const p of [options.socketDir, options.panelSocketDir, options.adminSocket]) {
     if (p !== undefined && !PATH_PATTERN.test(p)) throw new Error(`invalid path: ${p}`);
   }
   const onion = options.onion;
@@ -228,10 +230,13 @@ import ${options.localDir}/global-*.caddy
 }
 
 /** The address of an API for Caddy: its Unix socket on servers, else its loopback port. */
-function upstream(options: CaddyfileOptions, port: number, socket: string): string {
-  return options.socketDir === undefined
-    ? `127.0.0.1:${port}`
-    : `unix/${options.socketDir}/${socket}`;
+function upstream(
+  options: CaddyfileOptions,
+  port: number,
+  socket: string,
+  dir = options.socketDir,
+): string {
+  return dir === undefined ? `127.0.0.1:${port}` : `unix/${dir}/${socket}`;
 }
 
 /** The sites on the web: the app, www (redirect), admin panel and bots control centre. */
@@ -268,7 +273,7 @@ ${headerBlock(commonHeaders({ hsts: true }), '\t\t')}
     site({
       address: `admin.${options.domain}`,
       root: options.adminRoot,
-      upstream: upstream(options, options.adminPort, SOCKETS.admin),
+      upstream: upstream(options, options.adminPort, SOCKETS.admin, options.panelSocketDir),
       https: true,
       preamble: tls,
       extraImport: `${options.localDir}/admin-*.caddy`,
@@ -277,7 +282,7 @@ ${headerBlock(commonHeaders({ hsts: true }), '\t\t')}
     site({
       address: `bots.${options.domain}`,
       root: options.botsRoot,
-      upstream: upstream(options, options.botsPort, SOCKETS.bots),
+      upstream: upstream(options, options.botsPort, SOCKETS.bots, options.panelSocketDir),
       https: true,
       preamble: tls,
       extraImport: `${options.localDir}/bots-*.caddy`,
@@ -330,7 +335,7 @@ function addOnionSites(sites: string[], options: CaddyfileOptions): void {
         site({
           address: `http://${panel.host}:${panel.listenPort}`,
           root,
-          upstream: upstream(options, panel.apiPort, socket),
+          upstream: upstream(options, panel.apiPort, socket, options.panelSocketDir),
           https: false,
           preamble: '\tbind 127.0.0.1\n',
           extraImport: `${options.localDir}/${local}-*.caddy`,

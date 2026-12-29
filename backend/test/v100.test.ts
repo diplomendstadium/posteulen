@@ -69,6 +69,8 @@ async function send(from: Person, to: Person, owlId: string) {
     'Hallo!',
     {
       senderEd25519Secret: from.identity.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: from.identity.x25519Public,
       recipientX25519Public: to.identity.x25519Public,
     },
@@ -178,7 +180,7 @@ describe('a login started before a password change (v1.0)', () => {
   });
 
   it('cannot finish after it – admin panel', async () => {
-    const initial = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const initial = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     const admin = new Agent(app.adminApi, ADMIN_ORIGIN);
     const start = client.startLogin(initial);
     const first = await admin.json<{ attemptId: string; loginResponse: string }>(
@@ -188,13 +190,13 @@ describe('a login started before a password change (v1.0)', () => {
     );
     expect(first.status).toBe(200);
     const finish = client.finishLogin(initial, start.state, first.body.loginResponse)!;
-    app.db.run("UPDATE admin SET opaque_record = opaque_record || 'A' WHERE id = 1");
+    app.panelDb.run("UPDATE admin SET opaque_record = opaque_record || 'A' WHERE id = 1");
     const second = await admin.json('POST', '/api/login/finish', {
       attemptId: first.body.attemptId,
       finishLoginRequest: finish.finishRequest,
     });
     expect(second.status).toBe(401);
-    expect(app.db.get('SELECT 1 FROM admin_sessions')).toBeUndefined();
+    expect(app.panelDb.get('SELECT 1 FROM admin_sessions')).toBeUndefined();
   });
 });
 

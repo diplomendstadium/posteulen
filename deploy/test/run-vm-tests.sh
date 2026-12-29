@@ -205,7 +205,7 @@ if [[ ${POSTEULEN_VM_MAIN:-1} != 0 ]]; then
     ssh_vm "sudo systemctl stop posteulen; sleep 1" >/dev/null
     curl --silent --insecure --max-time 10 --resolve "posteulen.test:$HTTPS_PORT:127.0.0.1" "https://posteulen.test:$HTTPS_PORT/api/health" >/dev/null || true
     ssh_vm "sudo systemctl start posteulen; sleep 2"
-    if ssh_vm "sudo journalctl -u caddy -u posteulen --no-pager" | grep -q '10\.0\.2\.2'; then
+    if ssh_vm "sudo journalctl -u caddy -u posteulen -u posteulen-panel --no-pager" | grep -q '10\.0\.2\.2'; then
       echo "✘ Die IP-Adresse des Clients steht im Journal (SPEC 2.2)."
       status=1
     else

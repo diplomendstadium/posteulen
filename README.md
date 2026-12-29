@@ -2,12 +2,12 @@
 
 <!-- statistik:start (npm run readme:stats) -->
 <p align="center">
-  <img src="https://img.shields.io/badge/Zeilen%20Code-124.778-2e7d32?style=for-the-badge" alt="Zeilen Code: 124.778">
+  <img src="https://img.shields.io/badge/Zeilen%20Code-127.922-2e7d32?style=for-the-badge" alt="Zeilen Code: 127.922">
   <img src="https://img.shields.io/badge/Gr%C3%B6%C3%9Fe%20des%20Repos-2%2C9%20GB-1565c0?style=for-the-badge" alt="Größe des Repos: 2,9 GB">
   <img src="https://img.shields.io/badge/erster%20Release-06.11.2026-6a1b9a?style=for-the-badge" alt="erster Release: 06.11.2026">
-  <img src="https://img.shields.io/badge/Releases-54-c62828?style=for-the-badge" alt="Releases: 54">
+  <img src="https://img.shields.io/badge/Releases-55-c62828?style=for-the-badge" alt="Releases: 55">
   <img src="https://img.shields.io/badge/%C3%98%20zwischen%20Releases-24%20Stunden-ef6c00?style=for-the-badge" alt="Ø zwischen Releases: 24 Stunden">
-  <img src="https://img.shields.io/date/1798570289?style=for-the-badge&amp;label=neuester%20Release%20v3.3.4&amp;color=00838f" alt="neuester Release v3.3.4: 29.12.2026">
+  <img src="https://img.shields.io/date/1798583792?style=for-the-badge&amp;label=neuester%20Release%20v3.3.5&amp;color=00838f" alt="neuester Release v3.3.5: 29.12.2026">
 </p>
 <!-- statistik:end -->
 
@@ -37,7 +37,7 @@ PostEulen bewegt sich bewusst im Grenzbereich zwischen Spiel und Messenger. Die 
 
 - Briefe zwischen Menschen werden **auf deinem Gerät** verschlüsselt (XChaCha20-Poly1305) und unterschrieben (Ed25519). Den Schlüssel bekommen nur Absender und Empfänger, verpackt nach dem Standard HPKE (RFC 9180).
 - Dein **Passwort verlässt nie dein Gerät.** Die Anmeldung läuft über OPAQUE (RFC 9807) – der Server kann dein Passwort weder sehen noch aus einer gestohlenen Datenbank erraten. Schon beim Erstellen achtet die App darauf, dass es nicht deinen Nutzernamen enthält und kein bekanntes Allerwelts-Passwort ist.
-- **Ehrlich gesagt: noch nicht quantensicher.** Der Inhalt der Briefe hält auch künftigen Quantencomputern stand, die Verpackung der Briefschlüssel (X25519) aber nicht. Wer heute eine Kopie der Datenbank erbeutet und sie aufhebt, könnte sie eines Tages öffnen, falls es einmal genügend große Quantencomputer gibt. Welcher Baustein was aushält, steht in [SPEC 5.12](SPEC.md).
+- **Neue Briefe sind quantensicher verschlossen**, sobald ihr beide die App seit dem Update auf 3.3.5 einmal geöffnet habt. Der Schlüssel jedes Briefs steckt dann in zwei Schlössern zugleich (X-Wing: X25519 und ML-KEM-768); beide müssten fallen. Bis dahin sagt dir die App beim Schreiben, wer noch fehlt. **Ehrlich dazu:** Das gilt für den Inhalt neuer Briefe. Ältere Briefe, die Unterschriften (Ed25519), die Anmeldung (OPAQUE) und die Sicherungen des Servers (age) benutzen klassische Verfahren, denen genügend große Quantencomputer eines Tages gefährlich werden könnten. Und X-Wing ist noch kein fertiger Internet-Standard, sondern ein Entwurf. Welcher Baustein was aushält, steht in [SPEC 5.12](SPEC.md).
 - Eine **Sicherheitsnummer** zeigt euch, dass niemand dazwischensitzt. Dein Gerät vergleicht die Schlüssel deiner Kontakte außerdem vor jedem Brief und beim Öffnen eines Briefwechsels und schlägt Alarm, wenn etwas nicht stimmt – auch gegen den eigenen Server: Es merkt sich die Schlüssel selbst und nimmt unverschlüsselte Briefe nur von Bots an.
 - **Verkleidete Links fallen auf:** Sieht eine Adresse nur so aus wie eine bekannte – etwa mit einem kyrillischen „а“ statt „a“ –, zeigt PostEulen sie in ihrer technischen Form und mit einem Warnhinweis.
 - **Nur eine gültige Sitzung:** Dein Konto ist immer nur auf einem Gerät angemeldet. Meldet sich jemand mit deinem Passwort an, fliegst du raus – wirst du ständig ausgeloggt, obwohl du dich nirgendwo sonst anmeldest, benutzt vermutlich jemand dein Passwort. Dann sofort ändern.
@@ -61,9 +61,9 @@ Wir lassen PostEulen von außen prüfen und legen jeden Bericht vollständig in 
 | 29.12.2026 | 3.3.3 | [`audits/2026-12-29_v3.3.3_Audit_PostEulen.pdf`](audits/2026-12-29_v3.3.3_Audit_PostEulen.pdf) | 3.3.4 |
 | 16.12.2026 | 3.1.1 | [`audits/2026-12-16_v3.1.1_Audit_PostEulen.pdf`](audits/2026-12-16_v3.1.1_Audit_PostEulen.pdf) | 3.2.0 |
 
-**Ende Dezember 2026 (Version 3.3.3):** Ein zweites Review (DeepSeek V4.1 Flash, KI-gestützt), diesmal mit laufendem Server in einer VM. Ergebnis: weiterhin „ungewöhnlich sorgfältig“, keine Lücke, die sich ohne Vorbedingung aus dem Internet ausnutzen ließe – aber 30 Befunde an den Rändern, zwei davon mit hoher Priorität: Eigene Zugangsregeln für das Adminpanel, etwa eine IP-Freigabeliste, blieben wirkungslos, weil der Webserver sie nicht lesen durfte. Und wer viele Codes der Zwei-Faktor-Anmeldung gleichzeitig schickte, bekam mehr als die erlaubten fünf Versuche. **Unsere Schlüsse:** Wir haben jeden Befund selbst nachgestellt, statt ihn zu glauben. 29 stimmten und sind mit 3.3.4 behoben, entschärft oder – wo nur die Doku falsch war – richtiggestellt; einer (L-05) ließ sich nicht nachvollziehen. Beim wichtigsten hätte der vorgeschlagene Weg nicht gereicht: Selbst lesbar kam die Regel im Webserver zu spät an die Reihe – das zeigte erst der Versuch am echten Server. Der VM-Test sperrt das Adminpanel jetzt bei jeder Version wirklich und schaut nach. Offen bleibt wie bisher die Trennung der drei Oberflächen in eigene Prozesse.
+**Ende Dezember 2026 (Version 3.3.3):** Ein zweites Review (DeepSeek V4.1 Flash, KI-gestützt), diesmal mit laufendem Server in einer VM. Ergebnis: weiterhin „ungewöhnlich sorgfältig“, keine Lücke, die sich ohne Vorbedingung aus dem Internet ausnutzen ließe – aber 30 Befunde an den Rändern, zwei davon mit hoher Priorität: Eigene Zugangsregeln für das Adminpanel, etwa eine IP-Freigabeliste, blieben wirkungslos, weil der Webserver sie nicht lesen durfte. Und wer viele Codes der Zwei-Faktor-Anmeldung gleichzeitig schickte, bekam mehr als die erlaubten fünf Versuche. **Unsere Schlüsse:** Wir haben jeden Befund selbst nachgestellt, statt ihn zu glauben. 29 stimmten und sind mit 3.3.4 behoben, entschärft oder – wo nur die Doku falsch war – richtiggestellt; einer (L-05) ließ sich nicht nachvollziehen. Beim wichtigsten hätte der vorgeschlagene Weg nicht gereicht: Selbst lesbar kam die Regel im Webserver zu spät an die Reihe – das zeigte erst der Versuch am echten Server. Der VM-Test sperrt das Adminpanel jetzt bei jeder Version wirklich und schaut nach. Offen blieb damals die Trennung der Oberflächen in eigene Prozesse; **mit 3.3.5 ist sie vollzogen:** Die App der Spieler läuft in einem Prozess, Adminpanel und Kontrollzentrum zusammen in einem zweiten, mit eigenem Systembenutzer und eigener Datenbank für ihre Zugänge.
 
-**Mitte Dezember 2026 (Version 3.1.1):** Ein unabhängiges, rein lesendes Review von Code, Architektur, Betrieb und Dokumentation. Ergebnis: ein „ungewöhnlich sorgfältig und sicherheitsbewusst umgesetztes Projekt“ ohne Lücke, die sich ohne Vorbedingung direkt aus dem Internet ausnutzen ließe. Die Schwächen lagen an den Grenzen: Adminpanel, Kontrollzentrum und Spieler-App teilen sich einen Prozess; der Browser vertraute dem Server bei den Schlüsseln seiner Kontakte zu sehr; einige Hilfsdienste auf dem Server liefen breiter als nötig; dazu Fehler wie Dauerlast im Wartungsmodus und eine SPEC, die mehr Geschichte als Ist-Zustand erzählte. **Unsere Schlüsse:** Mit 3.2.0 haben wir fast alle Befunde behoben (Unix-Sockets statt offener Ports, lokale Schlüsselkopie im Browser, Klartext nur von Bots, gehärtete Hilfsdienste, Wartung, Löschung) und die SPEC auf den reinen Ist-Zustand gebracht. Die vollständige Trennung von Spieler-App und Verwaltung in eigene Prozesse ist der größte offene Punkt; das Restrisiko steht offen in SPEC 3. Gegen Rückfälle gibt es jetzt Tests für die Dokumentation selbst und feste Regeln im Bauauftrag ([`PROMPT.md`](PROMPT.md), „Externe Audits“).
+**Mitte Dezember 2026 (Version 3.1.1):** Ein unabhängiges, rein lesendes Review von Code, Architektur, Betrieb und Dokumentation. Ergebnis: ein „ungewöhnlich sorgfältig und sicherheitsbewusst umgesetztes Projekt“ ohne Lücke, die sich ohne Vorbedingung direkt aus dem Internet ausnutzen ließe. Die Schwächen lagen an den Grenzen: Adminpanel, Kontrollzentrum und Spieler-App teilen sich einen Prozess; der Browser vertraute dem Server bei den Schlüsseln seiner Kontakte zu sehr; einige Hilfsdienste auf dem Server liefen breiter als nötig; dazu Fehler wie Dauerlast im Wartungsmodus und eine SPEC, die mehr Geschichte als Ist-Zustand erzählte. **Unsere Schlüsse:** Mit 3.2.0 haben wir fast alle Befunde behoben (Unix-Sockets statt offener Ports, lokale Schlüsselkopie im Browser, Klartext nur von Bots, gehärtete Hilfsdienste, Wartung, Löschung) und die SPEC auf den reinen Ist-Zustand gebracht. Der größte offene Punkt, die Trennung von Spieler-App und Verwaltung, ist mit 3.3.5 erledigt: Adminpanel und Kontrollzentrum laufen als eigener Dienst mit eigenem Benutzer und eigener Datenbank für ihre Zugänge. Die Spieldaten erreichen weiterhin beide; das steht offen in SPEC 3. Gegen Rückfälle gibt es jetzt Tests für die Dokumentation selbst und feste Regeln im Bauauftrag ([`PROMPT.md`](PROMPT.md), „Externe Audits“).
 
 ### Gut zu wissen
 
@@ -168,7 +168,7 @@ Du willst deine eigene Eulerei aufmachen? Sehr gern. Diese Anleitung erklärt Sc
 
 Die Skripte sprechen Deutsch; Adminpanel und Bots-Kontrollzentrum lassen sich oben rechts auf Englisch umschalten. Die Befehle unten sind in jeder Sprache dieselben.
 
-Stand: **Version 3.3.4** – **Küken** dürfen in den Eulenbasar; wer eine regelmäßige **Brieffreundschaft** pflegt, darf auch verschenken und tauschen; Eulen werden **seltener krank**; dazu die Reparaturen aus dem **externen Audit** vom 29. Dezember, darunter eigene Zugangsregeln für das Adminpanel, die jetzt wirklich greifen. Alle Abhängigkeiten sind auf dem neuesten zulässigen Stand. Eine Migration; was Betreiber beachten sollten, steht in [CHANGELOG.md](CHANGELOG.md) unter „Hinweise für Betreiber“.
+Stand: **Version 3.3.5** – Neue Briefe sind **quantensicher** verschlossen, sobald beide Seiten die App einmal geöffnet haben; **Adminpanel und Kontrollzentrum** laufen als eigener Dienst mit eigenen Zugängen; im Eulenbasar darf man sich **irgendein Küken** wünschen. Alle Abhängigkeiten sind auf dem neuesten zulässigen Stand. Eine Migration; was Betreiber beachten sollten (einmal neu anmelden, eine zusätzliche Sicherungsdatei), steht in [CHANGELOG.md](CHANGELOG.md) unter „Hinweise für Betreiber“.
 
 **Kurzfassung**
 
@@ -224,9 +224,10 @@ Das Skript fragt nur das Nötigste. Alle Fragen lassen sich auch per Parameter b
    | `/opt/posteulen/releases/…` | gebaute Versionen: die laufende und die vorige (für den Rückfall); nur, was der Betrieb braucht |
    | `/opt/posteulen/staging` | Arbeitsplatz während Installation und Update (danach leer) |
    | `/opt/posteulen/current` | Verweis auf die laufende Version |
-   | `/var/lib/posteulen` | Datenbank (nur für den Dienst lesbar) und Messwerte für das Server-Dashboard |
-   | `/var/lib/posteulen-status` | Ergebnisse der Prüfungen als root (Updates, osv.dev, Einbruchsspuren); der Dienst darf sie nur lesen |
-   | `/run/posteulen` | Unix-Sockets des Backends – öffnen kann sie nur Caddy (Gruppe `posteulen-web`) |
+   | `/var/lib/posteulen` | Spieldatenbank (nur für die beiden Dienste lesbar) und Messwerte für das Server-Dashboard |
+   | `/var/lib/posteulen-panel` | Zugänge und Schalter von Adminpanel und Kontrollzentrum – für den Dienst der App unerreichbar |
+   | `/var/lib/posteulen-status` | Ergebnisse der Prüfungen als root (Updates, osv.dev, Einbruchsspuren); die Dienste dürfen sie nur lesen |
+   | `/run/posteulen`, `/run/posteulen-panel` | Unix-Sockets von App und Verwaltung – öffnen kann sie nur Caddy (Gruppe `posteulen-web`) |
    | `/var/backups/posteulen` | verschlüsselte Sicherungen; darunter `snapshots/` mit den Momentaufnahmen für den Rückfall (nur root) |
    | `/etc/posteulen` | Konfiguration und Geheimnis-Datei |
    | `/etc/posteulen/local` | eigene Anpassungen (werden nie überschrieben) |
@@ -348,11 +349,12 @@ Bots-Kontrollzentrum: anmelden, einen Bot anlegen, Wohnort und Eule einstellen, 
 
   Auch dort höchstens 7 Tage aufbewahren (`rsync --delete` erledigt das). Die unverschlüsselten Momentaufnahmen in `snapshots/` bleiben auf dem Server – sie dienen nur dem automatischen Rückfall.
 - Geheimnis-Datei und privaten Backup-Schlüssel einmalig separat und sicher aufbewahren.
-- Jede Sicherung legt zusätzlich `posteulen-onion-…tar.age` ab: die Schlüssel der drei Onion-Adressen, mit demselben Backup-Schlüssel verschlüsselt. Damit behält ein wiederhergestellter Server seine Onion-Adressen.
+- Jede Sicherung besteht aus zwei Datenbanken: `posteulen-…sqlite.age` (Spieler, Briefe, Eulen, Bots) und `posteulen-panel-…db.age` (Passwörter, Zwei-Faktor-Anmeldung und Schalter von Adminpanel und Kontrollzentrum). Geht die zweite verloren, ist das kein Drama: `sudo posteulen-cli admin-reset` und `bots-reset` geben neue Erstpasswörter.
+- Dazu kommt `posteulen-onion-…tar.age`: die Schlüssel der drei Onion-Adressen, mit demselben Backup-Schlüssel verschlüsselt. Damit behält ein wiederhergestellter Server seine Onion-Adressen.
 
 **Wiederherstellung A – auf demselben Server** (z. B. nach einem Bedienfehler): weiter mit Schritt 2 unten. Die Geheimnis-Datei ist ja noch da.
 
-**Wiederherstellung B – nach einem Totalausfall auf einem neuen Server:** Gebraucht werden die drei Dinge, die außerhalb des Servers gesichert sein sollten: `posteulen-secrets.json`, `posteulen-backup-schluessel.txt` und eine Sicherung (`posteulen-…-taeglich.sqlite.age`, dazu die gleichzeitige `posteulen-onion-…-taeglich.tar.age`). Alles per scp auf den neuen Server nach `/root` kopieren (dort kann es sonst niemand lesen) und die Befehle unten von dort aus ausführen. Eine Instanz nur im Tor-Netz stellst du genauso wieder her – mit `--tor-only` statt `--domain`.
+**Wiederherstellung B – nach einem Totalausfall auf einem neuen Server:** Gebraucht werden die drei Dinge, die außerhalb des Servers gesichert sein sollten: `posteulen-secrets.json`, `posteulen-backup-schluessel.txt` und eine Sicherung (`posteulen-…-taeglich.sqlite.age`, dazu die gleichzeitigen `posteulen-panel-…-taeglich.db.age` und `posteulen-onion-…-taeglich.tar.age`). Alles per scp auf den neuen Server nach `/root` kopieren (dort kann es sonst niemand lesen) und die Befehle unten von dort aus ausführen. Eine Instanz nur im Tor-Netz stellst du genauso wieder her – mit `--tor-only` statt `--domain`.
 
 1. **Vor** der Installation die Geheimnis-Datei zurücklegen. Das Skript übernimmt sie dann (es überschreibt sie nie) und setzt die richtigen Rechte:
 
@@ -376,7 +378,7 @@ Bots-Kontrollzentrum: anmelden, einen Bot anlegen, Wohnort und Eule einstellen, 
    sudo ./posteulen/deploy/install.sh --domain posteulen.de --backup-pubkey age1…
    ```
 
-   Bei einer Tor-only-Instanz: `sudo ./posteulen/deploy/install.sh --tor-only --backup-pubkey age1…`. Die **Erstpasswörter**, die das Skript am Ende zeigt, gelten nur, bis du im nächsten Schritt die Sicherung einspielst – danach gelten wieder deine alten Passwörter für Adminpanel und Kontrollzentrum (vergessen? `sudo posteulen-cli admin-reset` bzw. `bots-reset`).
+   Bei einer Tor-only-Instanz: `sudo ./posteulen/deploy/install.sh --tor-only --backup-pubkey age1…`. Die **Erstpasswörter**, die das Skript am Ende zeigt, gelten nur, bis du im nächsten Schritt die Sicherung der Verwaltung einspielst – danach gelten wieder deine alten Passwörter für Adminpanel und Kontrollzentrum (vergessen? `sudo posteulen-cli admin-reset` bzw. `bots-reset`).
 
    So bleiben auch alle künftigen Sicherungen mit dem bisherigen Schlüssel lesbar.
 2. Sicherung entschlüsseln und einspielen. Die entschlüsselte Datei landet dabei nur in `/root`, nie in `/tmp`:
@@ -386,13 +388,23 @@ Bots-Kontrollzentrum: anmelden, einen Bot anlegen, Wohnort und Eule einstellen, 
    sudo sh -c 'umask 077; age --decrypt --identity /root/posteulen-backup-schluessel.txt \
         --output /root/restore.sqlite /root/posteulen-JJJJMMTTTHHMMSSZ-taeglich.sqlite.age'
    sudo rm -f /var/lib/posteulen/posteulen.sqlite-wal /var/lib/posteulen/posteulen.sqlite-shm
-   sudo install -m 0600 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
+   sudo install -m 0660 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
    sudo rm /root/restore.sqlite
+   ```
+
+   Bei B gehören die alten Zugänge der Verwaltung dazu (bei A nur, wenn du auch sie zurückdrehen willst; Sicherungen von vor 3.3.5 haben diese Datei nicht):
+
+   ```bash
+   sudo sh -c 'umask 077; age --decrypt --identity /root/posteulen-backup-schluessel.txt \
+        --output /root/panel.sqlite /root/posteulen-panel-JJJJMMTTTHHMMSSZ-taeglich.db.age'
+   sudo sh -c 'rm -f /var/lib/posteulen-panel/panel.sqlite-*'
+   sudo install -m 0600 -o posteulen-panel -g posteulen-panel /root/panel.sqlite /var/lib/posteulen-panel/panel.sqlite
+   sudo rm /root/panel.sqlite
    ```
 
    Bei A liegt die Sicherung in `/var/backups/posteulen/`; den Pfad entsprechend anpassen und den Schlüssel danach wieder vom Server löschen.
 
-3. Prüfen und starten (`migrate` ist nur nötig, wenn die Sicherung älter als die Version ist):
+3. Prüfen und starten (`migrate` bringt beide Datenbanken auf den Stand der Version; ist nichts zu tun, schadet es nicht):
 
    ```bash
    sudo posteulen-cli migrate
@@ -454,7 +466,7 @@ Nur für eigene, bewusst unsignierte Stände (z. B. ein Fork mit eigenen Tags) l
 
 **Kein Rückschritt:** `posteulen-update` spielt keine Version ein, die älter ist als die installierte – auch dann nicht, wenn sie echt signiert ist. Ein altes Tag enthält inzwischen behobene Lücken; wer das Repository manipuliert, könnte es sonst als „neueste Version“ unterschieben. Der Weg zurück ist `--rollback` (siehe unten); nur wer es wirklich will, erzwingt eine ältere Version mit `--allow-downgrade`.
 
-Wenn ein Update schiefgeht: Das Skript kehrt automatisch zur vorherigen Version zurück und spielt die unmittelbar davor gemachte Momentaufnahme der Datenbank ein. Es erklärt, was passiert ist. Den Fehler bitte mit der Ausgabe von `journalctl -u posteulen -n 100` melden.
+Wenn ein Update schiefgeht: Das Skript kehrt automatisch zur vorherigen Version zurück und spielt die unmittelbar davor gemachte Momentaufnahme der Datenbank ein. Es erklärt, was passiert ist. Den Fehler bitte mit der Ausgabe von `journalctl -u posteulen -u posteulen-panel -n 100` melden.
 
 Nachträglich zurück zur vorigen Version (alles, was seit dem Update entstanden ist, geht verloren!):
 
@@ -481,12 +493,15 @@ Für Arbeiten, bei denen niemand stören soll (etwa ein Umzug auf einen anderen 
 ### 7. Logs und häufige Fehler
 
 ```bash
-journalctl -u posteulen -n 100    # Backend
+journalctl -u posteulen -n 100    # App der Spieler
+journalctl -u posteulen-panel -n 100 # Adminpanel und Kontrollzentrum
 journalctl -u caddy -n 100        # Webserver/HTTPS
 journalctl -u tor@posteulen -n 50 # Tor (Onion-Dienst)
 journalctl -u posteulen-stats -n 20 # Messwerte des Server-Dashboards
-systemctl status posteulen
+systemctl status posteulen posteulen-panel
 ```
+
+Starten, anhalten und neu starten musst du immer nur `posteulen`; `posteulen-panel` macht alles mit.
 
 Die Logs enthalten bewusst keine IP-Adressen, keine Namen und keine Inhalte. Die Eulen schweigen ebenfalls.
 

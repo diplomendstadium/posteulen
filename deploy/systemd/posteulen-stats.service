@@ -34,4 +34,5 @@ RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
-UMask=0077
+# v3.3.5: Das Adminpanel liest die Messwerte über die Gruppe.
+UMask=0027

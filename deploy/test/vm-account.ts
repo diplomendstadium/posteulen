@@ -17,6 +17,13 @@ import {
 } from '../../shared/src/crypto/keypackage.ts';
 import { fromBase64Url, toBase64Url } from '../../shared/src/crypto/encoding.ts';
 import type { IdentityKeys } from '../../shared/src/crypto/keypackage.ts';
+import {
+  deriveKemKeys,
+  signKemKey,
+  verifiedKemKey,
+  type KemKeys,
+  type KemRecord,
+} from '../../shared/src/crypto/kem.ts';
 
 const BASE = process.env['POSTEULEN_TEST_BASE'] ?? 'https://posteulen.test';
 // v1.4.2: the onion site is reached on its local listener (port in BASE), the origin stays the
@@ -78,10 +85,24 @@ async function loginStart(userName: string, userPassword: string) {
   return { start, first };
 }
 
-async function loginAs(
-  userName: string,
-  userPassword: string,
-): Promise<{ userId: string; identity: IdentityKeys }> {
+interface Me {
+  userId: string;
+  identity: IdentityKeys;
+  kem: KemKeys;
+}
+
+/** v3.3.5: like the app after a login – the X-Wing key is derived and handed in (SPEC 5.12). */
+async function withKem(userId: string, identity: IdentityKeys, vaultKey: Uint8Array): Promise<Me> {
+  const kem = await deriveKemKeys(vaultKey);
+  await call(
+    'PUT',
+    '/api/account/kem-key',
+    await signKemKey(userId, identity.ed25519Secret, kem.publicKey),
+  );
+  return { userId, identity, kem };
+}
+
+async function loginAs(userName: string, userPassword: string): Promise<Me> {
   cookie = '';
   const { start, first } = await loginStart(userName, userPassword);
   if (first.status !== 'ok') throw new Error(`login start: ${first.status}`);
@@ -100,7 +121,7 @@ async function loginAs(
     ed25519: fromBase64Url(done.ed25519Public),
     x25519: fromBase64Url(done.x25519Public),
   });
-  return { userId: done.userId, identity: unlocked.identity };
+  return withKem(done.userId, unlocked.identity, unlocked.vaultKey);
 }
 
 async function registerAs(userName: string, userPassword: string): Promise<string> {
@@ -126,6 +147,7 @@ async function registerAs(userName: string, userPassword: string): Promise<strin
     // Same home as the first account: the owl arrives at once (no hours of flight in the VM).
     home: { lat: 52.52, lon: 13.4 },
   });
+  await withKem(first.userId, account.identity, account.vaultKey);
   return first.userId;
 }
 
@@ -156,7 +178,7 @@ if (command === 'letters-setup') {
   const prepared = await call<{
     token: string;
     letters: { letterId: string; sentAt: number }[];
-    keys: { x25519: string }[];
+    keys: { ed25519: string; x25519: string; kem: KemRecord | null }[];
   }>('POST', '/api/letters/prepare', {
     recipients: [secondId],
     parchment: 'small',
@@ -164,7 +186,9 @@ if (command === 'letters-setup') {
   });
   const letter = prepared.letters[0];
   const key = prepared.keys[0];
-  if (!letter || !key) throw new Error('prepare');
+  if (!letter || !key?.kem) throw new Error('prepare');
+  const recipientKem = await verifiedKemKey(secondId, fromBase64Url(key.ed25519), key.kem);
+  if (!recipientKem) throw new Error('X-Wing-Schlüssel ungültig');
   const sealed = await sealLetter(
     {
       letterId: letter.letterId,
@@ -179,6 +203,8 @@ if (command === 'letters-setup') {
       senderEd25519Secret: first.identity.ed25519Secret,
       senderX25519Public: first.identity.x25519Public,
       recipientX25519Public: fromBase64Url(key.x25519),
+      senderKemPublic: first.kem.publicKey,
+      recipientKemPublic: recipientKem,
     },
   );
   await call('POST', '/api/letters/send', {
@@ -195,14 +221,12 @@ if (command === 'letters-setup') {
   console.log('Brief verschickt');
 } else if (command === 'letters-check') {
   const { openLetter } = await import('../../shared/src/crypto/letter.ts');
-  const open = async (
-    me: { userId: string; identity: IdentityKeys },
-    peer: string,
-    signer: Uint8Array,
-  ): Promise<string | null> => {
+  const { wrapFormat } = await import('../../shared/src/crypto/hpke.ts');
+  const open = async (me: Me, peer: string, signer: Uint8Array): Promise<string | null> => {
     const { letters } = await call<{ letters: Item[] }>('GET', `/api/chats/${peer}/letters`);
     const item = letters[0];
     if (!item) return null;
+    if (wrapFormat(fromBase64Url(item.wrap)) !== 'hybrid') throw new Error('Brief ohne X-Wing');
     const result = await openLetter({
       server: {
         letterId: item.id,
@@ -216,6 +240,7 @@ if (command === 'letters-setup') {
       ownUserId: me.userId,
       ownX25519Secret: me.identity.x25519Secret,
       ownX25519Public: me.identity.x25519Public,
+      ownKem: me.kem,
       senderEd25519Publics: [signer],
       ciphertext: fromBase64Url(item.ciphertext),
       wrap: fromBase64Url(item.wrap),

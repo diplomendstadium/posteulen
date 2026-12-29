@@ -48,6 +48,18 @@ export interface UpdateNote extends LongMessage {
 
 export const UPDATE_NOTES: readonly UpdateNote[] = [
   {
+    version: '3.3.5',
+    title: 'Ein Schloss für übermorgen: Version 3.3.5',
+    paragraphs: [
+      'Der Schlosser war da und hat an die Zukunft gedacht:',
+      '• Briefe bekommen ein zweites, neues Schloss. Es soll auch dann noch halten, wenn eines Tages Quantencomputer an alten Schlössern rütteln. Du musst nichts tun: Sobald du und dein Kontakt die App nach dem Update einmal geöffnet habt, ist jeder neue Brief zwischen euch damit verschlossen. Bis dahin sagt dir ein kleiner Hinweis beim Schreiben, wer noch fehlt.',
+      '• Eure Sicherheitsnummern bleiben dieselben, und alle bisherigen Briefe bleiben lesbar.',
+      '• Im Eulenbasar darfst du dir jetzt einfach irgendein Küken wünschen. Art und Geschlecht sind dir dann schnuppe, Hauptsache flauschig.',
+      '• Hinter den Kulissen hat die Verwaltung des Eulenturms ein eigenes Zimmer mit eigener Tür bekommen. Davon merkst du nichts, außer dass wir noch ruhiger schlafen.',
+      'Guten Flug und ein gutes neues Jahr!',
+    ],
+  },
+  {
     version: '3.3.4',
     title: 'Küken auf dem Markt: Version 3.3.4',
     paragraphs: [
@@ -737,6 +749,18 @@ export const DONATION_TEXTS_EN: readonly LongMessage[] = [
 
 /** English update notes (v0.4), same versions as UPDATE_NOTES. */
 export const UPDATE_NOTES_EN: readonly UpdateNote[] = [
+  {
+    version: '3.3.5',
+    title: 'A lock for the day after tomorrow: version 3.3.5',
+    paragraphs: [
+      'The locksmith came by and thought of the future:',
+      '• Letters get a second, new lock. It is meant to hold even if quantum computers rattle at old locks one day. There is nothing for you to do: as soon as you and your contact have opened the app once after the update, every new letter between you is locked with it. Until then a small note tells you while writing who is still missing.',
+      '• Your safety numbers stay the same, and all letters so far stay readable.',
+      '• In the owl bazaar you may now simply wish for any chick. Species and sex do not matter then, as long as it is fluffy.',
+      '• Behind the scenes, the office of the owl tower has moved into a room of its own with a door of its own. You will not notice, except that we sleep even better.',
+      'Fair winds and a happy new year!',
+    ],
+  },
   {
     version: '3.3.4',
     title: 'Chicks at the market: version 3.3.4',

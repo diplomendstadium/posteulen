@@ -7,7 +7,8 @@ import { christmasAt } from '../letters/season.ts';
 import { LETTER, TIME } from '@posteulen/shared/constants.ts';
 import { isBotId, lastLetterDay, playerBot } from '../bots/registry.ts';
 import { fromBase64Url, toBase64Url } from '@posteulen/shared/crypto/encoding.ts';
-import { WRAPPED_KEY_BYTES } from '@posteulen/shared/crypto/hpke.ts';
+import { wrapFormat } from '@posteulen/shared/crypto/hpke.ts';
+import type { KemRecord } from '@posteulen/shared/crypto/kem.ts';
 import { ciphertextBytes } from '@posteulen/shared/crypto/letter.ts';
 import { canCarry, maxRecipients, type Load } from '@posteulen/shared/game/owls.ts';
 import {
@@ -16,6 +17,7 @@ import {
   LOAN_REF_PREFIX,
 } from '@posteulen/shared/schemas/owls.ts';
 import type { Context, TransportToken } from '../context.ts';
+import { hasKemKey, kemKeyOf } from '../accounts/kem.ts';
 import { HttpError } from '../http/errors.ts';
 import { randomId, utcDay } from '../security/ids.ts';
 import { recipientProblem } from '../contacts/model.ts';
@@ -247,7 +249,7 @@ export function checkSchedule(
 export function publicKeys(
   ctx: Context,
   userIds: readonly string[],
-): { userId: string; ed25519: string; x25519: string }[] {
+): { userId: string; ed25519: string; x25519: string; kem: KemRecord | null }[] {
   return userIds.map((userId) => {
     const row = ctx.db.get<{ x25519_pub: Uint8Array; ed25519_pub: Uint8Array }>(
       'SELECT x25519_pub, ed25519_pub FROM users WHERE id = ?',
@@ -257,12 +259,24 @@ export function publicKeys(
       userId,
       ed25519: toBase64Url(row?.ed25519_pub ?? new Uint8Array()),
       x25519: toBase64Url(row?.x25519_pub ?? new Uint8Array()),
+      // v3.3.5: the signed X-Wing key, null while the account has none (SPEC 5.12).
+      kem: kemKeyOf(ctx, userId),
     };
   });
 }
 
-export function newLetters(recipients: readonly string[], now: number): TransportToken['letters'] {
-  return recipients.map((recipientId) => ({ recipientId, letterId: randomId(), sentAt: now }));
+export function newLetters(
+  ctx: Context,
+  recipients: readonly string[],
+  now: number,
+): TransportToken['letters'] {
+  return recipients.map((recipientId) => ({
+    recipientId,
+    letterId: randomId(),
+    sentAt: now,
+    // v3.3.5: what the sender is told now decides which wrapping is accepted later (SPEC 5.12).
+    hybrid: hasKemKey(ctx, recipientId),
+  }));
 }
 
 export interface EncryptedItem {
@@ -283,6 +297,7 @@ export interface CheckedLetter {
 
 /** Exactly the prepared letters, with exact lengths per parchment (SPEC 5.9). */
 export function checkLetters(
+  ctx: Context,
   token: TransportToken,
   items: readonly EncryptedItem[],
 ): CheckedLetter[] {
@@ -304,9 +319,13 @@ export function checkLetters(
     const wrapSender = fromBase64Url(item.wrapSender);
     if (ciphertext.length !== ciphertextBytes(token.parchment))
       throw new HttpError(400, 'bad_request');
-    if (wrapRecipient.length !== WRAPPED_KEY_BYTES || wrapSender.length !== WRAPPED_KEY_BYTES) {
+    // v3.3.5 (SPEC 5.12): X-Wing for everyone who has such a key, X25519 alone only without one.
+    const forRecipient = wrapFormat(wrapRecipient);
+    const forSender = wrapFormat(wrapSender);
+    if (forRecipient !== (meta.hybrid ? 'hybrid' : 'classic') || forSender === null)
       throw new HttpError(400, 'bad_request');
-    }
+    if (forSender === 'classic' && hasKemKey(ctx, token.senderId))
+      throw new HttpError(400, 'bad_request');
     return { ...meta, ciphertext, wrapRecipient, wrapSender };
   });
   const order = token.letters.map((letter) => letter.letterId);

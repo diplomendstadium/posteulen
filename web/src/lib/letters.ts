@@ -13,6 +13,8 @@ import {
   whenVaultSynced,
 } from './vault.svelte.ts';
 import { plaintextAccepted } from './letter-reports.ts';
+import { ownKemKeys } from './own-kem.ts';
+import type { ServerKeys } from './vault-core.ts';
 
 export interface ApiLetter {
   readonly id: string;
@@ -61,7 +63,7 @@ export interface ShownLetter extends ApiLetter {
 export interface PreparedLetters {
   readonly token: string;
   readonly letters: readonly { recipientId: string; letterId: string; sentAt: number }[];
-  readonly keys: readonly { userId: string; ed25519: string; x25519: string }[];
+  readonly keys: readonly (ServerKeys & { readonly userId: string })[];
 }
 
 export type Prepared = PreparedLetters;
@@ -118,6 +120,7 @@ export async function sealFor(
     import('@posteulen/shared/crypto/letter.ts'),
     import('@posteulen/shared/crypto/encoding.ts'),
   ]);
+  const ownKem = await ownKemKeys(own);
   assertCurrent(context);
   const items: SealedItem[] = [];
   for (const letter of prepared.letters) {
@@ -137,6 +140,9 @@ export async function sealFor(
         senderEd25519Secret: own.ed25519Secret,
         senderX25519Public: own.x25519Public,
         recipientX25519Public: fromBase64Url(recipientKey.x25519),
+        senderKemPublic: ownKem.publicKey,
+        // Null only if this contact never had an X-Wing key – `keysMatch` made sure (SPEC 5.12).
+        recipientKemPublic: recipientKey.kem ? fromBase64Url(recipientKey.kem.publicKey) : null,
       },
       style,
     );
@@ -211,6 +217,7 @@ export async function loadConversation(
     import('@posteulen/shared/crypto/letter.ts'),
     import('@posteulen/shared/crypto/encoding.ts'),
   ]);
+  const ownKem = await ownKemKeys(ownKeys);
   assertCurrent(context);
   const { letters, christmasPaper, older } = await api<{
     letters: ApiLetter[];
@@ -284,6 +291,7 @@ export async function loadConversation(
       ownUserId: me,
       ownX25519Secret: ownKeys.x25519Secret,
       ownX25519Public: ownKeys.x25519Public,
+      ownKem,
       senderEd25519Publics: signers,
       ciphertext: fromBase64Url(letter.ciphertext),
       wrap: fromBase64Url(letter.wrap),

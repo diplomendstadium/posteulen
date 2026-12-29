@@ -123,6 +123,8 @@ async function send(
       'Hallo!',
       {
         senderEd25519Secret: from.identity.ed25519Secret,
+        senderKemPublic: null,
+        recipientKemPublic: null,
         senderX25519Public: from.identity.x25519Public,
         recipientX25519Public: to.find((who) => who.id === letter.recipientId)!.identity
           .x25519Public,
@@ -661,14 +663,14 @@ describe('Caddyfile (SPEC 16.2, 16.5)', () => {
 
 it('M-05: the switches of the panels reach the server scripts', () => {
   const files = app.config.torPanelSwitchFiles;
-  setPanelTorEnabled(app.ctx, 'admin', false);
+  setPanelTorEnabled(app.panelCtx, 'admin', false);
   expect(fs.readFileSync(files.admin, 'utf8')).toBe('off\n');
   expect(fs.readFileSync(files.bots, 'utf8')).toBe('on\n');
   // The main switch leaves them alone: switched on again, each panel is as it was.
-  setTorEnabled(app.ctx, false);
-  setTorEnabled(app.ctx, true);
+  setTorEnabled(app.panelCtx, false);
+  setTorEnabled(app.panelCtx, true);
   expect(fs.readFileSync(files.admin, 'utf8')).toBe('off\n');
-  setPanelTorEnabled(app.ctx, 'admin', true);
+  setPanelTorEnabled(app.panelCtx, 'admin', true);
   expect(fs.readFileSync(files.admin, 'utf8')).toBe('on\n');
 });
 
@@ -676,16 +678,16 @@ it('M-05: a switch changed while the helper runs is not lost', () => {
   const { torApplyFile, torPanelSwitchFiles } = app.config;
   // The helper has taken the last request and is still at work …
   fs.rmSync(torApplyFile, { force: true });
-  setPanelTorEnabled(app.ctx, 'admin', false);
+  setPanelTorEnabled(app.panelCtx, 'admin', false);
   // … then the change asks for another run; without a change there is none.
   expect(fs.existsSync(torApplyFile)).toBe(true);
   expect(fs.readFileSync(torPanelSwitchFiles.admin, 'utf8')).toBe('off\n');
   fs.rmSync(torApplyFile);
-  setPanelTorEnabled(app.ctx, 'admin', false);
+  setPanelTorEnabled(app.panelCtx, 'admin', false);
   expect(fs.existsSync(torApplyFile)).toBe(false);
   // systemd looks at an existing file again after each run; watched files it would miss.
   const unit = read('deploy/systemd/posteulen-tor.path');
-  expect(unit).toContain(`PathExists=/var/lib/posteulen/${path.basename(torApplyFile)}\n`);
+  expect(unit).toContain(`PathExists=/var/lib/posteulen-panel/${path.basename(torApplyFile)}\n`);
   expect(unit).not.toMatch(/^Path(Modified|Changed)=/m);
   // The request goes before the switches are read, never after.
   const apply = read('deploy/tor.sh').split('cmd_apply() {')[1]!;
@@ -729,7 +731,7 @@ it('M-13: findings taken over are kept in a file of root and listed without the 
   );
   fs.writeFileSync(path.join(dir, 'accept'), 'aaaaaaaaaaaa\n');
   const result = bash(
-    `as_service() { "$@"; }; logger() { :; }; ioc_write_state() { :; }
+    `as_panel() { "$@"; }; logger() { :; }; ioc_write_state() { :; }
      ioc_accept "$1" "$1/accept"; ioc_list "$1"`,
     dir,
   );

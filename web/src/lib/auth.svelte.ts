@@ -16,6 +16,7 @@ import {
 } from './context.ts';
 import { announceAuthChange, onAuthChangedElsewhere } from './auth-sync.ts';
 import { solveCaptcha } from './captcha.ts';
+import { ownKemKeys } from './own-kem.ts';
 import type { Language } from '@posteulen/shared/i18n.ts';
 import type { OwlOrder } from '@posteulen/shared/game/owl-order.ts';
 import { i18n } from './i18n.svelte.ts';
@@ -65,6 +66,8 @@ export interface Profile {
   readonly hidePaidCare?: boolean;
   /** v1.5.1: the planned delivery is switched on (SPEC 8.4, 8.10). */
   readonly scheduledDelivery?: boolean;
+  /** v3.3.5: the server has the X-Wing key of this account (SPEC 5.12). */
+  readonly kemKey?: boolean;
   /** v3.3.1: the order of one's own owls (SPEC 8.10). */
   readonly owlOrder?: OwlOrder;
   /** v1.3.1: special status set by the admin – unlimited gold (SPEC 9.1.7). */
@@ -183,7 +186,24 @@ function publish(profile: Profile, keys: LocalKeys): AccountContext {
   const context = beginContext(profile.id);
   account.profile = profile;
   account.keys = keys;
+  if (profile.kemKey === false) void announceKemKey(context, keys).catch(() => undefined);
   return context;
+}
+
+/**
+ * SPEC 5.12: hands in the signed X-Wing key of this account – once, at the first start of the app
+ * after a registration or the update that brought these keys. No new login is needed. If it fails
+ * (offline), the next start tries again; until then contacts keep to X25519.
+ */
+async function announceKemKey(context: AccountContext, keys: LocalKeys): Promise<void> {
+  const own = await ownKemKeys(keys);
+  const { signKemKey } = await import('@posteulen/shared/crypto/kem.ts');
+  const record = await signKemKey(keys.userId, keys.ed25519Secret, own.publicKey);
+  if (!isCurrent(context)) return;
+  const { profile } = await api<{ profile: Profile }>('PUT', '/api/account/kem-key', record, {
+    context,
+  });
+  setProfile(context, profile);
 }
 
 /** Stores a newer profile of the same account (never one of another account or context). */

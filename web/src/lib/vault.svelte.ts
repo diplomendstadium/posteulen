@@ -7,7 +7,7 @@ import type { KeySet } from '@posteulen/shared/crypto/vault.ts';
 import { api } from './api.ts';
 import { account, onSignOut } from './auth.svelte.ts';
 import { currentContext, requireContext, type AccountContext } from './context.ts';
-import { createVault, type ServerKeys, type VaultState } from './vault-core.ts';
+import { createVault, type ServerKeys, type VaultContact, type VaultState } from './vault-core.ts';
 import { loadVaultCopy, saveVaultCopy } from './crypto/keystore.ts';
 
 export type { StoredEntry } from './vault-core.ts';
@@ -25,6 +25,12 @@ const core = createVault({
   state: vault,
   api,
   crypto: vaultCrypto,
+  checkKem: async (userId, ed25519, record) =>
+    (await import('@posteulen/shared/crypto/kem.ts')).checkedKemFingerprint(
+      userId,
+      ed25519,
+      record,
+    ),
   keysFor: (context) => {
     const keys = account.keys;
     const profile = account.profile;
@@ -45,7 +51,7 @@ export function loadVault(context: AccountContext = requireContext()): Promise<v
 }
 
 export function syncVault(
-  contacts: readonly { userId: string }[],
+  contacts: readonly VaultContact[],
   context: AccountContext = requireContext(),
 ): Promise<void> {
   return core.syncVault(context, contacts);
@@ -60,6 +66,14 @@ export function whenVaultSynced(
 
 export function currentKeySet(contactId: string): KeySet | undefined {
   return core.currentKeySet(contactId);
+}
+
+/**
+ * SPEC 5.12: whether letters to this contact are wrapped with X-Wing. False until the contact has
+ * opened the app once since these keys exist – then the app says so instead of staying silent.
+ */
+export function quantumSafe(contactId: string): boolean {
+  return core.currentKeySet(contactId)?.kem !== undefined;
 }
 
 export function keysMatch(

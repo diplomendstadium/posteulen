@@ -4,22 +4,24 @@
  */
 import type { ServerResponse } from 'node:http';
 
-export type Topic =
-  | 'chats'
-  | 'contacts'
-  | 'news'
-  | 'system'
-  | 'profile'
-  | 'push'
-  | 'owls'
-  | 'finance'
-  | 'map'
+export const TOPICS = [
+  'chats',
+  'contacts',
+  'news',
+  'system',
+  'profile',
+  'push',
+  'owls',
+  'finance',
+  'map',
   /** v0.7.2: an own owl came home (overlay). */
-  | 'homecomings'
+  'homecomings',
   /** v0.8.2: timed banners of the admin. */
-  | 'banners'
+  'banners',
   /** v2.0.2: a maintenance was announced, changed or begins (SPEC 13 item 17). */
-  | 'maintenance';
+  'maintenance',
+] as const;
+export type Topic = (typeof TOPICS)[number];
 
 const MAX_PER_USER = 3;
 const HEARTBEAT_MS = 25_000;

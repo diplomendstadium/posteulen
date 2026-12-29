@@ -8,7 +8,7 @@ import { SECURITY, TIME } from '@posteulen/shared/constants.ts';
 import { Base64Url } from '@posteulen/shared/schemas/common.ts';
 import { LoginGuard, RateLimiter } from '../src/security/limits.ts';
 import { logError } from '../src/ops/error-log.ts';
-import { setInitialAdminPassword } from '../src/admin/admin-auth.ts';
+import { prunePanelSessions, setInitialAdminPassword } from '../src/admin/admin-auth.ts';
 import { utcDay } from '../src/security/ids.ts';
 import {
   ADMIN_ORIGIN,
@@ -306,7 +306,7 @@ describe('server (v0.6.1)', () => {
 
     // The admin panel gets count and last time.
     const admin = new Agent(app.adminApi, ADMIN_ORIGIN);
-    const initial = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const initial = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     const start = client.startLogin(initial);
     const first = await admin.json<{ attemptId: string; loginResponse: string }>(
       'POST',
@@ -318,7 +318,7 @@ describe('server (v0.6.1)', () => {
       attemptId: first.body.attemptId,
       finishLoginRequest: done.finishRequest,
     });
-    app.db.run('UPDATE admin SET must_change_password = 0');
+    app.panelDb.run('UPDATE admin SET must_change_password = 0');
     const list = await admin.json<{ entries: { count: number; lastAt: number }[] }>(
       'GET',
       '/api/errors',
@@ -337,7 +337,7 @@ describe('server (v0.6.1)', () => {
       old,
       old,
     );
-    app.db.run(
+    app.panelDb.run(
       "INSERT INTO admin_sessions (token_hash, created_at, last_used_at) VALUES (x'01', ?, ?)",
       app.clock.now - 9 * TIME.HOUR,
       app.clock.now - 9 * TIME.HOUR,
@@ -348,7 +348,9 @@ describe('server (v0.6.1)', () => {
     app.clock.now = at;
     app.ctx.queue.runDue();
     expect(app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM sessions')?.n).toBe(1);
-    expect(app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM admin_sessions')?.n).toBe(0);
+    // v3.3.5: the panel process prunes its own sessions (at every start and once an hour).
+    prunePanelSessions(app.panelDb, app.clock.now);
+    expect(app.panelDb.get<{ n: number }>('SELECT COUNT(*) AS n FROM admin_sessions')?.n).toBe(0);
     // Paul's current session still works.
     expect((await paul.agent.json('GET', '/api/sync')).status).toBe(200);
   });

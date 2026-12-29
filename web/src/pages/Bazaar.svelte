@@ -55,13 +55,20 @@
 
   const sexText = (sex: Sex): string => (sex === 'f' ? t.bazaar.female : t.bazaar.male);
   const wishText = (wish: BazaarWish): string =>
-    fill(t.bazaar.wanted, {
-      wish: `${wish.species ? speciesName(wish.species) : t.bazaar.anySpecies}, ${
-        wish.sex ? sexText(wish.sex) : t.bazaar.anySex
-      }, ${
-        wish.age === null ? t.bazaar.anyAge : wish.age === 'chick' ? t.bazaar.chick : t.bazaar.adult
-      }`,
-    });
+    // v3.3.5: a chick, whatever its species and sex.
+    wish.species === null && wish.sex === null && wish.age === 'chick'
+      ? fill(t.bazaar.wanted, { wish: t.bazaar.anyChick })
+      : fill(t.bazaar.wanted, {
+          wish: `${wish.species ? speciesName(wish.species) : t.bazaar.anySpecies}, ${
+            wish.sex ? sexText(wish.sex) : t.bazaar.anySex
+          }, ${
+            wish.age === null
+              ? t.bazaar.anyAge
+              : wish.age === 'chick'
+                ? t.bazaar.chick
+                : t.bazaar.adult
+          }`,
+        });
   /** An owl or (v3.3.4) a chick on offer: species and sex. */
   const offeredText = (item: { species: string; sex: Sex; isChick: boolean }): string =>
     fill(item.isChick ? t.bazaar.offeredChick : t.bazaar.offered, {
@@ -164,7 +171,7 @@
 
   async function save(): Promise<void> {
     if (busy || !editing || !formOwl) return;
-    if (!formSpecies && !formSex) {
+    if (!formSpecies && !formSex && formAge !== 'chick') {
       formError = t.bazaar.formNeedWish;
       return;
     }

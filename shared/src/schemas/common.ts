@@ -18,3 +18,6 @@ export const Base64Url = (min: number, max: number) =>
 export const Id = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{22}$/));
 
 export const ShortText = (max: number) => v.pipe(v.string(), v.maxLength(max));
+
+/** A wrapped letter key (SPEC 5.12): 80 bytes with X25519 alone or 1,169 bytes with X-Wing. */
+export const WrappedKey = v.union([Base64Url(107, 107), Base64Url(1559, 1559)]);

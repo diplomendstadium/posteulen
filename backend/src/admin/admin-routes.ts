@@ -100,7 +100,7 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: Context): void {
           severity: 'error',
           what: 'Die bestätigten Funde konnten nicht an den Server weitergegeben werden.',
           cause: error instanceof Error ? error.message : 'Unbekannter Fehler.',
-          action: `Rechte von ${ctx.config.dataDir} prüfen und erneut bestätigen.`,
+          action: `Rechte von ${ctx.config.panelDir} prüfen und erneut bestätigen.`,
         },
         ctx.now(),
       );

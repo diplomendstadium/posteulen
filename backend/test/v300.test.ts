@@ -62,6 +62,8 @@ async function sendLetter(owlId: string) {
   };
   const sealed = await sealLetter(meta, 'Hallo!', {
     senderEd25519Secret: anna.identity.ed25519Secret,
+    senderKemPublic: null,
+    recipientKemPublic: null,
     senderX25519Public: anna.identity.x25519Public,
     recipientX25519Public: ben.identity.x25519Public,
   });

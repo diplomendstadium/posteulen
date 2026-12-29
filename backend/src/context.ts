@@ -61,6 +61,11 @@ export interface ReauthToken {
 export interface Context {
   readonly config: Config;
   readonly db: Database;
+  /**
+   * v3.3.5: access data and switches of the panels (SPEC 3). Only in the panel process; use
+   * `panelStore(ctx)`.
+   */
+  readonly panelDb: Database | undefined;
   readonly secrets: Secrets;
   readonly keys: {
     readonly fakeCredential: Uint8Array;
@@ -122,6 +127,12 @@ export interface Context {
   maintenance: import('./ops/maintenance.ts').Maintenance;
 }
 
+/** The database of the panel process – a programming error anywhere else. */
+export function panelStore(ctx: Context): Database {
+  if (!ctx.panelDb) throw new Error('only the panel process has the access data');
+  return ctx.panelDb;
+}
+
 /** A prepared transport (letter, gold, gift), valid for 5 minutes (SPEC Anhang L.4). */
 export interface TransportToken {
   readonly senderId: string;
@@ -147,6 +158,8 @@ export interface TransportToken {
     readonly recipientId: string;
     readonly letterId: string;
     readonly sentAt: number;
+    /** v3.3.5: the recipient has an X-Wing key – the letter key must be wrapped with it (5.12). */
+    readonly hybrid: boolean;
   }[];
   readonly gold: number;
   /** v0.7: rest at each recipient (hours, letters between people only). */
@@ -188,6 +201,8 @@ export async function createContext(
   db: Database,
   secrets: Secrets,
   options: ContextOptions = {},
+  /** v3.3.5: the panel process – its database and the way to the app (`events/signals.ts`). */
+  panel?: { readonly db: Database; readonly hub: EventHub; readonly queue: EventQueue },
 ): Promise<Context> {
   const landMask = new Uint8Array(fs.readFileSync(LAND_MASK_FILE));
   if (landMask.length !== MASK_BYTES) throw new Error('land mask has the wrong size');
@@ -198,6 +213,7 @@ export async function createContext(
   return {
     config,
     db,
+    panelDb: panel?.db,
     secrets,
     keys: {
       fakeCredential: await deriveServerKey(secrets, SERVER_CONTEXTS.FAKE_CREDENTIAL),
@@ -245,8 +261,8 @@ export async function createContext(
     twoFactorSetups: new Ephemeral(),
     twoFactorTickets: new Ephemeral(),
     letterTokens: new Ephemeral(),
-    hub: new EventHub(),
-    queue: new EventQueue(db, now),
+    hub: panel?.hub ?? new EventHub(),
+    queue: panel?.queue ?? new EventQueue(db, now),
     push: undefined as unknown as PushService,
     ai: options.aiClient ?? openAiClient,
     botReplies: undefined as unknown as import('./bots/replies.ts').BotReplies,

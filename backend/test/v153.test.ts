@@ -60,8 +60,8 @@ async function panelLogin(agent: Agent, password: string): Promise<void> {
 }
 
 async function adminAgent(): Promise<Agent> {
-  const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
-  app.db.run('UPDATE admin SET must_change_password = 0');
+  const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
+  app.panelDb.run('UPDATE admin SET must_change_password = 0');
   const admin = new Agent(app.adminApi, ADMIN_ORIGIN);
   await panelLogin(admin, password);
   return admin;
@@ -69,13 +69,13 @@ async function adminAgent(): Promise<Agent> {
 
 async function centreAgent(): Promise<{ centre: Agent; password: string }> {
   const password = await setInitialAdminPassword(
-    app.db,
+    app.panelDb,
     app.secrets.opaqueServerSetup,
     'bots_admin',
   );
   const centre = new Agent(app.botsApi, BOTS_ORIGIN);
   await panelLogin(centre, password);
-  app.db.run('UPDATE bots_admin SET must_change_password = 0');
+  app.panelDb.run('UPDATE bots_admin SET must_change_password = 0');
   return { centre, password };
 }
 
@@ -122,7 +122,7 @@ describe('changing an event that ran needs the password (SPEC 10.8)', () => {
     ).body.id;
     advanceTo(app, app.clock.now + 2 * TIME.HOUR);
     await app.ctx.centralBots.idle();
-    app.db.run('UPDATE bots_admin_sessions SET last_used_at = ?', app.clock.now);
+    app.panelDb.run('UPDATE bots_admin_sessions SET last_used_at = ?', app.clock.now);
     const changed = { de: { ...texts.de, first: 'Neu!' }, en: texts.en };
     const edit = (token: unknown) =>
       centre.json('PUT', `/api/bots/${bot}/events/${event}/content`, {
@@ -229,7 +229,7 @@ describe('admin info for up to three players (SPEC 13 item 16)', () => {
       expect.objectContaining({ name: 'Dora' }),
     ]);
     // Only for the admin.
-    app.db.run('UPDATE admin_sessions SET last_used_at = ?', app.clock.now);
+    app.panelDb.run('UPDATE admin_sessions SET last_used_at = ?', app.clock.now);
     expect(
       (await new Agent(app.adminApi, ADMIN_ORIGIN).json('GET', '/api/admin-info')).status,
     ).toBe(401);
@@ -480,13 +480,13 @@ describe('daily check at osv.dev (SPEC 13 item 13)', () => {
       osv: { enabled: true, state: null, findings: [] },
     });
     fs.writeFileSync(app.config.osvFile, 'checked_at=1795700000\nstate=ok\npackages=135\n');
-    expect(serverInfo(app.ctx).osv).toMatchObject({ state: 'ok', packages: 135 });
+    expect(serverInfo(app.panelCtx).osv).toMatchObject({ state: 'ok', packages: 135 });
     const off = await admin.json('PUT', '/api/settings/osv', { enabled: false });
     expect(off.body).toMatchObject({ osv: { enabled: false } });
     expect(fs.readFileSync(app.config.osvSwitchFile, 'utf8')).toBe('off\n');
     await admin.json('PUT', '/api/settings/osv', { enabled: true });
     fs.rmSync(app.config.osvSwitchFile);
-    syncOsvSwitch(app.ctx);
+    syncOsvSwitch(app.panelCtx);
     expect(fs.readFileSync(app.config.osvSwitchFile, 'utf8')).toBe('on\n');
     expect((await admin.json('PUT', '/api/settings/osv', { enabled: 'ja' })).status).toBe(400);
   });

@@ -14,7 +14,7 @@ import crypto from 'node:crypto';
 import { SERVER_CONTEXTS } from '@posteulen/shared/crypto/contexts.ts';
 import { TWO_FACTOR, TIME } from '@posteulen/shared/constants.ts';
 import { sodium } from '@posteulen/shared/crypto/sodium.ts';
-import type { Context } from '../context.ts';
+import { panelStore, type Context } from '../context.ts';
 import type { Database } from '../db/database.ts';
 import { HttpError } from '../http/errors.ts';
 import { deriveServerKey } from '../secrets.ts';
@@ -34,20 +34,30 @@ interface Row {
   readonly backup: string;
 }
 
-function row(db: Database, subject: Subject): Row | undefined {
-  return db.get<Row>('SELECT secret, last_step, backup FROM two_factor WHERE subject = ?', subject);
+/** v3.3.5: the second factors of the panels lie in the database of their process (SPEC 3). */
+function storeOf(ctx: Context, subject: Subject): Database {
+  return subject === 'admin' || subject === 'bots' ? panelStore(ctx) : ctx.db;
 }
 
-export function twoFactorActive(db: Database, subject: Subject): boolean {
-  return db.get('SELECT 1 FROM two_factor WHERE subject = ?', subject) !== undefined;
+function row(ctx: Context, subject: Subject): Row | undefined {
+  return storeOf(ctx, subject).get<Row>(
+    'SELECT secret, last_step, backup FROM two_factor WHERE subject = ?',
+    subject,
+  );
+}
+
+export function twoFactorActive(ctx: Context, subject: Subject): boolean {
+  return (
+    storeOf(ctx, subject).get('SELECT 1 FROM two_factor WHERE subject = ?', subject) !== undefined
+  );
 }
 
 /** What the settings show: switched on, and how many backup codes are left. */
 export function twoFactorStatus(
-  db: Database,
+  ctx: Context,
   subject: Subject,
 ): { active: boolean; backupLeft: number } {
-  const found = row(db, subject);
+  const found = row(ctx, subject);
   return {
     active: found !== undefined,
     backupLeft: found ? (JSON.parse(found.backup) as string[]).length : 0,
@@ -119,7 +129,7 @@ export function startSetup(
   account: string,
   now: number,
 ): { secret: string; uri: string } {
-  if (twoFactorActive(ctx.db, subject)) throw new HttpError(409, 'two_factor_active');
+  if (twoFactorActive(ctx, subject)) throw new HttpError(409, 'two_factor_active');
   const secret = new Uint8Array(crypto.randomBytes(TWO_FACTOR.SECRET_BYTES));
   ctx.twoFactorSetups.set(
     subject,
@@ -154,7 +164,7 @@ export async function finishSetup(
   const codes = Array.from({ length: TWO_FACTOR.BACKUP_CODES }, newBackupCode);
   const hashes = await Promise.all(codes.map((item) => backupHash(ctx, item)));
   const sealed = await seal(ctx, subject, pending.secret);
-  const stored = ctx.db.run(
+  const stored = storeOf(ctx, subject).run(
     `INSERT INTO two_factor (subject, user_id, secret, since, last_step, backup) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT (subject) DO NOTHING`,
     subject,
@@ -190,7 +200,7 @@ export async function checkSecondFactor(
   code: string,
   now: number,
 ): Promise<'totp' | 'backup' | null> {
-  const found = row(ctx.db, subject);
+  const found = row(ctx, subject);
   if (!found) return null;
   const trimmed = code.trim().replace(/\s/g, '');
   // A code of the app has exactly DIGITS digits; everything else is a backup code – also one
@@ -200,7 +210,7 @@ export async function checkSecondFactor(
     if (!secret) return null;
     const step = matchTotp(secret, trimmed, now, found.last_step);
     if (step === null) return null;
-    const used = ctx.db.run(
+    const used = storeOf(ctx, subject).run(
       'UPDATE two_factor SET last_step = ? WHERE subject = ? AND last_step < ?',
       step,
       subject,
@@ -215,7 +225,7 @@ export async function checkSecondFactor(
   );
   if (index < 0) return null;
   const rest = list.filter((_, i) => i !== index);
-  const used = ctx.db.run(
+  const used = storeOf(ctx, subject).run(
     'UPDATE two_factor SET backup = ? WHERE subject = ? AND backup = ?',
     JSON.stringify(rest),
     subject,
@@ -224,6 +234,6 @@ export async function checkSecondFactor(
   return used.changes === 1 ? 'backup' : null;
 }
 
-export function disableTwoFactor(db: Database, subject: Subject): void {
-  db.run('DELETE FROM two_factor WHERE subject = ?', subject);
+export function disableTwoFactor(ctx: Context, subject: Subject): void {
+  storeOf(ctx, subject).run('DELETE FROM two_factor WHERE subject = ?', subject);
 }

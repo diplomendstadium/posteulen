@@ -10,6 +10,7 @@
   import { countCodePoints } from '@posteulen/shared/names.ts';
   import { LETTER } from '@posteulen/shared/constants.ts';
   import { maxChars, parchmentFor, sanitizeLetterText } from '@posteulen/shared/text-rules.ts';
+  import KemHint from './KemHint.svelte';
   import ErrorText from './ErrorText.svelte';
   import OwlChoice from './OwlChoice.svelte';
   import ArrivalChoice from './ArrivalChoice.svelte';
@@ -483,6 +484,7 @@
         {/each}
       </ol>
       {#if recipients.length > 1}<p class="hint">{t.letters.routeHint}</p>{/if}
+      <KemHint {recipients} />
       {#if recipients.length < LETTER.MAX_RECIPIENTS && candidates.length > 0}
         <label for="extra">{t.letters.addRecipient}</label>
         <select

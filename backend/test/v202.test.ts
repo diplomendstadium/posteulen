@@ -62,6 +62,8 @@ async function sendLetter(from: Person, to: Person, owlId: string) {
   };
   const sealed = await sealLetter(meta, 'Hallo!', {
     senderEd25519Secret: from.identity.ed25519Secret,
+    senderKemPublic: null,
+    recipientKemPublic: null,
     senderX25519Public: from.identity.x25519Public,
     recipientX25519Public: to.identity.x25519Public,
   });
@@ -86,8 +88,8 @@ async function sendLetter(from: Person, to: Person, owlId: string) {
 
 async function panelAgent(panel: 'admin' | 'bots'): Promise<Agent> {
   const table = panel === 'admin' ? 'admin' : 'bots_admin';
-  const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup, table);
-  app.db.run(`UPDATE ${table} SET must_change_password = 0`);
+  const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup, table);
+  app.panelDb.run(`UPDATE ${table} SET must_change_password = 0`);
   const agent =
     panel === 'admin' ? new Agent(app.adminApi, ADMIN_ORIGIN) : new Agent(app.botsApi, BOTS_ORIGIN);
   await client.ready();

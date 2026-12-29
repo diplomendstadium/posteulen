@@ -172,7 +172,9 @@ export class EventQueue {
       const after: (() => void)[] = [];
       try {
         this.db.transaction(() => {
-          this.db.run('DELETE FROM scheduled_events WHERE id = ?', row.id);
+          // v3.3.5: the panel process may have cancelled it since the look above.
+          if (this.db.run('DELETE FROM scheduled_events WHERE id = ?', row.id).changes !== 1)
+            return;
           if (!handler) throw new Error(`no handler for ${row.type}`);
           handler(
             { id: row.id, type: row.type, ref: row.ref, logicalAt: row.logical_at },

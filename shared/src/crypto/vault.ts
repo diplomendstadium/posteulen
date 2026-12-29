@@ -11,6 +11,12 @@ export interface KeySet {
   readonly ed25519: string;
   readonly x25519: string;
   readonly firstSeen: number;
+  /**
+   * v3.3.5: fingerprint of the contact's X-Wing key (`kemFingerprint`), remembered as soon as it
+   * was seen with a valid signature of `ed25519`. From then on nothing falls back to X25519 alone
+   * (SPEC 5.7, 5.12). Missing: the contact has not opened the app since these keys exist.
+   */
+  readonly kem?: string;
 }
 
 export interface VaultEntry {
@@ -84,10 +90,21 @@ export function bindKeys(
   if (previous && current && current.ed25519 === keys.ed25519 && current.x25519 === keys.x25519) {
     return { entry: { ...previous, separated: false }, changed: false };
   }
-  const keySets = [...(previous?.keySets ?? []), { ...keys, firstSeen: now }];
+  // Only the identity: an X-Wing key joins the binding once its signature was checked (`kem`).
+  const bound: KeySet = { ed25519: keys.ed25519, x25519: keys.x25519, firstSeen: now };
+  const keySets = [...(previous?.keySets ?? []), bound];
   return {
     entry: { contactUserId, keySets, compared: false, separated: false },
     changed: previous !== null,
+  };
+}
+
+/** Remembers the checked X-Wing key of the current binding (SPEC 5.7, 5.12). */
+export function pinKem(entry: VaultEntry, kem: string): VaultEntry {
+  const last = entry.keySets.length - 1;
+  return {
+    ...entry,
+    keySets: entry.keySets.map((set, index) => (index === last ? { ...set, kem } : set)),
   };
 }
 

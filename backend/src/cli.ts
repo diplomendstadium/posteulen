@@ -1,16 +1,22 @@
 #!/usr/bin/env node
 /**
  * posteulen-cli – server administration commands (run as root or the service user).
- * Commands: setup, migrate, check, admin-init, admin-reset, bots-init, bots-reset, bots-export,
- * bots-import, caddyfile, backup, tor-status (v0.9), report (v1.4.3), version, schema-version.
+ * Commands: setup, migrate, panel-migrate (v3.3.5), check, admin-init, admin-reset, bots-init, bots-reset, bots-export,
+ * bots-import, caddyfile, backup, panel-backup (v3.3.5), tor-status (v0.9), report (v1.4.3), version,
+ * schema-version.
+ *
+ * v3.3.5: panel-migrate, panel-backup, admin-* and bots-init/-reset work on the database of the
+ * panel process. On servers only its user `posteulen-panel` can open it: run as the user of the app
+ * they fail (`posteulen-cli` picks the right one).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { VERSION } from '@posteulen/shared/version.ts';
 import { loadConfig } from './config.ts';
-import { openDatabase } from './db/database.ts';
+import { openDatabase, shareWithGroup } from './db/database.ts';
 import { loadMigrations, migrate, schemaState } from './db/migrate.ts';
+import { migratePanel, openPanelDatabase, panelSchemaCurrent } from './db/panel-db.ts';
 import { createSecretsFileIfMissing, loadSecrets } from './secrets.ts';
 import { verifySecretsFingerprint } from './app.ts';
 import { generateCaddyfile } from './ops/caddyfile.ts';
@@ -66,6 +72,7 @@ async function main(argv: string[]): Promise<void> {
       const secrets = loadSecrets(config.secretsFile);
       fs.mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
       const db = openDatabase(config.databaseFile);
+      if (config.env === 'production') shareWithGroup(config.databaseFile);
       try {
         const applied = migrate(db);
         await verifySecretsFingerprint(db, secrets);
@@ -76,6 +83,29 @@ async function main(argv: string[]): Promise<void> {
         );
       } finally {
         db.close();
+      }
+      return;
+    }
+
+    case 'panel-migrate': {
+      // Before `migrate`: takes over the access data of a version before 3.3.5 (once only).
+      const config = configFromEnv();
+      const panelDb = openPanelDatabase(config);
+      try {
+        const db = openDatabase(config.databaseFile);
+        try {
+          const { applied, imported } = migratePanel(panelDb, db);
+          console.log(
+            applied.length === 0
+              ? 'Datenbank der Verwaltung ist aktuell.'
+              : `Migrationen der Verwaltung ausgeführt: ${applied.join(', ')}`,
+          );
+          if (imported) console.log('Zugänge der Verwaltung aus der Spieldatenbank übernommen.');
+        } finally {
+          db.close();
+        }
+      } finally {
+        panelDb.close();
       }
       return;
     }
@@ -101,10 +131,9 @@ async function main(argv: string[]): Promise<void> {
       // admin-init: only if no administrator exists yet (install); admin-reset: always (SPEC 13).
       const config = configFromEnv();
       const secrets = loadSecrets(config.secretsFile);
-      const db = openDatabase(config.databaseFile);
+      const db = openPanelDatabase(config);
       try {
-        if (schemaState(db, loadMigrations()).kind !== 'current')
-          fail('Bitte zuerst „posteulen-cli migrate“ ausführen.');
+        if (!panelSchemaCurrent(db)) fail('Bitte zuerst „posteulen-cli migrate“ ausführen.');
         if (command === 'admin-init' && adminExists(db)) {
           console.log('Adminzugang vorhanden – unverändert.');
           return;
@@ -124,10 +153,9 @@ async function main(argv: string[]): Promise<void> {
       // with the control centre), never again on later updates; bots-reset always (SPEC 10.12).
       const config = configFromEnv();
       const secrets = loadSecrets(config.secretsFile);
-      const db = openDatabase(config.databaseFile);
+      const db = openPanelDatabase(config);
       try {
-        if (schemaState(db, loadMigrations()).kind !== 'current')
-          fail('Bitte zuerst „posteulen-cli migrate“ ausführen.');
+        if (!panelSchemaCurrent(db)) fail('Bitte zuerst „posteulen-cli migrate“ ausführen.');
         if (command === 'bots-init' && adminExists(db, 'bots_admin')) {
           console.log('Zugang zum Bots-Kontrollzentrum vorhanden – unverändert.');
           return;
@@ -216,6 +244,8 @@ async function main(argv: string[]): Promise<void> {
           'tor-only': { type: 'boolean', default: false },
           // v3.2.0: the backend's Unix sockets and Caddy's admin socket (SPEC 6, 16.2).
           'socket-dir': { type: 'string', default: '/run/posteulen' },
+          // v3.3.5: the panels are a process of their own.
+          'panel-socket-dir': { type: 'string', default: '/run/posteulen-panel' },
           'admin-socket': { type: 'string', default: '/run/caddy/admin.sock' },
         },
       });
@@ -255,6 +285,7 @@ async function main(argv: string[]): Promise<void> {
           adminPort: 3002,
           botsPort: 3003,
           socketDir: values['socket-dir'],
+          panelSocketDir: values['panel-socket-dir'],
           adminSocket: values['admin-socket'],
           www: values.www,
           onion,
@@ -371,13 +402,15 @@ async function main(argv: string[]): Promise<void> {
       return;
     }
 
-    case 'backup': {
+    case 'backup':
+    case 'panel-backup': {
       const { values } = parseArgs({ args: rest, options: { out: { type: 'string' } } });
       if (!values.out) fail('--out fehlt');
       const out = path.resolve(values.out);
       if (fs.existsSync(out)) fail(`Zieldatei existiert bereits: ${out}`);
       const config = configFromEnv();
-      const db = openDatabase(config.databaseFile);
+      const db =
+        command === 'backup' ? openDatabase(config.databaseFile) : openPanelDatabase(config);
       try {
         db.raw.prepare('VACUUM INTO ?').run(out);
       } finally {
@@ -390,7 +423,7 @@ async function main(argv: string[]): Promise<void> {
 
     default:
       console.error(
-        'Aufruf: posteulen-cli <setup|migrate|check|admin-init|admin-reset|bots-init|bots-reset|bots-export|bots-import|caddyfile|backup|maintenance-backup|tor-status|version|schema-version>',
+        'Aufruf: posteulen-cli <setup|migrate|panel-migrate|check|admin-init|admin-reset|bots-init|bots-reset|bots-export|bots-import|caddyfile|backup|panel-backup|maintenance-backup|tor-status|version|schema-version>',
       );
       process.exit(2);
   }

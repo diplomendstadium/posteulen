@@ -60,7 +60,7 @@ const days = (count: number, from = now()) => {
 };
 
 async function adminAgent(): Promise<Agent> {
-  const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+  const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
   const admin = new Agent(app.adminApi, ADMIN_ORIGIN);
   await client.ready();
   const start = client.startLogin(password);
@@ -74,7 +74,7 @@ async function adminAgent(): Promise<Agent> {
     attemptId: first.body.attemptId,
     finishLoginRequest: result.finishRequest,
   });
-  app.db.run('UPDATE admin SET must_change_password = 0');
+  app.panelDb.run('UPDATE admin SET must_change_password = 0');
   return admin;
 }
 
@@ -352,7 +352,7 @@ describe('Tor-only instance (v1.4.2, SPEC 16.6)', () => {
   it('refuses to switch Tor off in the admin panel', async () => {
     const tor = await testApp({ env: { POSTEULEN_TOR_ONLY: '1', POSTEULEN_ONION: onion('a') } });
     try {
-      const password = await setInitialAdminPassword(tor.db, tor.secrets.opaqueServerSetup);
+      const password = await setInitialAdminPassword(tor.panelDb, tor.secrets.opaqueServerSetup);
       const admin = new Agent(tor.adminApi, ADMIN_ORIGIN);
       // In the test the admin API keeps its regular origin (the domain of the test set-up).
       await client.ready();
@@ -367,7 +367,7 @@ describe('Tor-only instance (v1.4.2, SPEC 16.6)', () => {
         attemptId: first.body.attemptId,
         finishLoginRequest: result.finishRequest,
       });
-      tor.db.run('UPDATE admin SET must_change_password = 0');
+      tor.panelDb.run('UPDATE admin SET must_change_password = 0');
       expect((await admin.json('GET', '/api/settings/tor')).body).toMatchObject({ torOnly: true });
       expect((await admin.json('PUT', '/api/settings/tor', { enabled: false })).body).toMatchObject(
         { code: 'tor_only' },

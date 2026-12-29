@@ -7,6 +7,7 @@ import * as opaque from '@serenity-kit/opaque';
 import * as client from '@posteulen/shared/crypto/opaque-client.ts';
 import type { Database } from '../db/database.ts';
 import { randomId } from '../security/ids.ts';
+import { ACCOUNT, TIME } from '@posteulen/shared/constants.ts';
 
 /** Readable random password: 6 groups of 4 characters (≈ 119 bits). */
 export function generateInitialPassword(): string {
@@ -44,6 +45,19 @@ const SESSIONS: Record<PanelTable, string> = {
   bots_admin: 'bots_admin_sessions',
 };
 
+/** Sessions nobody uses any more go at every start and once an hour. */
+export function prunePanelSessions(panelDb: Database, now: number): void {
+  panelDb.run(
+    'DELETE FROM admin_sessions WHERE last_used_at < ?',
+    now - ACCOUNT.ADMIN_SESSION_IDLE_MINUTES * TIME.MINUTE,
+  );
+  panelDb.run(
+    'DELETE FROM bots_admin_sessions WHERE last_used_at < ?',
+    now - ACCOUNT.BOTS_SESSION_IDLE_HOURS * TIME.HOUR,
+  );
+}
+
+/** `db` here and below: the database of the panel process (v3.3.5). */
 export function adminExists(db: Database, table: PanelTable = 'admin'): boolean {
   return db.get(`SELECT 1 FROM ${table} WHERE id = 1`) !== undefined;
 }

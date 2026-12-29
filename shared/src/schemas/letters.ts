@@ -1,7 +1,7 @@
 /** Request schemas for contacts, vault, letters and push (SPEC 6). */
 import * as v from 'valibot';
 import { LETTER } from '../constants.ts';
-import { Base64Url, Id, ShortText } from './common.ts';
+import { Base64Url, Id, ShortText, WrappedKey } from './common.ts';
 import { ArriveAt, OwlRef, Recipients, RestHours } from './owls.ts';
 
 export const ContactRequest = v.strictObject({
@@ -32,8 +32,8 @@ export const LetterSend = v.strictObject({
       v.strictObject({
         letterId: Id,
         ciphertext: Base64Url(5000, 88_000),
-        wrapRecipient: Base64Url(107, 107),
-        wrapSender: Base64Url(107, 107),
+        wrapRecipient: WrappedKey,
+        wrapSender: WrappedKey,
       }),
     ),
     v.minLength(1),

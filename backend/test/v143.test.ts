@@ -373,14 +373,14 @@ async function panelReauth(agent: Agent, password: string, purpose: string, code
 
 describe('second factor of the admin panel and the control centre (SPEC 5.11)', () => {
   it('each panel has its own; the reset on the server switches it off', async () => {
-    const adminPassword = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const adminPassword = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     const botsPassword = await setInitialAdminPassword(
-      app.db,
+      app.panelDb,
       app.secrets.opaqueServerSetup,
       'bots_admin',
     );
-    app.db.run('UPDATE admin SET must_change_password = 0');
-    app.db.run('UPDATE bots_admin SET must_change_password = 0');
+    app.panelDb.run('UPDATE admin SET must_change_password = 0');
+    app.panelDb.run('UPDATE bots_admin SET must_change_password = 0');
     const admin = new Agent(app.adminApi, ADMIN_ORIGIN);
     expect((await panelLogin(admin, adminPassword)).status).toBe(200);
     expect((await admin.json('GET', '/api/me')).body).toMatchObject({
@@ -432,7 +432,7 @@ describe('second factor of the admin panel and the control centre (SPEC 5.11)', 
       ).body,
     ).toMatchObject({ code: 'login_failed' });
     // Root resets: new initial password, the second factor is gone.
-    const reset = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const reset = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     expect(app.db.get("SELECT 1 FROM two_factor WHERE subject = 'admin'")).toBeUndefined();
     expect((await panelLogin(new Agent(app.adminApi, ADMIN_ORIGIN), reset)).body).toEqual({
       mustChangePassword: true,
@@ -566,7 +566,7 @@ describe('control-centre bots: owl sex and safety filter (SPEC 10.5, 10.6)', () 
       }
       if (t >= at) break;
     }
-    app.db.run('UPDATE bots_admin_sessions SET last_used_at = ?', app.clock.now);
+    app.panelDb.run('UPDATE bots_admin_sessions SET last_used_at = ?', app.clock.now);
   }
 
   async function newBot(settings: Record<string, unknown> = {}): Promise<string> {
@@ -593,11 +593,11 @@ describe('control-centre bots: owl sex and safety filter (SPEC 10.5, 10.6)', () 
 
   beforeEach(async () => {
     const password = await setInitialAdminPassword(
-      app.db,
+      app.panelDb,
       app.secrets.opaqueServerSetup,
       'bots_admin',
     );
-    app.db.run('UPDATE bots_admin SET must_change_password = 0');
+    app.panelDb.run('UPDATE bots_admin SET must_change_password = 0');
     centre = new Agent(app.botsApi, BOTS_ORIGIN);
     await panelLogin(centre, password);
     await storeApiKey(app.ctx, 'sk-test-0000000000000000', app.clock.now);
@@ -771,8 +771,8 @@ describe('„Server der Instanz“ (SPEC 13 item 13)', () => {
   });
 
   it('uptime, updates, nightly run and blocklists; the switch reaches the night helper', async () => {
-    const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
-    app.db.run('UPDATE admin SET must_change_password = 0');
+    const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
+    app.panelDb.run('UPDATE admin SET must_change_password = 0');
     const admin = new Agent(app.adminApi, ADMIN_ORIGIN);
     await panelLogin(admin, password);
     // Before the helpers ran: nothing known yet.
@@ -829,7 +829,7 @@ describe('„Server der Instanz“ (SPEC 13 item 13)', () => {
     await admin.json('PUT', '/api/settings/auto-update', { enabled: true });
     expect(fs.readFileSync(app.config.autoUpdateSwitchFile, 'utf8')).toBe('on\n');
     fs.rmSync(app.config.autoUpdateSwitchFile);
-    syncAutoUpdateSwitch(app.ctx);
+    syncAutoUpdateSwitch(app.panelCtx);
     expect(fs.readFileSync(app.config.autoUpdateSwitchFile, 'utf8')).toBe('on\n');
     expect((await admin.json('PUT', '/api/settings/auto-update', { enabled: 'ja' })).status).toBe(
       400,
@@ -844,7 +844,7 @@ describe('„Server der Instanz“ (SPEC 13 item 13)', () => {
     await app.close();
     app = await testApp({ aiClient: ai, env: { POSTEULEN_TOR_ONLY: '1', POSTEULEN_DOMAIN: '' } });
     fs.writeFileSync(app.config.blocklistFile, 'checked_at=1795700000\ntor_only=1\n');
-    expect(serverInfo(app.ctx).blocklists).toEqual({ torOnly: true });
+    expect(serverInfo(app.panelCtx).blocklists).toEqual({ torOnly: true });
   });
 });
 

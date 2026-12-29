@@ -511,7 +511,7 @@ describe('OpenAI client (D-20)', () => {
 
 describe('admin: AI settings (SPEC 13 item 5)', () => {
   async function adminAgent(): Promise<Agent> {
-    const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     const admin = new Agent(app.adminApi, ADMIN_ORIGIN);
     await client.ready();
     const start = client.startLogin(password);
@@ -527,7 +527,7 @@ describe('admin: AI settings (SPEC 13 item 5)', () => {
       attemptId: first.body.attemptId,
       finishLoginRequest: result.finishRequest,
     });
-    app.db.run('UPDATE admin SET must_change_password = 0');
+    app.panelDb.run('UPDATE admin SET must_change_password = 0');
     return admin;
   }
 

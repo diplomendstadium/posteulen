@@ -153,14 +153,14 @@ const app = await createApp(config, {
 });
 // Local convenience only: an admin with a one-time password (written to the data folder)
 // and, if requested, an initial registration mode.
-if (!adminExists(app.db)) {
-  const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+if (!adminExists(app.panelDb)) {
+  const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
   fs.writeFileSync(path.join(DATA_DIR, 'admin-erstpasswort.txt'), `${password}\n`, { mode: 0o600 });
   console.warn(`Admin-Erstpasswort (lokal): ${password}`);
 }
-if (!adminExists(app.db, 'bots_admin')) {
+if (!adminExists(app.panelDb, 'bots_admin')) {
   const password = await setInitialAdminPassword(
-    app.db,
+    app.panelDb,
     app.secrets.opaqueServerSetup,
     'bots_admin',
   );

@@ -150,7 +150,7 @@ describe('Tor-Listener (SPEC 16.5)', () => {
 
   it('abgeschaltet: Tor-Anfragen 503, normale Seite läuft weiter, Schalter-Datei für den Server', async () => {
     expect(torEnabled(app.db)).toBe(true);
-    setTorEnabled(app.ctx, false);
+    setTorEnabled(app.panelCtx, false);
     expect(fs.readFileSync(app.config.torSwitchFile, 'utf8')).toBe('off\n');
     const tor = new TorAgent(app, torPort);
     const response = await tor.request('GET', '/api/health');
@@ -159,7 +159,7 @@ describe('Tor-Listener (SPEC 16.5)', () => {
     const web = new Agent(app.userApi, USER_ORIGIN);
     expect((await web.request('GET', '/api/health')).statusCode).toBe(200);
 
-    setTorEnabled(app.ctx, true);
+    setTorEnabled(app.panelCtx, true);
     expect(fs.readFileSync(app.config.torSwitchFile, 'utf8')).toBe('on\n');
     expect((await tor.request('GET', '/api/health')).statusCode).toBe(200);
   });
@@ -177,9 +177,9 @@ describe('Footer-Link „Tor-Netz“ (SPEC 8.1)', () => {
     expect(await url(web)).toBe(`${TOR_ORIGIN}/`);
     expect(await url(tor)).toBeNull();
 
-    setTorEnabled(app.ctx, false);
+    setTorEnabled(app.panelCtx, false);
     expect(await url(web)).toBeNull();
-    setTorEnabled(app.ctx, true);
+    setTorEnabled(app.panelCtx, true);
     reportTorError(app.db, app.clock.now, { what: 'Tor fällt aus.', cause: 'Test.', action: '-' });
     expect(await url(web)).toBeNull();
     const logged = app.db.get<{ component: string; severity: string }>(
@@ -203,7 +203,7 @@ describe('Footer-Link „Tor-Netz“ (SPEC 8.1)', () => {
 
 describe('Adminpanel: Tor-Schalter und Eulen-Statistik (SPEC 13)', () => {
   async function adminAgent(): Promise<Agent> {
-    const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     const admin = new Agent(app.adminApi, ADMIN_ORIGIN);
     await client.ready();
     const start = client.startLogin(password);
@@ -217,7 +217,7 @@ describe('Adminpanel: Tor-Schalter und Eulen-Statistik (SPEC 13)', () => {
       attemptId: first.body.attemptId,
       finishLoginRequest: result.finishRequest,
     });
-    app.db.run('UPDATE admin SET must_change_password = 0');
+    app.panelDb.run('UPDATE admin SET must_change_password = 0');
     return admin;
   }
 

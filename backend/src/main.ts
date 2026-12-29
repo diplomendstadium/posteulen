@@ -1,29 +1,31 @@
-import { createApp, listen, startWorkers, StartupError } from './app.ts';
-import { loadConfig } from './config.ts';
-import { SecretsError } from './secrets.ts';
+/**
+ * The process of the app (posteulen.service). For development `POSTEULEN_ENV=development` runs
+ * the panels in the same process.
+ */
 import { VERSION } from '@posteulen/shared/version.ts';
+import {
+  createApp,
+  createUserPart,
+  listen,
+  listenUser,
+  startUserWorkers,
+  startWorkers,
+} from './app.ts';
+import { loadConfig } from './config.ts';
+import { run } from './run.ts';
 
-async function main(): Promise<void> {
+run('PostEulen', async () => {
   const config = loadConfig();
-  const app = await createApp(config);
-  let closing = false;
-  const shutdown = (): void => {
-    if (closing) return;
-    closing = true;
-    void app.close().finally(() => process.exit(0));
-  };
-  process.on('SIGTERM', shutdown);
-  process.on('SIGINT', shutdown);
-  await listen(app);
-  startWorkers(app);
-  app.userApi.log.info({ version: VERSION }, 'PostEulen gestartet');
-}
-
-main().catch((error: unknown) => {
-  if (error instanceof StartupError || error instanceof SecretsError) {
-    console.error(`PostEulen kann nicht starten: ${error.message}`);
-  } else {
-    console.error('PostEulen kann nicht starten:', error instanceof Error ? error.message : error);
+  if (config.env !== 'production') {
+    const app = await createApp(config);
+    await listen(app);
+    startWorkers(app);
+    app.userApi.log.info({ version: VERSION }, 'PostEulen gestartet (mit Verwaltung)');
+    return app;
   }
-  process.exit(1);
+  const part = await createUserPart(config);
+  await listenUser(part);
+  startUserWorkers(part);
+  part.userApi.log.info({ version: VERSION }, 'PostEulen gestartet');
+  return part;
 });

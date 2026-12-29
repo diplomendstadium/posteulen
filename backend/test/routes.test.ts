@@ -125,7 +125,7 @@ afterAll(async () => {
 
 async function adminAgent(panel: 'admin' | 'bots' = 'admin'): Promise<Agent> {
   const table = panel === 'admin' ? 'admin' : 'bots_admin';
-  const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup, table);
+  const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup, table);
   const admin =
     panel === 'admin' ? new Agent(app.adminApi, ADMIN_ORIGIN) : new Agent(app.botsApi, BOTS_ORIGIN);
   await client.ready();
@@ -140,7 +140,7 @@ async function adminAgent(panel: 'admin' | 'bots' = 'admin'): Promise<Agent> {
     attemptId: first.body.attemptId,
     finishLoginRequest: result.finishRequest,
   });
-  app.db.run(`UPDATE ${table} SET must_change_password = 0`);
+  app.panelDb.run(`UPDATE ${table} SET must_change_password = 0`);
   return admin;
 }
 

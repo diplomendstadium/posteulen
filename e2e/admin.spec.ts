@@ -123,7 +123,9 @@ test.describe('Adminpanel (Stufe 1, SPEC 13)', () => {
     await expect(autoUpdate).toBeChecked();
     await autoUpdate.uncheck();
     await expect(page.getByText('Automatische Updates sind ausgeschaltet.')).toBeVisible();
-    expect(fs.readFileSync(path.join(adminDir, 'auto-update-switch'), 'utf8')).toBe('off\n');
+    expect(fs.readFileSync(path.join(adminDir, 'panel', 'auto-update-switch'), 'utf8')).toBe(
+      'off\n',
+    );
     await autoUpdate.check();
     await expect(page.getByText('Automatische Updates sind eingeschaltet.')).toBeVisible();
     // v1.5.3: the daily check at osv.dev – not yet run, a finding, switched off.
@@ -143,7 +145,7 @@ test.describe('Adminpanel (Stufe 1, SPEC 13)', () => {
     await osvSwitch.uncheck();
     await expect(page.getByText('Der Abgleich mit osv.dev ist abgeschaltet.')).toBeVisible();
     await expect(osv).toContainText('Nicht geprüft – der Abgleich ist abgeschaltet.');
-    expect(fs.readFileSync(path.join(adminDir, 'osv-switch'), 'utf8')).toBe('off\n');
+    expect(fs.readFileSync(path.join(adminDir, 'panel', 'osv-switch'), 'utf8')).toBe('off\n');
     await osvSwitch.check();
     // v2.0.1: signs of an intrusion – not yet checked, two findings, „Ist in Ordnung“.
     const ioc = page.getByTestId('ioc');
@@ -161,11 +163,12 @@ test.describe('Adminpanel (Stufe 1, SPEC 13)', () => {
     page.once('dialog', (dialog) => void dialog.accept());
     await ioc.getByRole('button', { name: 'Ist in Ordnung' }).click();
     await expect(ioc).toContainText('Übernommen');
-    expect(fs.readFileSync(path.join(adminDir, 'ioc-accept'), 'utf8').split('\n').sort()).toEqual([
-      '',
-      '0123456789ab',
-      'abcdef012345',
-    ]);
+    expect(
+      fs
+        .readFileSync(path.join(adminDir, 'panel', 'ioc-accept'), 'utf8')
+        .split('\n')
+        .sort(),
+    ).toEqual(['', '0123456789ab', 'abcdef012345']);
     const statistics = page.getByRole('heading', { name: 'Statistik' });
     expect((await dashboard.boundingBox())!.y).toBeLessThan((await statistics.boundingBox())!.y);
     await shoot(page, test.info(), 'verwaltung-server', true);

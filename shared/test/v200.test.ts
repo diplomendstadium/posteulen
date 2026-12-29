@@ -31,6 +31,9 @@ describe('wishes', () => {
     expect(validWish({ species: 'waldkauz', sex: null, age: null })).toBe(true);
     expect(validWish({ species: 'phoenix', sex: 'm', age: null })).toBe(false);
     expect(validWish({ species: 'drache', sex: null, age: null })).toBe(false);
+    // v3.3.5: any chick is a wish, any grown-up owl is not.
+    expect(validWish({ species: null, sex: null, age: 'chick' })).toBe(true);
+    expect(validWish({ species: null, sex: null, age: 'adult' })).toBe(false);
   });
 
   it('an open species or sex fits every owl', () => {

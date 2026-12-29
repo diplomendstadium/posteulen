@@ -255,6 +255,7 @@ describe('monospaced letters for ASCII art (SPEC 8.4, 5.8)', async () => {
       server: meta,
       role: 'recipient',
       ownUserId: 'B',
+      ownKem: null,
       ownX25519Secret: b.x25519Secret,
       ownX25519Public: b.x25519Public,
       senderEd25519Publics: [signer.ed25519Public],
@@ -263,6 +264,8 @@ describe('monospaced letters for ASCII art (SPEC 8.4, 5.8)', async () => {
     });
   const keys = {
     senderEd25519Secret: a.ed25519Secret,
+    senderKemPublic: null,
+    recipientKemPublic: null,
     senderX25519Public: a.x25519Public,
     recipientX25519Public: b.x25519Public,
   };

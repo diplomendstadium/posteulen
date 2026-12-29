@@ -41,6 +41,13 @@ export const KeyPackageSchema = v.strictObject({
   privateKeys: Base64Url(182, 182),
 });
 
+/** v3.3.5: the public X-Wing key of an account, signed with its identity (SPEC 5.12). */
+export const KemKey = v.strictObject({
+  alg: v.literal(2),
+  publicKey: Base64Url(1622, 1622),
+  signature: Base64Url(86, 86),
+});
+
 export const Home = v.strictObject({
   lat: v.pipe(v.number(), v.minValue(-90), v.maxValue(90)),
   lon: v.pipe(v.number(), v.minValue(-180), v.maxValue(180)),

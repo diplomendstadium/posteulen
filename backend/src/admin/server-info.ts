@@ -22,7 +22,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { VERSION } from '@posteulen/shared/version.ts';
-import type { Context } from '../context.ts';
+import type { Config } from '../config.ts';
+import { panelStore, type Context } from '../context.ts';
 import type { Database } from '../db/database.ts';
 import { logError } from '../ops/error-log.ts';
 import { parseOsv, type OsvState } from '../ops/osv.ts';
@@ -170,7 +171,10 @@ function setting(db: Database, key: string): string | undefined {
   return db.get<{ value: string }>('SELECT value FROM settings WHERE key = ?', key)?.value;
 }
 
-/** The nightly updates are on unless the admin switched them off (default on). */
+/**
+ * The nightly updates are on unless the admin switched them off (default on). v3.3.5: this switch
+ * and the next lie in the database of the panel process (`db`), out of reach of the app.
+ */
 export function autoUpdateEnabled(db: Database): boolean {
   return setting(db, 'auto_update') !== '0';
 }
@@ -211,7 +215,7 @@ export function syncAutoUpdateSwitch(ctx: Context): void {
   writeSwitch(
     ctx,
     ctx.config.autoUpdateSwitchFile,
-    autoUpdateEnabled(ctx.db),
+    autoUpdateEnabled(panelStore(ctx)),
     'Automatische Updates',
     'Der Schalter für die automatischen Updates konnte nicht an den Server weitergegeben werden.',
   );
@@ -226,14 +230,14 @@ export function syncOsvSwitch(ctx: Context): void {
   writeSwitch(
     ctx,
     ctx.config.osvSwitchFile,
-    osvEnabled(ctx.db),
+    osvEnabled(panelStore(ctx)),
     'Sicherheitslücken',
     'Der Schalter für den Abgleich mit osv.dev konnte nicht an den Server weitergegeben werden.',
   );
 }
 
 export function setOsvCheck(ctx: Context, enabled: boolean): void {
-  ctx.db.run(
+  panelStore(ctx).run(
     `INSERT INTO settings (key, value) VALUES ('osv_check', ?)
      ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
     enabled ? '1' : '0',
@@ -242,7 +246,7 @@ export function setOsvCheck(ctx: Context, enabled: boolean): void {
 }
 
 export function setAutoUpdate(ctx: Context, enabled: boolean): void {
-  ctx.db.run(
+  panelStore(ctx).run(
     `INSERT INTO settings (key, value) VALUES ('auto_update', ?)
      ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
     enabled ? '1' : '0',
@@ -250,16 +254,16 @@ export function setAutoUpdate(ctx: Context, enabled: boolean): void {
   syncAutoUpdateSwitch(ctx);
 }
 
-export function serverInfo(ctx: Context): ServerInfo {
-  const info = parseKeyValues(readSmall(ctx.config.serverInfoFile));
-  const run = parseKeyValues(readSmall(ctx.config.autoUpdateFile));
+/**
+ * What the root helpers found out about the versions and the packages. The app may read it, too:
+ * its weekly report needs it (the switches lie with the panels).
+ */
+export function serverFacts(config: Config) {
+  const info = parseKeyValues(readSmall(config.serverInfoFile));
   const latestTag = info.get('posteulen_latest') ?? '';
   const latest = /^v?\d+\.\d+\.\d+(-[A-Za-z0-9.]+)?$/.test(latestTag)
     ? latestTag.replace(/^v/, '')
     : null;
-  const result = run.get('result');
-  const posteulen = run.get('posteulen');
-  const blocklists = parseBlocklists(readSmall(ctx.config.blocklistFile));
   return {
     version: VERSION,
     checkedAt: seconds(info.get('checked_at')),
@@ -268,8 +272,20 @@ export function serverInfo(ctx: Context): ServerInfo {
     rebootRequired: info.get('reboot_required') === '1',
     latest,
     updateAvailable: latest === null ? null : compareVersions(latest, VERSION) > 0,
+    osv: parseOsv(readSmall(config.osvFile)),
+  };
+}
+
+export function serverInfo(ctx: Context): ServerInfo {
+  const { osv, ...facts } = serverFacts(ctx.config);
+  const run = parseKeyValues(readSmall(ctx.config.autoUpdateFile));
+  const result = run.get('result');
+  const posteulen = run.get('posteulen');
+  const blocklists = parseBlocklists(readSmall(ctx.config.blocklistFile));
+  return {
+    ...facts,
     autoUpdate: {
-      enabled: autoUpdateEnabled(ctx.db),
+      enabled: autoUpdateEnabled(panelStore(ctx)),
       lastRunAt: seconds(run.get('run_at')),
       result:
         result === 'ok' || result === 'error' || result === 'off' || result === 'skipped'
@@ -286,7 +302,7 @@ export function serverInfo(ctx: Context): ServerInfo {
     blocklists: ctx.config.torOnly
       ? { torOnly: true }
       : { torOnly: false, checkedAt: blocklists.checkedAt, results: blocklists.results },
-    osv: { enabled: osvEnabled(ctx.db), ...parseOsv(readSmall(ctx.config.osvFile)) },
+    osv: { enabled: osvEnabled(panelStore(ctx)), ...osv },
     ioc: parseIoc(readSmall(ctx.config.iocFile), acceptedIds(ctx.config.iocAcceptFile)),
   };
 }

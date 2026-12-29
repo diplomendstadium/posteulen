@@ -26,7 +26,7 @@ SystemCallArchitectures=native
 # rührt dieser Weg nicht an. HOME: „caddy validate“ legt dort Zwischendateien ab.
 ProtectSystem=strict
 ReadWritePaths=/etc/posteulen /etc/caddy /etc/systemd/system /usr/local/sbin /run
-ReadWritePaths=/var/lib/posteulen -/var/lib/posteulen-status -/var/lib/tor-instances
+ReadWritePaths=/var/lib/posteulen -/var/lib/posteulen-panel -/var/lib/posteulen-status -/var/lib/tor-instances
 ProtectHome=yes
 PrivateTmp=yes
 Environment=HOME=/tmp

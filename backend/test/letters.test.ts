@@ -66,6 +66,8 @@ async function send(
     };
     const sealed = await sealLetter(meta, text, {
       senderEd25519Secret: from.identity.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: from.identity.x25519Public,
       recipientX25519Public: recipient.identity.x25519Public,
     });
@@ -114,6 +116,7 @@ async function readAll(me: Person, peer: Person, sender: Person) {
         server: { ...letter, letterId: letter.id },
         role: letter.role,
         ownUserId: me.id,
+        ownKem: null,
         ownX25519Secret: me.identity.x25519Secret,
         ownX25519Public: me.identity.x25519Public,
         senderEd25519Publics: [sender.identity.ed25519Public],

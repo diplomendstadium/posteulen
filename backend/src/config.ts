@@ -6,6 +6,12 @@ export interface Config {
   readonly env: Environment;
   readonly dataDir: string;
   readonly databaseFile: string;
+  /**
+   * v3.3.5: what only the panel process may touch (SPEC 3, 16.2): its database with the access
+   * data and the files that start root helpers. On servers a directory of its own user.
+   */
+  readonly panelDir: string;
+  readonly panelDatabaseFile: string;
   readonly secretsFile: string;
   /** Exact origins each API accepts (SPEC 4.3). */
   readonly userOrigin: string;
@@ -14,8 +20,8 @@ export interface Config {
   readonly botsOrigin: string;
   readonly host: '127.0.0.1';
   /**
-   * v3.2.0 (SPEC 6, 16.2): on servers all listeners are Unix sockets in this directory, which
-   * only Caddy may open (group `posteulen-web`). No other local process reaches the APIs or can
+   * v3.2.0 (SPEC 6, 16.2): on servers all listeners are Unix sockets in this directory (each
+   * process has its own), which only Caddy may open (group `posteulen-web`). No other local process reaches the APIs or can
    * claim another client address. Undefined: TCP on loopback (development, preview, tests).
    */
   readonly socketDir: string | undefined;
@@ -125,6 +131,7 @@ function readOnion(value: string | undefined): string | undefined {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const environment = readEnvironment(env['POSTEULEN_ENV']);
   const dataDir = path.resolve(env['POSTEULEN_DATA_DIR'] ?? '/var/lib/posteulen');
+  const panelDir = path.resolve(env['POSTEULEN_PANEL_DIR'] ?? path.join(dataDir, 'panel'));
   const torOnly = env['POSTEULEN_TOR_ONLY'] === '1';
   const statusDir = path.resolve(env['POSTEULEN_STATUS_DIR'] ?? dataDir);
   // v1.4.2: without a domain the regular listeners keep running on loopback, but nothing routes
@@ -153,6 +160,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     env: environment,
     dataDir,
     databaseFile: path.join(dataDir, 'posteulen.sqlite'),
+    panelDir,
+    panelDatabaseFile: path.join(panelDir, 'panel.sqlite'),
     secretsFile: path.resolve(env['POSTEULEN_SECRETS_FILE'] ?? '/etc/posteulen/secrets.json'),
     userOrigin: new URL(userOrigin).origin,
     adminOrigin: new URL(adminOrigin).origin,
@@ -169,23 +178,23 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     botsTorOrigin: botsTorOrigin === undefined ? undefined : new URL(botsTorOrigin).origin,
     botsTorPort: readPort(env['POSTEULEN_BOTS_TOR_PORT'], 3009),
     statusDir,
-    torSwitchFile: path.join(dataDir, 'tor-switch'),
+    torSwitchFile: path.join(panelDir, 'tor-switch'),
     torPanelSwitchFiles: {
-      admin: path.join(dataDir, 'tor-admin-switch'),
-      bots: path.join(dataDir, 'tor-bots-switch'),
+      admin: path.join(panelDir, 'tor-admin-switch'),
+      bots: path.join(panelDir, 'tor-bots-switch'),
     },
-    torApplyFile: path.join(dataDir, 'tor-apply'),
+    torApplyFile: path.join(panelDir, 'tor-apply'),
     serverLoadFile: path.join(dataDir, 'server-load'),
     serverInfoFile: path.join(statusDir, 'server-info'),
     blocklistFile: path.join(statusDir, 'blocklists'),
     autoUpdateFile: path.join(statusDir, 'auto-update'),
-    autoUpdateSwitchFile: path.join(dataDir, 'auto-update-switch'),
+    autoUpdateSwitchFile: path.join(panelDir, 'auto-update-switch'),
     osvFile: path.join(statusDir, 'osv'),
-    osvSwitchFile: path.join(dataDir, 'osv-switch'),
+    osvSwitchFile: path.join(panelDir, 'osv-switch'),
     iocFile: path.join(statusDir, 'ioc'),
-    iocAcceptFile: path.join(dataDir, 'ioc-accept'),
-    // v2.0.2: the backend asks the root helper for a backup at the start of a maintenance.
-    maintenanceBackupFile: path.join(dataDir, 'maintenance-backup'),
+    iocAcceptFile: path.join(panelDir, 'ioc-accept'),
+    // v2.0.2: the panel process asks the root helper for a backup at the start of a maintenance.
+    maintenanceBackupFile: path.join(panelDir, 'maintenance-backup'),
     logLevel: env['POSTEULEN_LOG_LEVEL'] ?? 'info',
     torOnly,
   };

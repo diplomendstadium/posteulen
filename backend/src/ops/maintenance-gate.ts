@@ -15,7 +15,11 @@ function limit(ctx: Context, limiter: 'general' | 'bots', request: FastifyReques
 }
 
 /** The gate and the public status on one API (registered before every other route). */
-function guard(app: FastifyInstance, ctx: Context, limiter: 'general' | 'bots'): void {
+export function registerMaintenanceGate(
+  app: FastifyInstance,
+  ctx: Context,
+  limiter: 'general' | 'bots',
+): void {
   app.addHook('onRequest', async (request, reply) => {
     if (!ctx.maintenance.blocks(request.routeOptions.url)) return undefined;
     return reply.code(503).send({ code: 'maintenance', endsAt: ctx.maintenance.endsAt() });
@@ -24,12 +28,4 @@ function guard(app: FastifyInstance, ctx: Context, limiter: 'general' | 'bots'):
     limit(ctx, limiter, request);
     return ctx.maintenance.status();
   });
-}
-
-export function registerMaintenanceGate(
-  apis: { readonly userApi: FastifyInstance; readonly botsApi: FastifyInstance },
-  ctx: Context,
-): void {
-  guard(apis.userApi, ctx, 'general');
-  guard(apis.botsApi, ctx, 'bots');
 }

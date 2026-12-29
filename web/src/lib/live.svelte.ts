@@ -36,6 +36,8 @@ export interface Contact {
   readonly keyWarning: boolean;
   /** v1.4: has the most own owls – no owl or chick can be given to them (SPEC 9.2.3). */
   readonly owlsFull?: boolean;
+  /** v3.3.5: the server has an X-Wing key of this contact (SPEC 5.12). */
+  readonly kem?: boolean;
 }
 
 export interface BotContact {

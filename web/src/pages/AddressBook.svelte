@@ -10,6 +10,7 @@
   import {
     markCompared,
     openRequestLabel,
+    quantumSafe,
     requestLabel,
     safetyNumberWith,
     vault,
@@ -171,6 +172,14 @@
             </button>
           {/if}
           <p class="hint">{t.contacts.safetyNote}</p>
+          {#if vault.synced && !contact.keyWarning}
+            <p class="hint" data-testid="kem-state">
+              <span aria-hidden="true">🗝</span>
+              {quantumSafe(contact.userId)
+                ? fill(t.contacts.kemReady, { name: contact.name })
+                : fill(t.contacts.kemMissing, { name: contact.name })}
+            </p>
+          {/if}
         </div>
       {/if}
     </li>

@@ -12,7 +12,7 @@ export type Sex = 'f' | 'm';
 /** v3.3.4: chicks are swapped, too – a wish may name the age. */
 export type Age = 'adult' | 'chick';
 
-/** What an offer asks for: a species, a sex or both (at least one), and perhaps an age (9.13). */
+/** What an offer asks for: a species, a sex or both, perhaps an age – or simply any chick (9.13). */
 export interface Wish {
   readonly species: string | null;
   readonly sex: Sex | null;
@@ -20,9 +20,12 @@ export interface Wish {
   readonly age: Age | null;
 }
 
-/** At least one of species and sex; the species exists and is not the phoenix. Any age is fine. */
+/**
+ * At least one of species and sex, or any chick (v3.3.5); the species exists and is not the
+ * phoenix. "Any grown-up owl" or "anything" is no wish.
+ */
 export function validWish(wish: Wish): boolean {
-  if (wish.species === null && wish.sex === null) return false;
+  if (wish.species === null && wish.sex === null) return wish.age === 'chick';
   if (wish.species === null) return true;
   return speciesById(wish.species) !== undefined && !isMythical(wish.species);
 }

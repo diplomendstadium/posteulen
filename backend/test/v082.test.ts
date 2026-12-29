@@ -66,6 +66,8 @@ async function send(from: Person, to: Person, owlId: string, rest = 0) {
   };
   const sealed = await sealLetter(meta, 'Hallo!', {
     senderEd25519Secret: from.identity.ed25519Secret,
+    senderKemPublic: null,
+    recipientKemPublic: null,
     senderX25519Public: from.identity.x25519Public,
     recipientX25519Public: to.identity.x25519Public,
   });
@@ -222,7 +224,7 @@ describe('small things (v0.8.2)', () => {
 
 describe('timed banners of the admin (v0.8.2)', () => {
   it('run for all accounts (also new ones) from start to end, in their language', async () => {
-    const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     const admin = new Agent(app.adminApi, ADMIN_ORIGIN);
     await client.ready();
     const start = client.startLogin(password);
@@ -236,7 +238,7 @@ describe('timed banners of the admin (v0.8.2)', () => {
       attemptId: first.body.attemptId,
       finishLoginRequest: result.finishRequest,
     });
-    app.db.run('UPDATE admin SET must_change_password = 0');
+    app.panelDb.run('UPDATE admin SET must_change_password = 0');
     const now = app.clock.now;
     expect(
       (

@@ -294,8 +294,8 @@ describe('signs of an intrusion: the panel (SPEC 13 item 13)', () => {
   });
 
   it('the panel shows the findings and „Ist in Ordnung“ hands them to the helper', async () => {
-    const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
-    app.db.run('UPDATE admin SET must_change_password = 0');
+    const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
+    app.panelDb.run('UPDATE admin SET must_change_password = 0');
     const admin = new Agent(app.adminApi, ADMIN_ORIGIN);
     await client.ready();
     const start = client.startLogin(password);
@@ -345,6 +345,7 @@ describe('signs of an intrusion: the root helper', () => {
         `source "$1/deploy/server-check.sh" 2>/dev/null
          D="$2"
          as_service() { "$@"; }
+         as_panel() { "$@"; }
          write_state() { cat >"$D/$1"; }
          ops_report() { printf 'report %s | %s\\n' "$1" "$3" >>"$D/reports"; }
          ioc_collect() { [[ -f $D/fail ]] && { echo kaputt >&2; return 1; }; cat "$D/now"; }
@@ -447,7 +448,7 @@ describe('signs of an intrusion: the root helper', () => {
     );
     expect(unit('posteulen-ioc-accept.service')).toMatch(/server-check\.sh ioc-accept$/m);
     expect(unit('posteulen-ioc-accept.path')).toMatch(
-      /^PathModified=\/var\/lib\/posteulen\/ioc-accept$/m,
+      /^PathModified=\/var\/lib\/posteulen-panel\/ioc-accept$/m,
     );
     const configure = fs.readFileSync(path.join(REPO, 'deploy/configure.sh'), 'utf8');
     for (const name of ['ioc.service', 'ioc.timer', 'ioc-accept.service', 'ioc-accept.path'])

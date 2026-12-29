@@ -332,6 +332,9 @@ export const en: Texts = {
     safetyConfirm: 'I have compared the number with {name} outside the app',
     safetyNote:
       'This confirmation only stores what you say. The app itself cannot check the identity.',
+    kemReady: 'New letters to {name} are encrypted against future quantum computers, too.',
+    kemMissing:
+      '{name} has not opened PostEulen since the update to quantum-safe letters. Letters there are end-to-end encrypted as before, but not yet protected against future quantum computers.',
     show: 'Show safety number',
     hide: 'Hide',
     write: 'Write a letter',
@@ -1112,6 +1115,7 @@ export const en: Texts = {
     wanted: 'Wanted: {wish}',
     anySpecies: 'any species',
     anySex: 'either sex',
+    anyChick: 'any chick',
     anyAge: 'chick or grown up',
     adult: 'grown up',
     chick: 'chick',
@@ -1144,10 +1148,10 @@ export const en: Texts = {
     formSex: 'Sex wanted',
     formAge: 'Age wanted',
     formHint:
-      'Give at least the species or the sex. A phoenix cannot be swapped. An offer is valid for two weeks – changing it does not extend it.',
+      'Give at least the species or the sex – or choose “chick” as the age if any chick will do. A phoenix cannot be swapped. An offer is valid for two weeks – changing it does not extend it.',
     formNoOwls:
       'You cannot offer an owl right now: it must have a name and be at home – or back in less than 48 hours. You can offer chicks as soon as none of their clutch has to be given away any more.',
-    formNeedWish: 'Choose at least a species or a sex.',
+    formNeedWish: 'Choose at least a species or a sex – or any chick.',
     save: 'Save offer',
     cancel: 'Cancel',
     yourOwl: '{name} ({species}, {sex})',
@@ -2312,7 +2316,8 @@ export const en: Texts = {
     bazaar_owl_unfit: 'This owl does not match what is wanted.',
     bazaar_owl_offered: 'There is already an offer for this owl.',
     bazaar_offer_limit: 'You already have three offers at the bazaar.',
-    bazaar_wish_invalid: 'Give at least a species or a sex – but not a phoenix.',
+    bazaar_wish_invalid:
+      'Give at least a species or a sex, or wish for any chick – but not a phoenix.',
   },
   images: {
     placeholderAlt: 'Picture to follow',

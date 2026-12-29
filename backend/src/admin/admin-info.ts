@@ -18,7 +18,7 @@ import { adminInfoRecipients, pruneAdminInfo, sendAdminInfo } from './admin-info
 
 export { scheduleEventNotice } from './admin-info-store.ts';
 import { adminStats } from './operations.ts';
-import { serverInfo } from './server-info.ts';
+import { serverFacts } from './server-info.ts';
 import { serverLoad } from './server-load.ts';
 
 type After = (work: () => void) => void;
@@ -142,7 +142,7 @@ export function weeklyReport(ctx: Context, now: number): Record<string, string |
   const severity = (level: string): number =>
     count('SELECT COUNT(*) AS n FROM error_log WHERE at >= ? AND severity = ?', since, level);
   const load = serverLoad(ctx.config.serverLoadFile, ctx.config.dataDir, now);
-  const info = serverInfo(ctx);
+  const info = serverFacts(ctx.config);
   const known = (value: number | null): number => (value === null ? -1 : Math.round(value));
   return {
     accounts: stats.accounts.current,

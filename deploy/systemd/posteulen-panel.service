@@ -1,0 +1,60 @@
+# PostEulen – Adminpanel und Bots-Kontrollzentrum als eigener Dienst (v3.3.5, SPEC 3, 6: gehärtet).
+# Eigener Benutzer: Nur er liest die Zugänge der Verwaltung und schreibt die Dateien, die Root-Helfer
+# auslösen. An die Spieldatenbank und die Geheimnisse kommt er über die Gruppe posteulen.
+# Erzeugt von deploy/configure.sh.
+[Unit]
+Description=PostEulen Verwaltung (Adminpanel und Bots-Kontrollzentrum)
+After=network-online.target posteulen.service
+Wants=network-online.target
+PartOf=posteulen.service
+
+[Service]
+Type=simple
+User=posteulen-panel
+Group=posteulen-panel
+SupplementaryGroups=posteulen
+WorkingDirectory=/opt/posteulen/current
+Environment=POSTEULEN_ENV=production
+Environment=POSTEULEN_DATA_DIR=/var/lib/posteulen
+Environment=POSTEULEN_PANEL_DIR=/var/lib/posteulen-panel
+Environment=POSTEULEN_SECRETS_FILE=/etc/posteulen/secrets.json
+# v3.2.0 (Audit S-06): Ergebnisse der Root-Helfer, für den Dienst nur lesbar.
+Environment=POSTEULEN_STATUS_DIR=/var/lib/posteulen-status
+# Eigene Unix-Sockets, die nur Caddy öffnen darf (wie in posteulen.service).
+Environment=POSTEULEN_SOCKET_DIR=/run/posteulen-panel
+ExecStartPre=+/usr/bin/install -d -m 2750 -o posteulen-panel -g posteulen-web /run/posteulen-panel
+ExecStartPre=+/bin/chgrp posteulen-web /run/posteulen-panel
+ExecStartPre=+/bin/chmod 2750 /run/posteulen-panel
+EnvironmentFile=/etc/posteulen/service.env
+ExecStart=/usr/bin/node /opt/posteulen/current/backend/src/main-panel.ts
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+# Härtung (SPEC 6). Kein MemoryDenyWriteExecute: bricht V8/WASM.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# „-“: das Verzeichnis entsteht erst im ExecStartPre, der Namensraum wird schon davor aufgebaut.
+ReadWritePaths=/var/lib/posteulen /var/lib/posteulen-panel -/run/posteulen-panel
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+UMask=0077

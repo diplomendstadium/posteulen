@@ -15,7 +15,7 @@ beforeAll(async () => {
   app = await testApp();
   app.ctx.limits.expensive.hit = () => 0;
   app.ctx.limits.registration.hit = () => 0;
-  app.ctx.limits.admin.hit = () => 0;
+  app.panelCtx.limits.admin.hit = () => 0;
   app.ctx.limits.general.hit = () => 0;
 });
 afterAll(async () => {

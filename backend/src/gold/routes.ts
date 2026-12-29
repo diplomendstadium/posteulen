@@ -156,7 +156,7 @@ export function registerGoldRoutes(app: FastifyInstance, ctx: Context): void {
       now,
       ...(body.arriveAt !== undefined ? { arriveAt: body.arriveAt } : {}),
     });
-    const letters = body.withCover ? newLetters([body.recipient], now) : [];
+    const letters = body.withCover ? newLetters(ctx, [body.recipient], now) : [];
     const token = randomId();
     ctx.letterTokens.set(
       token,
@@ -190,7 +190,7 @@ export function registerGoldRoutes(app: FastifyInstance, ctx: Context): void {
     if (!token || token.senderId !== me || token.purpose !== 'gold') {
       throw new HttpError(410, 'letter_token_expired');
     }
-    const letters = checkLetters(token, body.cover ? [body.cover] : []);
+    const letters = checkLetters(ctx, token, body.cover ? [body.cover] : []);
     // Used up only once the request is well-formed (audit B-05).
     ctx.letterTokens.delete(body.token);
     checkRecipients(ctx, me, token.recipients, now);

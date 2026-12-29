@@ -11,6 +11,11 @@
  * The state follows from the time alone: every request and every run of the queue first catches
  * up with a start or end that is due (`sync`); a timer only makes sure this also happens when
  * nobody asks.
+ *
+ * v3.3.5: the app and the panel process both watch the plan in the database (SPEC 3). Whoever
+ * notices a due start or end first writes it; each process then does its own part once it sees the
+ * change: the app cuts off the open apps and wakes the world again, the panel asks the root helper
+ * for the backup.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -115,6 +120,15 @@ export class Maintenance {
   /** Starts watching the time (server start); a running maintenance keeps the queue resting. */
   start(): void {
     this.running = true;
+    this.sync(this.ctx.now());
+    // It began while the panel process was not running: the backup is still to be asked for.
+    if (this.row?.state === 'active' && this.row.backup === 'requested')
+      this.requestBackup(this.ctx.now());
+    this.arm();
+  }
+
+  /** The other process changed the plan: look again now. */
+  refresh(): void {
     this.sync(this.ctx.now());
     this.arm();
   }
@@ -238,14 +252,24 @@ export class Maintenance {
     this.finish(now);
   }
 
-  /** Catches up with a start or end that is due. */
+  /** Catches up with a start or end that is due, also with one the other process wrote. */
   sync(now: number): void {
-    this.row = readRow(this.ctx.db);
+    this.look(now);
     const row = this.row;
     if (!row) return;
     if (row.state === 'planned' && now >= row.starts_at) this.begin(row, now);
     const after = this.row;
     if (after?.state === 'active' && now >= after.ends_at) this.finish(after.ends_at);
+  }
+
+  /** Reads the plan and does this process's part of what has changed since the last look. */
+  private look(now: number): void {
+    const before = this.row;
+    this.row = readRow(this.ctx.db);
+    const running = (row: Row | undefined) => (row?.state === 'active' ? row.started_at : null);
+    if (running(before) === running(this.row)) return;
+    if (running(before) !== null) this.ended();
+    if (running(this.row) !== null) this.begun(now);
   }
 
   private begin(row: Row, now: number): void {
@@ -257,16 +281,22 @@ export class Maintenance {
         now,
       ),
     );
-    this.row = readRow(this.ctx.db);
+    this.look(now);
+  }
+
+  private begun(now: number): void {
     // The apps learn it at once, then every live connection ends (the users are cut off).
     this.ctx.hub.notifyAll('maintenance');
     this.ctx.hub.closeAll();
-    this.requestBackup(now);
+    if (this.row?.backup === 'requested') this.requestBackup(now);
   }
 
-  /** On a server the root helper makes the backup (a file the path unit watches). */
+  /**
+   * On a server the root helper makes the backup (a file the path unit watches). Only the panel
+   * process can ask for it.
+   */
   private requestBackup(now: number): void {
-    if (this.ctx.config.env !== 'production') return;
+    if (this.ctx.config.env !== 'production' || !this.ctx.panelDb) return;
     const file = this.ctx.config.maintenanceBackupFile;
     try {
       const temporary = path.join(path.dirname(file), `.maintenance-backup.${process.pid}`);
@@ -301,7 +331,16 @@ export class Maintenance {
       ).changes;
       if (ended === 1) countAsActive(this.ctx.db, started, at);
     });
-    this.row = readRow(this.ctx.db);
+    this.look(at);
+  }
+
+  private ended(): void {
+    // The world lives in the process of the app: the panel only tells it to look.
+    if (this.ctx.panelDb) {
+      this.ctx.hub.notifyAll('maintenance');
+      this.arm();
+      return;
+    }
     // Everything that fell due meanwhile now runs, in order – the queue, the replies of the
     // bots and the pushes that waited (SPEC 13 item 17).
     const waiting = this.waiting;
@@ -332,9 +371,9 @@ export class Maintenance {
     this.arm();
   }
 
-  /** After a change by the admin: the banner of open apps and the timer. */
+  /** After a change by the admin: the banner of open apps (and the plan of the app), the timer. */
   private changed(): void {
-    this.row = readRow(this.ctx.db);
+    this.look(this.ctx.now());
     this.ctx.hub.notifyAll('maintenance');
     this.arm();
   }

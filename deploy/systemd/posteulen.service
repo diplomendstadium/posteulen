@@ -2,7 +2,9 @@
 [Unit]
 Description=PostEulen Backend
 After=network-online.target
-Wants=network-online.target
+# v3.3.5: Adminpanel und Bots-Kontrollzentrum sind ein eigener Dienst. Er startet mit diesem und
+# wird mit ihm angehalten und neu gestartet (PartOf= dort).
+Wants=network-online.target posteulen-panel.service
 
 [Service]
 Type=simple
@@ -36,6 +38,9 @@ PrivateTmp=yes
 PrivateDevices=yes
 # „-“: das Verzeichnis entsteht erst im ExecStartPre, der Namensraum wird schon davor aufgebaut.
 ReadWritePaths=/var/lib/posteulen -/run/posteulen
+# v3.3.5 (Audit S-01): Die Zugänge der Verwaltung und die Auslöser der Root-Helfer sind für die App
+# nicht einmal sichtbar.
+InaccessiblePaths=-/var/lib/posteulen-panel -/run/posteulen-panel
 CapabilityBoundingSet=
 AmbientCapabilities=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

@@ -36,6 +36,8 @@ describe('680-character letter on long parchment', () => {
     const { b, c } = await people();
     const sealed = await sealLetter(meta, TEXT, {
       senderEd25519Secret: c.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: c.x25519Public,
       recipientX25519Public: b.x25519Public,
     });
@@ -43,6 +45,7 @@ describe('680-character letter on long parchment', () => {
       server: meta,
       role: 'recipient',
       ownUserId: 'B',
+      ownKem: null,
       ownX25519Secret: b.x25519Secret,
       ownX25519Public: b.x25519Public,
       senderEd25519Publics: [c.ed25519Public],
@@ -56,6 +59,8 @@ describe('680-character letter on long parchment', () => {
     const { a, b, c } = await people();
     const sealed = await sealLetter(meta, TEXT, {
       senderEd25519Secret: c.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: c.x25519Public,
       recipientX25519Public: b.x25519Public,
     });
@@ -63,6 +68,7 @@ describe('680-character letter on long parchment', () => {
       server: meta,
       role: 'recipient',
       ownUserId: 'B',
+      ownKem: null,
       ownX25519Secret: a.x25519Secret,
       ownX25519Public: a.x25519Public,
       senderEd25519Publics: [c.ed25519Public],
@@ -76,6 +82,8 @@ describe('680-character letter on long parchment', () => {
     const { a, b, c } = await people();
     const sealed = await sealLetter(meta, TEXT, {
       senderEd25519Secret: a.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: a.x25519Public,
       recipientX25519Public: b.x25519Public,
     });
@@ -83,6 +91,7 @@ describe('680-character letter on long parchment', () => {
       server: meta,
       role: 'recipient',
       ownUserId: 'B',
+      ownKem: null,
       ownX25519Secret: b.x25519Secret,
       ownX25519Public: b.x25519Public,
       senderEd25519Publics: [c.ed25519Public],

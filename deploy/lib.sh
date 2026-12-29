@@ -40,6 +40,13 @@ readonly PE_LOCAL=$PE_ETC/local
 readonly PE_BACKUP_PUB=$PE_ETC/backup.pub
 readonly PE_BACKUPS=/var/backups/posteulen
 readonly PE_USER=posteulen
+# v3.3.5: Adminpanel und Bots-Kontrollzentrum laufen als eigener Dienst mit eigenem Benutzer
+# (SPEC 3, 16.2). Nur er kommt an ihre Zugänge und an die Dateien, die Root-Helfer auslösen; die
+# Spieldatenbank teilt er sich mit der App (Gruppe posteulen).
+readonly PE_PANEL_USER=posteulen-panel
+readonly PE_PANEL_UNIT=posteulen-panel.service
+readonly PE_PANEL=/var/lib/posteulen-panel
+readonly PE_PANEL_RUN=/run/posteulen-panel
 readonly PE_NODE_MAJOR=26
 readonly PE_BACKUP_DAYS=7
 # v1.4.1: eigener npm-Downloadcache des Builds, nach jedem Build geleert (SPEC 16.3).
@@ -55,12 +62,13 @@ readonly PE_TOR_DATA=/var/lib/tor-instances/posteulen
 readonly PE_TOR_HS_DIR=$PE_TOR_DATA/onion
 readonly PE_TOR_SOCKS=/run/tor-instances/posteulen/socks
 readonly PE_ONION_KEYS=$PE_ETC/onion
-readonly PE_TOR_SWITCH=$PE_DATA/tor-switch
+# v3.3.5: beim Dienst der Verwaltung, unerreichbar für die App.
+readonly PE_TOR_SWITCH=$PE_PANEL/tor-switch
 # v3.3.4: die Schalter der Onion-Seiten von Adminpanel und Bots-Kontrollzentrum (ebenso „on“/„off“).
-readonly PE_TOR_SWITCH_ADMIN=$PE_DATA/tor-admin-switch
-readonly PE_TOR_SWITCH_BOTS=$PE_DATA/tor-bots-switch
+readonly PE_TOR_SWITCH_ADMIN=$PE_PANEL/tor-admin-switch
+readonly PE_TOR_SWITCH_BOTS=$PE_PANEL/tor-bots-switch
 # Liegt da, solange ein geänderter Schalter noch anzuwenden ist (vom Backend, weckt tor.sh apply).
-readonly PE_TOR_APPLY=$PE_DATA/tor-apply
+readonly PE_TOR_APPLY=$PE_PANEL/tor-apply
 # Caddy nimmt die Onion-Seite nur lokal an; Tor leitet Port 80 der Onion-Adresse hierher.
 readonly PE_ONION_LISTEN_PORT=3005
 # v1.4: eigene Onion-Adressen für Adminpanel und Bots-Kontrollzentrum (SPEC 16.5) – im selben
@@ -76,14 +84,14 @@ readonly PE_ONION_BOTS_LISTEN_PORT=3007
 readonly PE_NOTICES=/run/posteulen-hinweise
 # v1.4.3: Schalter der nächtlichen automatischen Updates (vom Backend aus dem Adminpanel
 # geschrieben, „on“ oder „off“) und die Sperre, die Updates und Tor-Helfer teilen.
-readonly PE_AUTO_UPDATE_SWITCH=$PE_DATA/auto-update-switch
+readonly PE_AUTO_UPDATE_SWITCH=$PE_PANEL/auto-update-switch
 # v1.5.3: Schalter des täglichen Abgleichs mit osv.dev (vom Backend geschrieben, „on“ oder „off“).
-readonly PE_OSV_SWITCH=$PE_DATA/osv-switch
+readonly PE_OSV_SWITCH=$PE_PANEL/osv-switch
 # v2.0.1: Grundzustand und Funde der täglichen Prüfung auf Einbruchsspuren – nur für root lesbar,
 # damit eine übernommene App ihre Spuren nicht selbst als normal eintragen kann (SPEC 13 Punkt 13).
 readonly PE_IOC_DIR=/var/lib/posteulen-ioc
 # Vom Backend geschrieben: die IDs der Funde, die der Admin mit „Ist in Ordnung“ übernimmt.
-readonly PE_IOC_ACCEPT=$PE_DATA/ioc-accept
+readonly PE_IOC_ACCEPT=$PE_PANEL/ioc-accept
 readonly PE_UPDATE_LOCK=/run/posteulen-update.lock
 
 # Fest eingetragene Fingerabdrücke der Paketquellen-Schlüssel (geprüft am 2026-11-05).
@@ -264,10 +272,22 @@ valid_domain() {
   [[ $1 =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ && ${#1} -le 253 ]]
 }
 
-# Führt einen Befehl als Dienstbenutzer aus, mit der Umgebung des Dienstes.
+# Führt einen Befehl als Benutzer der App aus, mit der Umgebung des Dienstes.
 as_service() {
+  run_as "$PE_USER" "$PE_DATA" "$@"
+}
+
+# v3.3.5: ebenso als Benutzer von Adminpanel und Bots-Kontrollzentrum.
+as_panel() {
+  run_as "$PE_PANEL_USER" "$PE_PANEL" "$@"
+}
+
+# $1 = Benutzer, $2 = sein Verzeichnis, Rest = Befehl.
+run_as() {
+  local user=$1 home=$2
+  shift 2
   local -a env=(POSTEULEN_ENV=production "POSTEULEN_DATA_DIR=$PE_DATA" "POSTEULEN_SECRETS_FILE=$PE_SECRETS"
-    "POSTEULEN_STATUS_DIR=$PE_STATUS")
+    "POSTEULEN_STATUS_DIR=$PE_STATUS" "POSTEULEN_PANEL_DIR=$PE_PANEL")
   if [[ -f $PE_SERVICE_ENV ]]; then
     local line
     while IFS= read -r line; do [[ $line =~ ^POSTEULEN_[A-Z_]+=.*$ ]] && env+=("$line"); done <"$PE_SERVICE_ENV"
@@ -276,8 +296,55 @@ as_service() {
   # (UMask=0077), auch wenn der Aufrufer eine weitere Umask hat.
   (
     umask 077
-    runuser -u "$PE_USER" -- env -i PATH=/usr/bin:/bin HOME="$PE_DATA" "${env[@]}" "$@"
+    runuser -u "$user" -- env -i PATH=/usr/bin:/bin HOME="$home" "${env[@]}" "$@"
   )
+}
+
+# v3.3.5: Benutzer und Verzeichnisse beider Dienste (SPEC 16.2). Das Datenverzeichnis gehört der App
+# und steht über die Gruppe posteulen auch der Verwaltung offen (Set-Group-ID: neue Dateien, auch
+# die von SQLite, behalten die Gruppe); in das Verzeichnis der Verwaltung kommt die App nicht.
+# Beliebig oft aufrufbar.
+ensure_users() {
+  local name
+  id -u "$PE_USER" >/dev/null 2>&1 ||
+    useradd --system --home-dir "$PE_DATA" --shell /usr/sbin/nologin --user-group "$PE_USER"
+  id -u "$PE_PANEL_USER" >/dev/null 2>&1 ||
+    useradd --system --home-dir "$PE_PANEL" --shell /usr/sbin/nologin --user-group "$PE_PANEL_USER"
+  [[ " $(id -nG "$PE_PANEL_USER") " == *" $PE_USER "* ]] || usermod --append --groups "$PE_USER" "$PE_PANEL_USER"
+  install -d -m 2770 -o "$PE_USER" -g "$PE_USER" "$PE_DATA"
+  install -d -m 0700 -o "$PE_PANEL_USER" -g "$PE_PANEL_USER" "$PE_PANEL"
+  # Als Dienstbenutzer: root folgt im Datenverzeichnis keinen Links.
+  # shellcheck disable=SC2016 # $1 und $f wertet die innere Shell aus.
+  runuser -u "$PE_USER" -- sh -c 'cd "$1" || exit 1
+    for f in posteulen.sqlite posteulen.sqlite-wal posteulen.sqlite-shm server-load; do
+      if [ -f "$f" ] && [ ! -L "$f" ] && [ -O "$f" ]; then chmod 0660 "$f"; fi
+    done' sh "$PE_DATA"
+  # Bis 3.3.4 lagen die Schalter und Aufträge im Datenverzeichnis: Die Schalter ziehen einmal um
+  # (Tor bleibt so auch während des Updates an oder aus), alles Alte verschwindet.
+  for name in tor-switch tor-admin-switch tor-bots-switch auto-update-switch osv-switch; do
+    move_switch "$name" "$PE_USER" "$PE_DATA" "$PE_PANEL_USER" "$PE_PANEL"
+  done
+  runuser -u "$PE_USER" -- rm -f "$PE_DATA/tor-apply" "$PE_DATA/ioc-accept" "$PE_DATA/maintenance-backup"
+}
+
+# Ein Schalter („on“ oder „off“) zieht um, wenn es ihn am Ziel noch nicht gibt.
+# $1 = Name, $2/$3 = bisheriger Benutzer und Verzeichnis, $4/$5 = neuer.
+move_switch() {
+  local name=$1 value
+  value=$(runuser -u "$2" -- head -c 8 "$3/$name" 2>/dev/null || true)
+  runuser -u "$2" -- rm -f "$3/$name"
+  [[ $value == on || $value == off ]] || return 0
+  # shellcheck disable=SC2016 # $1 und $2 wertet die innere Shell aus.
+  runuser -u "$4" -- sh -c '[ -e "$1" ] || printf "%s\n" "$2" >"$1"' sh "$5/$name" "$value"
+}
+
+# v3.3.5: beide Datenbanken auf den Stand von Release $1. Erst die der Verwaltung: Sie übernimmt
+# beim ersten Mal die Zugänge aus der Spieldatenbank, deren Migration sie dort danach löscht.
+migrate_databases() {
+  local cli=$1/backend/src/cli.ts
+  # Die Spieldatenbank gehört der App – anlegen darf sie deshalb nur ihr Benutzer.
+  [[ -e $PE_DATA/posteulen.sqlite ]] || as_service node "$cli" migrate || return 1
+  as_panel node "$cli" panel-migrate && as_service node "$cli" migrate
 }
 
 # Atomares Umschalten eines Symlinks.
@@ -307,8 +374,11 @@ panel_answers() {
   code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "$@" 2>/dev/null) || true
   [[ $code == [23]?? ]] && return 0
   [[ $code == 4?? ]] && local_rules "$site" || return 1
-  [[ -S $PE_RUN/$site.sock ]] || return 0
-  curl --silent --fail --max-time 10 --output /dev/null --unix-socket "$PE_RUN/$site.sock" "http://localhost/api/health" 2>/dev/null
+  # v3.3.5: eigener Dienst mit eigenem Verzeichnis (nach einem Rückfall auf ältere Versionen nicht).
+  local socket=$PE_PANEL_RUN/$site.sock
+  [[ -S $socket ]] || socket=$PE_RUN/$site.sock
+  [[ -S $socket ]] || return 0
+  curl --silent --fail --max-time 10 --output /dev/null --unix-socket "$socket" "http://localhost/api/health" 2>/dev/null
 }
 
 # v1.4.2: Funktionsprüfung einer Tor-only-Instanz über die lokalen Listener der Onion-Seiten –

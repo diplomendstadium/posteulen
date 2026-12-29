@@ -14,6 +14,11 @@ export const CONTEXTS = {
   AD_REQUEST_LABEL: 'PostEulen/ad/request-label/v1',
   /** v3.1.0: a letter draft of one conversation (SPEC 8.4). */
   AD_DRAFT: 'PostEulen/ad/draft/v1',
+  /** v3.3.5: quantum-safe letter keys (SPEC 5.12): wrapping, seed, signature and fingerprint. */
+  LETTER_KEY_HYBRID: 'PostEulen/letter-key/v2',
+  KEM_SEED: 'PostEulen/kem-seed/v1',
+  KEM_KEY_SIG: 'PostEulen/kem-key-sig/v1',
+  KEM_KEY_ID: 'PostEulen/kem-key-id/v1',
 } as const;
 
 /** Server-side derivations from the root secret (SPEC Anhang L.2). */

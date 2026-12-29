@@ -12,6 +12,7 @@ import { toBase64Url } from '@posteulen/shared/crypto/encoding.ts';
 import { normalizeName } from '@posteulen/shared/names.ts';
 import { Id } from '@posteulen/shared/schemas/common.ts';
 import { ContactRequest, VaultPut } from '@posteulen/shared/schemas/letters.ts';
+import { hasKemKey, kemKeyOf } from '../accounts/kem.ts';
 import type { Context } from '../context.ts';
 import { HttpError, parse, emptyBody } from '../http/errors.ts';
 import { hmac, randomId, utcDay } from '../security/ids.ts';
@@ -198,6 +199,8 @@ export async function registerContactRoutes(app: FastifyInstance, ctx: Context):
         keyWarning: row.warn_mine === 1 || row.warn_theirs === 1,
         // v1.4: has the most own owls – no owl or chick can be given to them (9.2.3).
         owlsFull: !hasRoom(ctx, row.other),
+        // v3.3.5: has an X-Wing key – the browser then fetches, checks and binds it (SPEC 5.7).
+        kem: hasKemKey(ctx, row.other),
       })),
       // v0.8: never in the address book – the letters and the settings use this list.
       botsDisabled: disabled,
@@ -264,6 +267,7 @@ export async function registerContactRoutes(app: FastifyInstance, ctx: Context):
       userId: other,
       ed25519: toBase64Url(keys.ed25519_pub),
       x25519: toBase64Url(keys.x25519_pub),
+      kem: kemKeyOf(ctx, other),
     };
   });
 

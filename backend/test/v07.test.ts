@@ -77,6 +77,8 @@ async function send(
     };
     const sealed = await sealLetter(meta, 'Hallo!', {
       senderEd25519Secret: from.identity.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: from.identity.x25519Public,
       recipientX25519Public: recipient.identity.x25519Public,
     });

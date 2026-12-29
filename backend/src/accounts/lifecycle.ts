@@ -218,10 +218,6 @@ function inactivityAndCleanup(ctx: Context, day: string, at: number, after: Afte
     'DELETE FROM sessions WHERE last_used_at < ?',
     at - ACCOUNT.USER_SESSION_IDLE_DAYS * TIME.DAY,
   );
-  ctx.db.run(
-    'DELETE FROM admin_sessions WHERE last_used_at < ?',
-    at - ACCOUNT.ADMIN_SESSION_IDLE_MINUTES * TIME.MINUTE,
-  );
   ctx.db.run('DELETE FROM name_locks WHERE expires_on < ?', day);
   ctx.db.run('DELETE FROM contact_requests WHERE expires_at <= ?', at);
   pruneErrorLog(ctx.db, at);
@@ -249,10 +245,6 @@ function inactivityAndCleanup(ctx: Context, day: string, at: number, after: Afte
   pruneMedia(ctx, at);
   // v0.8.5: loan offers per account are only needed for two days (9.6).
   cleanUpOffers(ctx, at);
-  ctx.db.run(
-    'DELETE FROM bots_admin_sessions WHERE last_used_at < ?',
-    at - ACCOUNT.BOTS_SESSION_IDLE_HOURS * TIME.HOUR,
-  );
 }
 
 export function registerAccountHandlers(ctx: Context): void {

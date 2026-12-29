@@ -4,7 +4,7 @@
 Description=PostEulen: bestätigte Einbruchsspuren beobachten
 
 [Path]
-PathModified=/var/lib/posteulen/ioc-accept
+PathModified=/var/lib/posteulen-panel/ioc-accept
 Unit=posteulen-ioc-accept.service
 
 # v3.2.0 (Audit S-06): höchstens fünf Auslösungen in zehn Sekunden – ein übernommener Dienst

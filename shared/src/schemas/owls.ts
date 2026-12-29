@@ -2,7 +2,7 @@
 import * as v from 'valibot';
 import { GOLD, LETTER } from '../constants.ts';
 import { SPECIES } from '../species.ts';
-import { Base64Url, Id, ShortText } from './common.ts';
+import { Base64Url, Id, ShortText, WrappedKey } from './common.ts';
 
 /** Prefix of an owl reference that borrows a loan owl of the day on sending (9.6). */
 export const LOAN_REF_PREFIX = 'loan:';
@@ -83,8 +83,8 @@ export const FlightPreview = v.strictObject({
 export const CoverLetter = v.strictObject({
   letterId: Id,
   ciphertext: Base64Url(5000, 6000),
-  wrapRecipient: Base64Url(107, 107),
-  wrapSender: Base64Url(107, 107),
+  wrapRecipient: WrappedKey,
+  wrapSender: WrappedKey,
 });
 
 export const GoldPrepare = v.strictObject({

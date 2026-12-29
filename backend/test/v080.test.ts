@@ -78,7 +78,7 @@ async function settle(at = app.clock.now): Promise<void> {
     if (t >= at) break;
   }
   // The control centre stays signed in during the test (12 hours idle expiry, SPEC 10.12).
-  app.db.run('UPDATE bots_admin_sessions SET last_used_at = ?', app.clock.now);
+  app.panelDb.run('UPDATE bots_admin_sessions SET last_used_at = ?', app.clock.now);
 }
 
 const TEXTS = {
@@ -143,12 +143,12 @@ beforeEach(async () => {
   ai = new FakeAi();
   app = await testApp({ aiClient: ai });
   const password = await setInitialAdminPassword(
-    app.db,
+    app.panelDb,
     app.secrets.opaqueServerSetup,
     'bots_admin',
   );
   centre = await panelAgent('bots', password);
-  app.db.run('UPDATE bots_admin SET must_change_password = 0');
+  app.panelDb.run('UPDATE bots_admin SET must_change_password = 0');
 });
 afterEach(async () => {
   await app.ctx.centralBots.idle();
@@ -234,7 +234,7 @@ describe('aunt and uncle are gone (v0.8, SPEC Anhang T)', () => {
 describe('access to the control centre (SPEC 10.12)', () => {
   it('own password, own cookie, password change first, 12 hours idle expiry', async () => {
     const password = await setInitialAdminPassword(
-      app.db,
+      app.panelDb,
       app.secrets.opaqueServerSetup,
       'bots_admin',
     );
@@ -243,13 +243,13 @@ describe('access to the control centre (SPEC 10.12)', () => {
       code: 'password_change_required',
     });
     // The admin password does not open the control centre, and its cookie is not valid there.
-    const adminPassword = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const adminPassword = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     const admin = await panelAgent('admin', adminPassword);
     const stranger = new Agent(app.botsApi, BOTS_ORIGIN);
     stranger.cookie = admin.cookie?.replace('pe_admin', 'pe_bots');
     expect((await stranger.json('GET', '/api/bots')).status).toBe(401);
     expect((await centre.json('GET', '/api/bots')).status).toBe(401);
-    app.db.run('UPDATE bots_admin SET must_change_password = 0');
+    app.panelDb.run('UPDATE bots_admin SET must_change_password = 0');
     expect((await fresh.json('GET', '/api/bots')).status).toBe(200);
     app.clock.now += ACCOUNT.BOTS_SESSION_IDLE_HOURS * TIME.HOUR - TIME.MINUTE;
     expect((await fresh.json('GET', '/api/bots')).status).toBe(200);

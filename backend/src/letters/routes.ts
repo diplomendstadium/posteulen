@@ -110,7 +110,7 @@ const UNREADABLE_CAUSES: Readonly<Record<string, string>> = {
   format: 'Der entschlüsselte Inhalt hat ein ungültiges Format (Signatur oder Rahmen fehlt).',
   length: 'Das Chiffrat hat eine Länge, die zu keinem Pergament passt.',
   too_long: 'Der entschlüsselte Text ist länger als das Pergament erlaubt.',
-  key: 'Der verpackte Briefschlüssel (HPKE) ließ sich nicht öffnen: Er hat eine ungültige Länge oder gehört zu einem anderen Schlüsselpaar oder Brief.',
+  key: 'Der verpackte Briefschlüssel (HPKE mit X25519 oder X-Wing) ließ sich nicht öffnen: Er hat eine ungültige Länge oder Kennung oder gehört zu einem anderen Schlüsselpaar oder Brief.',
   not_for_me: 'Der Brief ist laut Server nicht an dieses Konto gerichtet.',
   not_mine: 'Der Brief ist laut Server nicht von diesem Konto.',
   missing: 'Chiffrat oder verpackter Schlüssel fehlen in der Antwort des Servers.',
@@ -154,7 +154,7 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
     // v0.7: a visiting owl takes a reply only to its holder.
     if (owl.guest && body.recipients[0] !== owl.guest.flight.holder_id)
       throw new HttpError(400, 'owl_recipients');
-    const letters = newLetters(body.recipients, now);
+    const letters = newLetters(ctx, body.recipients, now);
     const token = randomId();
     ctx.letterTokens.set(
       token,
@@ -190,7 +190,7 @@ export function registerLetterRoutes(app: FastifyInstance, ctx: Context): void {
       if (!token || token.senderId !== me || token.purpose !== 'letter') {
         throw new HttpError(410, 'letter_token_expired');
       }
-      const letters = checkLetters(token, body.items);
+      const letters = checkLetters(ctx, token, body.items);
       // Used up only once the request is well-formed (audit B-05).
       ctx.letterTokens.delete(body.token);
       checkRecipients(ctx, me, token.recipients, now);

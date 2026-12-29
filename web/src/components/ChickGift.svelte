@@ -7,6 +7,7 @@
    */
   import { t, fill } from '../lib/i18n.svelte.ts';
   import CoverInput from './CoverInput.svelte';
+  import KemHint from './KemHint.svelte';
   import ArrivalChoice from './ArrivalChoice.svelte';
   import CarrierChoice from './CarrierChoice.svelte';
   import ErrorText from './ErrorText.svelte';
@@ -118,6 +119,7 @@
       onarrival={(at) => (earliest = at)}
     />
     <CoverInput bind:value={cover} id={`clutch-cover-${clutch.id}`} />
+    {#if cover !== null && recipient}<KemHint recipients={[recipient]} />{/if}
     <ArrivalChoice {earliest} bind:value={arriveAt} id={`clutch-arrival-${clutch.id}`} />
     {#if recipient && earliest !== null}<p class="arrival" data-testid="gift-arrival">
         {fill(t.owls.giftArrival, {

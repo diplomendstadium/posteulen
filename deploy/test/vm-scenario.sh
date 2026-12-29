@@ -39,6 +39,12 @@ built_files() {
 sql() {
   runuser -u posteulen -- node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('/var/lib/posteulen/posteulen.sqlite');const r=d.prepare(process.argv[1]).all();console.log(JSON.stringify(r))" "$1"
 }
+# v3.3.5: die Datenbank der Verwaltung – als ihr Benutzer.
+panel_sql() {
+  runuser -u posteulen-panel -- node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('/var/lib/posteulen-panel/panel.sqlite');const r=d.prepare(process.argv[1]).all();console.log(JSON.stringify(r))" "$1"
+}
+# Wie ein Klick im Adminpanel: einen Schalter der Verwaltung schreiben (Datei im eigenen Verzeichnis).
+panel_file() { printf '%s\n' "$2" | runuser -u posteulen-panel -- tee "/var/lib/posteulen-panel/$1" >/dev/null; }
 fingerprint() { sha256sum /etc/posteulen/secrets.json /etc/posteulen/backup.pub | sha256sum | cut -d' ' -f1; }
 has_marker() { [[ $(sql "SELECT value FROM settings WHERE key = 'vmtest-marker'") == *bleibt* ]]; }
 no_broken_table() { [[ $(sql "SELECT name FROM sqlite_master WHERE name = 'vmtest_broken'") == '[]' ]]; }
@@ -73,9 +79,9 @@ osv_written() {
   local file=/var/lib/posteulen-status/osv
   systemctl start posteulen-osv.service &&
     grep -Eq '^checked_at=[0-9]+$' "$file" && grep -Eq '^state=(ok|failed)$' "$file" &&
-    runuser -u posteulen -- sh -c 'printf "off\n" >/var/lib/posteulen/osv-switch' &&
+    panel_file osv-switch off &&
     systemctl start posteulen-osv.service && grep -q '^state=off$' "$file" &&
-    runuser -u posteulen -- sh -c 'printf "on\n" >/var/lib/posteulen/osv-switch'
+    panel_file osv-switch on
 }
 # v2.0.1: die Prüfung auf Einbruchsspuren hält beim ersten Lauf den Grundzustand fest, meldet
 # danach eine ausführbare Datei in /tmp und übernimmt sie nach „Ist in Ordnung“.
@@ -89,13 +95,13 @@ ioc_works() {
   rm -f /tmp/pe-ioc-test
   id=$(sed -n 's#^finding \([0-9a-f]*\) tmp /tmp/pe-ioc-test$#\1#p' "$file")
   [[ -n $id ]] && grep -q '^findings=1$' "$file" || return 1
-  runuser -u posteulen -- sh -c "printf '%s\n' $id >/var/lib/posteulen/ioc-accept"
+  panel_file ioc-accept "$id"
   for _ in $(seq 30); do grep -q '^findings=0$' "$file" && break; sleep 1; done
-  grep -q '^findings=0$' "$file" && [[ ! -e /var/lib/posteulen/ioc-accept ]] &&
+  grep -q '^findings=0$' "$file" && [[ ! -e /var/lib/posteulen-panel/ioc-accept ]] &&
     grep -qxF 'tmp /tmp/pe-ioc-test' /var/lib/posteulen-ioc/baseline
 }
 auto_update_off() {
-  runuser -u posteulen -- sh -c 'printf "off\n" >/var/lib/posteulen/auto-update-switch'
+  panel_file auto-update-switch off
   systemctl start posteulen-autoupdate.service &&
     grep -q '^result=off$' /var/lib/posteulen-status/auto-update
 }
@@ -107,6 +113,75 @@ runs_as_service_user() {
   local pid
   pid=$(systemctl show --property MainPID --value posteulen.service)
   [[ $pid != 0 && $(stat -c %U "/proc/$pid") == posteulen ]]
+}
+# v3.3.5 (Audit S-01): zwei Dienste, zwei Benutzer. Aus dem Dienst der App heraus (gleicher Benutzer,
+# gleicher Namensraum) sind Zugänge und Auslöser der Verwaltung unerreichbar.
+panel_runs_as_own_user() {
+  local pid
+  pid=$(systemctl show --property MainPID --value posteulen-panel.service)
+  [[ $pid != 0 && $(stat -c %U "/proc/$pid") == posteulen-panel ]] && ! grep -q "pid=$pid," <<<"$(ss -Hltnp)"
+}
+panel_out_of_reach() {
+  local pid
+  [[ $(stat -c '%a %U:%G' /var/lib/posteulen-panel) == '700 posteulen-panel:posteulen-panel' ]] &&
+    [[ $(stat -c '%a %U' /var/lib/posteulen-panel/panel.sqlite) == '600 posteulen-panel' ]] &&
+    ! runuser -u posteulen -- cat /var/lib/posteulen-panel/panel.sqlite >/dev/null 2>&1 &&
+    ! runuser -u posteulen -- sh -c ': >/var/lib/posteulen-panel/tor-apply' 2>/dev/null || return 1
+  pid=$(systemctl show --property MainPID --value posteulen.service)
+  ! nsenter -t "$pid" -m runuser -u posteulen -- ls /var/lib/posteulen-panel >/dev/null 2>&1
+}
+# Die Befehle für neue Zugänge gelingen nur über posteulen-cli, nicht als Benutzer der App.
+panel_reset_refused() {
+  local before
+  before=$(bots_access)
+  ! runuser -u posteulen -- env POSTEULEN_ENV=production POSTEULEN_DOMAIN="$DOMAIN" \
+    POSTEULEN_DATA_DIR=/var/lib/posteulen POSTEULEN_PANEL_DIR=/var/lib/posteulen-panel \
+    node /opt/posteulen/current/backend/src/cli.ts bots-reset >/tmp/reset.log 2>&1 &&
+    grep -q 'posteulen-panel' /tmp/reset.log && [[ $(bots_access) == "$before" ]]
+}
+panel_socket_only_for_caddy() {
+  [[ $(stat -c '%U:%G %a' /run/posteulen-panel) == 'posteulen-panel:posteulen-web 2750' ]] &&
+    [[ $(stat -c '%U:%G %a' /run/posteulen-panel/admin.sock) == 'posteulen-panel:posteulen-web 660' ]] &&
+    [[ ! -e /run/posteulen/admin.sock && ! -e /run/posteulen/bots.sock ]] &&
+    ! runuser -u posteulen -- curl -s --max-time 5 --unix-socket /run/posteulen-panel/admin.sock http://x/api/health 2>/dev/null | grep -q status
+}
+# Beide schreiben in dieselbe Datenbank; nichts von den Zugängen steht noch darin.
+shared_database() {
+  [[ $(stat -c '%a %U:%G' /var/lib/posteulen) == '2770 posteulen:posteulen' ]] &&
+    [[ $(stat -c '%a %G' /var/lib/posteulen/posteulen.sqlite) == '660 posteulen' ]] &&
+    [[ $(sql "SELECT name FROM sqlite_master WHERE name IN ('admin','bots_admin','admin_sessions')") == '[]' ]] &&
+    runuser -u posteulen-panel -- node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('/var/lib/posteulen/posteulen.sqlite');d.exec('PRAGMA busy_timeout=5000');d.prepare('INSERT INTO panel_signals (body) VALUES (?)').run('{\"wake\":true,\"central\":false,\"replies\":false,\"push\":[],\"hints\":[]}')" &&
+    sleep 3 && [[ $(sql 'SELECT COUNT(*) AS n FROM panel_signals') == '[{"n":0}]' ]]
+}
+# Neustart und Anhalten der App nehmen die Verwaltung mit.
+panel_follows() {
+  local before after
+  before=$(systemctl show --property MainPID --value posteulen-panel.service)
+  systemctl restart posteulen
+  sleep 3
+  after=$(systemctl show --property MainPID --value posteulen-panel.service)
+  [[ $after != 0 && $after != "$before" ]] || return 1
+  systemctl stop posteulen
+  ! systemctl is-active --quiet posteulen-panel.service || return 1
+  systemctl start posteulen
+  sleep 3
+  systemctl is-active --quiet posteulen-panel.service
+}
+memory_used() {
+  local unit pid
+  for unit in posteulen posteulen-panel; do
+    pid=$(systemctl show --property MainPID --value "$unit.service")
+    echo "   Arbeitsspeicher $unit: $(($(awk '/^Rss:/ {print $2}' "/proc/$pid/smaps_rollup") / 1024)) MB, davon allein genutzt $(($(awk '/^Pss:/ {print $2}' "/proc/$pid/smaps_rollup") / 1024)) MB"
+  done
+}
+process_checks() {
+  check "Verwaltung läuft als posteulen-panel, ohne TCP-Port ($1)" panel_runs_as_own_user
+  check "Zugänge und Auslöser der Verwaltung für die App unerreichbar ($1)" panel_out_of_reach
+  check "bots-reset als Benutzer der App scheitert ($1)" panel_reset_refused
+  check "Sockets der Verwaltung nur für Caddy ($1)" panel_socket_only_for_caddy
+  check "Gemeinsame Spieldatenbank, Signale kommen an ($1)" shared_database
+  check "Neustart und Anhalten wirken auf beide Dienste ($1)" panel_follows
+  memory_used
 }
 secrets_permissions() { [[ $(stat -c '%a %U %G' /etc/posteulen/secrets.json) == '640 root posteulen' ]]; }
 # v3.2.0 (Audit S-12): Node lauscht auf keinem TCP-Port mehr, nur auf Unix-Sockets, die allein
@@ -142,7 +217,7 @@ no_access_log() { ! grep -Eq '^\s*log\s*$' /etc/caddy/Caddyfile; }
 firewall_active() { ufw status | grep -q 'Status: active'; }
 hardening_score() {
   local score
-  score=$(systemd-analyze security posteulen.service 2>/dev/null | sed -n 's/.*Overall exposure level for [^:]*: \([0-9.]*\).*/\1/p')
+  score=$(systemd-analyze security "$1" 2>/dev/null | sed -n 's/.*Overall exposure level for [^:]*: \([0-9.]*\).*/\1/p')
   echo "   Exposure: $score"
   awk -v s="$score" 'BEGIN {exit !(s <= 2.5)}'
 }
@@ -158,7 +233,7 @@ has_account_support() { [[ -f /opt/posteulen/current/deploy/test/vm-account.ts ]
 # v0.8: das Bots-Kontrollzentrum (bots.<domain>) mit eigenem Zugang.
 has_bots_support() { grep -q 'bots-init' /opt/posteulen/current/backend/src/cli.ts 2>/dev/null; }
 bots_health() { curl -s --insecure --resolve "bots.$DOMAIN:443:127.0.0.1" "https://bots.$DOMAIN/api/health" | grep -q '"api":"bots"'; }
-bots_access() { sql "SELECT opaque_record FROM bots_admin" | sha256sum | cut -d' ' -f1; }
+bots_access() { panel_sql "SELECT opaque_record FROM bots_admin" | sha256sum | cut -d' ' -f1; }
 bots_backup_ok() {
   local zip
   zip=$(find /var/backups/posteulen -name 'posteulen-bots-*-taeglich.zip' | sort | tail -1)
@@ -311,7 +386,7 @@ ssh_port_opened() {
   grep -q '^22/tcp' <<<"$rules" && grep -q '^2022/tcp' <<<"$rules"
 }
 panel_switch() {
-  sql "INSERT INTO settings (key, value) VALUES ('tor_admin_enabled', '$1') ON CONFLICT (key) DO UPDATE SET value = excluded.value" >/dev/null
+  panel_sql "INSERT INTO settings (key, value) VALUES ('tor_admin_enabled', '$1') ON CONFLICT (key) DO UPDATE SET value = excluded.value" >/dev/null
   systemctl restart posteulen
   sleep 2
   flock -w 900 /run/posteulen-update.lock true
@@ -327,7 +402,7 @@ switches_never_lost() {
   local pause value
   for pause in 0 0.3 0.6 1 1.5 2; do
     for value in off on; do
-      runuser -u posteulen -- sh -c "echo $value >/var/lib/posteulen/.vmtest && mv /var/lib/posteulen/.vmtest /var/lib/posteulen/tor-admin-switch && echo 1 >/var/lib/posteulen/tor-apply"
+      runuser -u posteulen-panel -- sh -c "cd /var/lib/posteulen-panel && echo $value >.vmtest && mv .vmtest tor-admin-switch && echo 1 >tor-apply"
       if [[ $value == off ]]; then wait_for admin_onion_code 503 || return 1; else wait_for admin_onion_code 200 || return 1; fi
       sleep "$pause"
     done
@@ -352,7 +427,7 @@ stale_parts_removed() {
 # erst jetzt: Bei jedem Start schreibt das Backend den Schalter neu. Ein echtes Update hielte die
 # Update-Sperre, auf die der Tor-Helfer der folgenden Prüfungen wartet.
 nightly_ok() {
-  runuser -u posteulen -- sh -c 'printf "off\n" >/var/lib/posteulen/auto-update-switch'
+  panel_file auto-update-switch off
   helper_ok posteulen-nightly.service || return 1
   auto_update_off
 }
@@ -398,7 +473,7 @@ diag() {
   sql "SELECT status, arrives_at, sent_at FROM letters" | sed 's/^/   Briefe: /'
   sql "SELECT what, cause FROM error_log" | sed 's/^/   Fehlerprotokoll: /'
   node -e 'console.log("   Jetzt (ms):", Date.now())'
-  journalctl -u posteulen --no-pager -n 15 | sed 's/^/   journal: /'
+  journalctl -u posteulen -u posteulen-panel --no-pager -n 25 | sed 's/^/   journal: /'
 }
 
 apt-get update -qq && apt-get install -y -qq git qemu-guest-agent >/dev/null
@@ -410,6 +485,37 @@ rm -f /var/tmp/posteulen.bundle
 git -C /srv/posteulen.git config uploadpack.allowFilter true
 git clone --quiet /srv/posteulen.git /root/posteulen
 printf '127.0.0.1 %s admin.%s bots.%s www.%s\n' "$DOMAIN" "$DOMAIN" "$DOMAIN" "$DOMAIN" >>/etc/hosts
+
+# v3.3.5: Übernahme der Zugänge aus einer Version vor der Prozesstrennung und zurück.
+old_access() { sql "SELECT opaque_record FROM bots_admin" | sha256sum | cut -d' ' -f1; }
+old_switch='' old_bots_access=''
+previous_panel_checks() {
+  [[ -n $old_bots_access ]] || return 0
+  check "Zugang des Kontrollzentrums beim Update übernommen" test "$(bots_access)" = "$old_bots_access"
+  check "Abgeschalteter Tor-Schalter des Adminpanels übernommen" test "$(cat /var/lib/posteulen-panel/tor-admin-switch)" = "$old_switch"
+  process_checks "Update von $previous"
+  check "--rollback auf $previous (ein Dienst)" posteulen-update --rollback --yes
+  check "Version $previous antwortet wieder" test "$(api_version)" = "${previous#v}"
+  check "Zugang steht wieder in der Spieldatenbank" test "$(old_access)" = "$old_bots_access"
+  check "Dienst der Verwaltung ist weg" bash -c "[[ ! -e /etc/systemd/system/posteulen-panel.service ]] && ! systemctl is-active --quiet posteulen-panel.service"
+  check "Adminpanel und Kontrollzentrum antworten" bash -c "curl -s --insecure --resolve 'admin.$DOMAIN:443:127.0.0.1' 'https://admin.$DOMAIN/api/health' | grep -q '\"api\":\"admin\"'"
+  # Die Tor-Schalter der alten Version wirken wieder: umlegen wie im Adminpanel, der Helfer folgt.
+  check "Startsperre von Tor liest wieder den alten Schalter" \
+    grep -q ' /var/lib/posteulen/tor-switch ' /etc/systemd/system/tor@posteulen.service.d/posteulen.conf
+  sql "INSERT INTO settings (key, value) VALUES ('tor_admin_enabled', '1') ON CONFLICT (key) DO UPDATE SET value = excluded.value" >/dev/null
+  systemctl restart posteulen
+  check "Tor-Schalter der alten Version wirken nach dem Rückfall" wait_for panel_on
+  # Ein in der Zwischenzeit geänderter Zugang muss beim nächsten Update gelten.
+  posteulen-cli bots-reset >/dev/null
+  local changed
+  changed=$(old_access)
+  git -C /root/posteulen show "$v1:deploy/allowed_signers" >>/opt/posteulen/current/deploy/allowed_signers
+  flock -w 900 /run/posteulen-update.lock true || true
+  check "Erneutes Update auf $v1" posteulen-update "$v1" --yes
+  check "Der zuletzt geänderte Zugang gilt" test "$(bots_access)" = "$changed"
+  [[ $account_registered -eq 1 ]] && check "Konto nach Rückfall und erneutem Update" account login
+  check "Der zuletzt geänderte Tor-Schalter gilt" wait_for panel_on
+}
 
 if [[ -n $previous ]]; then
   echo "── 0. Installation der vorigen Stufe ($previous) und Update auf $v1"
@@ -423,6 +529,12 @@ if [[ -n $previous ]]; then
     check "Testkonto mit $previous registrieren" account register && account_registered=1
   fi
   before_update=$(fingerprint)
+  if [[ ! -f /opt/posteulen/current/deploy/systemd/posteulen-panel.service ]] && has_bots_support; then
+    old_bots_access=$(old_access) old_switch=off
+    sql "INSERT INTO settings (key, value) VALUES ('tor_admin_enabled', '0') ON CONFLICT (key) DO UPDATE SET value = excluded.value" >/dev/null
+    systemctl restart posteulen
+    sleep 3
+  fi
   # Seit v0.6.1 prüft schon die installierte Vorversion jede Signatur gegen ihre eigene
   # allowed_signers (Schlüssel des Auftraggebers). Die Test-Tags trägt der Testschlüssel: Ihm
   # vertraut die Vorversion hier zusätzlich – das steht für die echte Signatur des Auftraggebers.
@@ -438,6 +550,7 @@ if [[ -n $previous ]]; then
   # v1.4.1: die einmalige Umstellung – das frühere Update-Repository ist weg, alte Releases sind
   # verkleinert bzw. entfernt.
   lean_checks "Update von $previous"
+  previous_panel_checks
   if has_hoster_protection; then
     check "QEMU-Gastagent entfernt und gesperrt, cloud-init aus (Update von $previous)" hoster_protected
     check "Einbruchsprüfung meldet die gesperrte Unit nicht" ioc_ignores_mask
@@ -515,7 +628,9 @@ if [[ -f /etc/systemd/system/posteulen-check.timer ]]; then
   check "Automatische Updates abgeschaltet: der Lauf endet sofort" auto_update_off
   check "posteulen-cli report schreibt ins Fehlerprotokoll" report_written
 fi
-check "systemd-Härtung (Bewertung ≤ 2,5)" hardening_score
+check "systemd-Härtung der App (Bewertung ≤ 2,5)" hardening_score posteulen.service
+check "systemd-Härtung der Verwaltung (Bewertung ≤ 2,5)" hardening_score posteulen-panel.service
+process_checks "$v1"
 onion_before=''
 admin_onion_before=''
 bots_onion_before=''
@@ -548,13 +663,13 @@ if has_tor_support; then
   check "www leitet dauerhaft auf die Domain um (308, mit Pfad)" www_redirect
   check "Onion-Adresse über das Tor-Netz erreichbar" onion_over_tor
   echo "   Schalter im Adminpanel: aus (Einstellung in der Datenbank, Neustart gleicht ab)"
-  sql "INSERT INTO settings (key, value) VALUES ('tor_enabled', '0') ON CONFLICT (key) DO UPDATE SET value = excluded.value" >/dev/null
+  panel_sql "INSERT INTO settings (key, value) VALUES ('tor_enabled', '0') ON CONFLICT (key) DO UPDATE SET value = excluded.value" >/dev/null
   systemctl restart posteulen
   check "Schalter aus: Tor gestoppt" wait_for tor_stopped
   check "Schalter aus: kein Onion-Location mehr" wait_for no_onion_location
   check "Schalter aus: normale Seite läuft" test "$(api_version)" = "${v1#v}"
   check "Schalter aus: Tor startet auch nicht von selbst" bash -c "systemctl start tor@posteulen; ! systemctl is-active --quiet tor@posteulen"
-  sql "UPDATE settings SET value = '1' WHERE key = 'tor_enabled'" >/dev/null
+  panel_sql "UPDATE settings SET value = '1' WHERE key = 'tor_enabled'" >/dev/null
   systemctl restart posteulen
   # v1.5.3: tor.sh apply wartet auf die Update-Sperre, die auch die stündliche Prüfung
   # (posteulen-check, 5 min nach dem Start, apt-get update) hält – erst danach zählt die Zeit.
@@ -628,6 +743,7 @@ check "Daten von vor dem Update" has_marker
 has_account_support && check "Konto nach --rollback" account login
 has_letter_support && check "Brief nach --rollback für beide lesbar" letters letters-check --delivered
 has_tor_support && tor_checks "--rollback"
+process_checks "--rollback"
 lean_checks "--rollback"
 
 echo "── 6. Sicherung und Wiederherstellung nach README.md"
@@ -656,6 +772,7 @@ systemctl stop posteulen
 rm -f /var/lib/posteulen/posteulen.sqlite-wal /var/lib/posteulen/posteulen.sqlite-shm
 install -m 0600 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
 rm -f /root/restore.sqlite
+check "posteulen-cli migrate nach Wiederherstellung" posteulen-cli migrate
 check "posteulen-cli check nach Wiederherstellung" posteulen-cli check
 systemctl start posteulen
 sleep 2
@@ -672,6 +789,8 @@ cp /root/posteulen-backup-schluessel.txt "$rescue/posteulen-backup-schluessel.tx
 systemctl start posteulen-backup.service
 cp "$(find /var/backups/posteulen -name '*-taeglich.sqlite.age' | sort | tail -1)" "$rescue/"
 rescued_backup=$(find "$rescue" -name '*-taeglich.sqlite.age' | head -1)
+cp "$(find /var/backups/posteulen -name 'posteulen-panel-*-taeglich.db.age' | sort | tail -1)" "$rescue/"
+panel_before_loss=$(bots_access)
 if has_tor_support; then
   cp "$(find /var/backups/posteulen -name 'posteulen-onion-*-taeglich.tar.age' | sort | tail -1)" "$rescue/"
 fi
@@ -681,7 +800,7 @@ lean_before_loss=0
 has_lean_releases && lean_before_loss=1
 # Der Server ist weg: nur der Testlauf löscht hier, nie die Skripte selbst.
 systemctl stop posteulen.service posteulen-backup.timer
-rm -rf /etc/posteulen /var/lib/posteulen /var/backups/posteulen /opt/posteulen /root/posteulen-backup-schluessel.txt
+rm -rf /etc/posteulen /var/lib/posteulen /var/lib/posteulen-panel /var/backups/posteulen /opt/posteulen /root/posteulen-backup-schluessel.txt
 # v0.9: auch die Tor-Instanz samt Schlüsseln ist weg (das Paket darf bleiben).
 systemctl stop tor@posteulen >/dev/null 2>&1 || true
 rm -rf /etc/tor/instances/posteulen /var/lib/tor-instances/posteulen
@@ -716,12 +835,21 @@ systemctl stop posteulen
 rm -f /var/lib/posteulen/posteulen.sqlite-wal /var/lib/posteulen/posteulen.sqlite-shm
 install -m 0600 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
 rm -f /root/restore.sqlite
+# v3.3.5: dazu die Zugänge der Verwaltung.
+check "Neuer Server hat zunächst eigene Zugänge" test "$(bots_access)" != "$panel_before_loss"
+(umask 077 && age --decrypt --identity "$rescue/posteulen-backup-schluessel.txt" --output /root/panel.sqlite \
+  "$(find "$rescue" -name 'posteulen-panel-*.db.age' | head -1)")
+rm -f /var/lib/posteulen-panel/panel.sqlite-wal /var/lib/posteulen-panel/panel.sqlite-shm
+install -m 0600 -o posteulen-panel -g posteulen-panel /root/panel.sqlite /var/lib/posteulen-panel/panel.sqlite
+rm -f /root/panel.sqlite
 check "posteulen-cli migrate" posteulen-cli migrate
+check "Zugänge der Verwaltung wiederhergestellt" test "$(bots_access)" = "$panel_before_loss"
 check "posteulen-cli check nach Neuaufbau" posteulen-cli check
 systemctl start posteulen
 sleep 2
 check "Version $v1 antwortet" test "$(api_version)" = "${v1#v}"
 check "Daten nach Neuaufbau da" has_marker
+process_checks "Neuaufbau"
 has_account_support && check "Konto nach Neuaufbau" account login
 has_letter_support && check "Brief nach Neuaufbau für beide lesbar" letters letters-check --delivered
 new_backup_readable() {

@@ -21,7 +21,7 @@ const { createVault } = await import('../src/lib/vault-core.ts');
 type AccountContext = import('../src/lib/context.ts').AccountContext;
 type VaultState = import('../src/lib/vault-core.ts').VaultState;
 
-const KEYS: Record<string, { ed25519: string; x25519: string }> = {
+const KEYS: Record<string, import('../src/lib/vault-core.ts').ServerKeys> = {
   C: { ed25519: 'c-sign', x25519: 'c-box' },
   D: { ed25519: 'd-sign', x25519: 'd-box' },
   E: { ed25519: 'e-sign', x25519: 'e-box' },
@@ -134,6 +134,9 @@ function setup() {
     state,
     api: server.call,
     crypto: async () => vaultCrypto,
+    // v3.3.5: stands in for the signature check – `ok:<fingerprint>` is a valid key.
+    checkKem: async (_userId, _ed25519, record) =>
+      record.signature === 'ok' ? `print:${record.publicKey}` : null,
     keysFor: (context) =>
       signedIn === context.accountId ? { userId: signedIn, vaultKey: vaultKeys[signedIn]! } : null,
     now: () => 1_000,
@@ -460,5 +463,89 @@ describe('local copy of the vault (SPEC 5.7, audit S-04)', () => {
         .map((item) => item.contactId)
         .sort(),
     ).toEqual(['C', 'E']);
+  });
+});
+
+describe('v3.3.5: X-Wing keys of contacts (SPEC 5.7, 5.12)', () => {
+  const kem = (publicKey: string, signature = 'ok') => ({ alg: 2, publicKey, signature });
+  const pinnedKem = (state: VaultState, id: string) => state.entries[id]?.entry.keySets.at(-1)?.kem;
+
+  it('joins an existing binding at the next synchronisation; “compared” stays', async () => {
+    const { server, state, vault, signIn } = setup();
+    const a = signIn('A');
+    await vault.syncVault(a, [{ userId: 'C', kem: false }]);
+    await vault.markCompared(a, 'C');
+    expect(pinnedKem(state, 'C')).toBeUndefined();
+    server.keys['C'] = { ...server.keys['C']!, kem: kem('one') };
+    await vault.syncVault(a, [{ userId: 'C', kem: true }]);
+    expect(pinnedKem(state, 'C')).toBe('print:one');
+    expect(state.entries['C']?.entry.compared).toBe(true);
+    // Known now: no further request, no further write.
+    const puts = server.puts.length;
+    await vault.syncVault(a, [{ userId: 'C', kem: true }]);
+    expect(server.puts).toHaveLength(puts);
+    expect(server.warnings).toEqual([]);
+  });
+
+  it('a new contact is bound with it at once', async () => {
+    const { server, state, vault, signIn } = setup();
+    server.keys['C'] = { ...server.keys['C']!, kem: kem('one') };
+    await vault.syncVault(signIn('A'), [{ userId: 'C', kem: true }]);
+    expect(pinnedKem(state, 'C')).toBe('print:one');
+  });
+
+  it('once bound, a missing or another key is a change of keys – never a way back', async () => {
+    const { server, vault, signIn } = setup();
+    server.keys['C'] = { ...server.keys['C']!, kem: kem('one') };
+    const a = signIn('A');
+    await vault.syncVault(a, [{ userId: 'C', kem: true }]);
+    const base = KEYS['C']!;
+    expect(await vault.keysMatch(a, 'C', { ...base, kem: kem('one') })).toBe(true);
+    expect(await vault.keysMatch(a, 'C', { ...base, kem: kem('two') })).toBe(false);
+    expect(server.warnings).toEqual(['A:C']);
+    server.keys['C'] = { ...base, kem: null };
+    expect(await vault.keysMatch(a, 'C', { ...base, kem: null })).toBe(false);
+    server.keys['C'] = { ...base };
+    expect(await vault.keysMatch(a, 'C', { ...base })).toBe(false);
+    expect(server.warnings).toEqual(['A:C', 'A:C', 'A:C']);
+  });
+
+  it('a key without a valid signature is refused, bound or not', async () => {
+    const { server, state, vault, signIn } = setup();
+    const a = signIn('A');
+    await vault.syncVault(a, [{ userId: 'C' }]);
+    const forged = { ...KEYS['C']!, kem: kem('one', 'forged') };
+    expect(await vault.keysMatch(a, 'C', forged)).toBe(false);
+    expect(pinnedKem(state, 'C')).toBeUndefined();
+    expect(server.warnings).toEqual(['A:C']);
+  });
+
+  it('keys read just before the contact got theirs are no reason for a warning', async () => {
+    const { server, vault, signIn } = setup();
+    const a = signIn('A');
+    const before = { ...KEYS['C']!, kem: null };
+    server.keys['C'] = { ...KEYS['C']!, kem: kem('one') };
+    await vault.syncVault(a, [{ userId: 'C', kem: true }]);
+    await expect(vault.keysMatch(a, 'C', before)).rejects.toMatchObject({
+      code: 'letter_token_expired',
+    });
+    expect(server.warnings).toEqual([]);
+  });
+
+  it('another tab bound it first: its entry is read again and decides', async () => {
+    const server = setup();
+    const a = server.signIn('A');
+    await server.vault.syncVault(a, [{ userId: 'C' }]);
+    const entry = server.state.entries['C']!;
+    const blob = await vaultCrypto.sealVaultEntry(
+      vaultKeys['A']!,
+      'A',
+      entry.version + 1,
+      vaultCrypto.pinKem(entry.entry, 'print:one'),
+    );
+    server.server.vaults.get('A')!.set('C', { version: entry.version + 1, blob });
+    const base = KEYS['C']!;
+    expect(await server.vault.keysMatch(a, 'C', { ...base, kem: kem('one') })).toBe(true);
+    expect(await server.vault.keysMatch(a, 'C', { ...base, kem: kem('two') })).toBe(false);
   });
 });

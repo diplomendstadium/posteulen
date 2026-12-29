@@ -80,7 +80,7 @@ describe('admin (SPEC 13)', () => {
         })
       ).status,
     ).toBe(503);
-    const initial = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const initial = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     expect(initial).toMatch(/^([A-Za-z2-9]{4}-){5}[A-Za-z2-9]{4}$/);
     expect(await adminLogin(admin, 'falsches Passwort!!')).toBe('client');
     expect(await adminLogin(admin, initial)).toBe(200);
@@ -103,9 +103,9 @@ describe('admin (SPEC 13)', () => {
 
   it('resets the password without touching user data and ends admin sessions', async () => {
     await register(new Agent(app.userApi, USER_ORIGIN), 'Gerda', 'ein sehr langes Passwort');
-    const first = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const first = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     await adminLogin(admin, first);
-    const second = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const second = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     expect((await admin.json('GET', '/api/me')).status).toBe(401);
     expect(await adminLogin(admin, second)).toBe(200);
     expect(
@@ -116,7 +116,7 @@ describe('admin (SPEC 13)', () => {
 
   describe('after the first login', () => {
     beforeEach(async () => {
-      const initial = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+      const initial = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
       await adminLogin(admin, initial);
       await changePassword(admin, initial, 'neues sicheres Adminpasswort');
     });

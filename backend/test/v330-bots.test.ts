@@ -56,7 +56,7 @@ async function settle(at: number): Promise<void> {
     }
     if (t >= at) break;
   }
-  app.db.run('UPDATE bots_admin_sessions SET last_used_at = ?', app.clock.now);
+  app.panelDb.run('UPDATE bots_admin_sessions SET last_used_at = ?', app.clock.now);
 }
 
 const TEXTS = {

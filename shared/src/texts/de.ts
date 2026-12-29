@@ -345,6 +345,10 @@ export const de = {
     safetyConfirm: 'Ich habe die Nummer mit {name} außerhalb der App verglichen',
     safetyNote:
       'Diese Bestätigung speichert nur deine Angabe. Die App selbst kann die Identität nicht prüfen.',
+    /** v3.3.5: quantum-safe letter keys (SPEC 5.12). */
+    kemReady: 'Neue Briefe an {name} sind auch gegen künftige Quantencomputer verschlüsselt.',
+    kemMissing:
+      '{name} hat PostEulen seit dem Update auf quantensichere Briefe noch nicht geöffnet. Briefe dorthin sind wie bisher Ende-zu-Ende-verschlüsselt, aber noch nicht gegen künftige Quantencomputer geschützt.',
     show: 'Sicherheitsnummer anzeigen',
     hide: 'Ausblenden',
     write: 'Brief schreiben',
@@ -1161,6 +1165,8 @@ export const de = {
     wanted: 'Gesucht: {wish}',
     anySpecies: 'beliebige Art',
     anySex: 'beliebiges Geschlecht',
+    /** v3.3.5: a wish without species and sex (SPEC 9.13). */
+    anyChick: 'irgendein Küken',
     anyAge: 'Küken oder erwachsen',
     adult: 'erwachsen',
     chick: 'Küken',
@@ -1193,10 +1199,10 @@ export const de = {
     formSex: 'Gesuchtes Geschlecht',
     formAge: 'Gesuchtes Alter',
     formHint:
-      'Gib mindestens die Art oder das Geschlecht an. Ein Phönix kann nicht getauscht werden. Ein Angebot gilt zwei Wochen – Ändern verlängert es nicht.',
+      'Gib mindestens die Art oder das Geschlecht an – oder wähle beim Alter „Küken“, wenn dir jedes Küken recht ist. Ein Phönix kann nicht getauscht werden. Ein Angebot gilt zwei Wochen – Ändern verlängert es nicht.',
     formNoOwls:
       'Gerade kannst du keine Eule anbieten: Sie muss einen Namen haben und zu Hause sein – oder in weniger als 48 Stunden zurück. Küken kannst du anbieten, sobald aus ihrem Gelege keines mehr verschenkt werden muss.',
-    formNeedWish: 'Wähle mindestens eine Art oder ein Geschlecht.',
+    formNeedWish: 'Wähle mindestens eine Art oder ein Geschlecht – oder irgendein Küken.',
     save: 'Angebot speichern',
     cancel: 'Abbrechen',
     yourOwl: '{name} ({species}, {sex})',
@@ -2406,7 +2412,8 @@ export const de = {
     bazaar_owl_unfit: 'Diese Eule passt nicht zu dem, was gesucht wird.',
     bazaar_owl_offered: 'Für diese Eule gibt es schon ein Angebot.',
     bazaar_offer_limit: 'Du hast schon drei Angebote im Basar.',
-    bazaar_wish_invalid: 'Gib mindestens eine Art oder ein Geschlecht an – aber keinen Phönix.',
+    bazaar_wish_invalid:
+      'Gib mindestens eine Art oder ein Geschlecht an oder wünsch dir irgendein Küken – aber keinen Phönix.',
   },
   images: {
     placeholderAlt: 'Bild folgt',

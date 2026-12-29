@@ -7,6 +7,7 @@
   import { t, fill, goldText } from '../lib/i18n.svelte.ts';
   import { maxTransfer, parseGold, transferProblem } from '@posteulen/shared/game/gold.ts';
   import CoverInput from './CoverInput.svelte';
+  import KemHint from './KemHint.svelte';
   import ArrivalChoice from './ArrivalChoice.svelte';
   import { account } from '../lib/auth.svelte.ts';
   import ErrorText from './ErrorText.svelte';
@@ -124,6 +125,7 @@
         oninput={() => (arrival = null)}
       />
       <CoverInput bind:value={cover} id="gold-cover" />
+      {#if cover !== null && recipient}<KemHint recipients={[recipient]} />{/if}
       {#if arrival !== null && account.profile?.scheduledDelivery === true}
         <ArrivalChoice earliest={arrival} bind:value={arriveAt} id="gold-arrival" />
       {:else if arrival !== null}

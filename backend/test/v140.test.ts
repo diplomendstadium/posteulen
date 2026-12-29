@@ -111,6 +111,8 @@ async function send(from: Person, to: Person[], owlId: string, rest = 0) {
     };
     const sealed = await sealLetter(meta, 'Hallo!', {
       senderEd25519Secret: from.identity.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: from.identity.x25519Public,
       recipientX25519Public: recipient.identity.x25519Public,
     });
@@ -573,7 +575,7 @@ describe('the onion sites of the admin panel and the bots control centre (v1.4, 
     expect((await wrong.json('GET', '/api/session')).status).toBe(403);
 
     // Over Tor every login needs the captcha; failures there never slow the web login down.
-    const initial = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup);
+    const initial = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup);
     const start = client.startLogin(initial);
     expect(
       (await admin.json('POST', '/api/login/start', { startLoginRequest: start.request })).body,
@@ -615,7 +617,7 @@ describe('the onion sites of the admin panel and the bots control centre (v1.4, 
     }
 
     // Switched off in the admin panel: 503 on the onion site, the web stays.
-    app.db.run("INSERT INTO settings (key, value) VALUES ('tor_admin_enabled', '0')");
+    app.panelDb.run("INSERT INTO settings (key, value) VALUES ('tor_admin_enabled', '0')");
     expect((await admin.json('GET', '/api/session')).body).toMatchObject({ code: 'tor_disabled' });
     expect((await bots.json('GET', '/api/session')).status).toBe(200);
     expect((await web.json('GET', '/api/session')).status).toBe(200);

@@ -87,6 +87,8 @@ async function sealedFor(
     text,
     {
       senderEd25519Secret: from.identity.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: from.identity.x25519Public,
       recipientX25519Public: to.identity.x25519Public,
     },
@@ -564,6 +566,8 @@ describe('multiple recipients turning back (SPEC 9.5)', () => {
         'Hallo',
         {
           senderEd25519Secret: anna.identity.ed25519Secret,
+          senderKemPublic: null,
+          recipientKemPublic: null,
           senderX25519Public: anna.identity.x25519Public,
           recipientX25519Public: to.identity.x25519Public,
         },

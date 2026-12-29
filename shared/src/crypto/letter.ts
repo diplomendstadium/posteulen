@@ -2,12 +2,14 @@
  * Letters between people (SPEC 5.8, 5.9; SPEC Anhang L.2):
  * sign (Ed25519, domain-separated, all fields) → pad (ISO 7816-4 to 4 096 / 16 384 bytes) →
  * encrypt (XChaCha20-Poly1305, random 256-bit letter key, bound associated data) →
- * wrap the letter key with HPKE for the recipient and for the sender.
+ * wrap the letter key with HPKE for the recipient and for the sender – with X-Wing for everybody
+ * whose quantum-safe key is known, otherwise with X25519 (SPEC 5.12).
  * Every check on receipt must pass, otherwise the content is not shown.
  */
 import { CONTEXTS } from './contexts.ts';
 import { decodeFields, encodeFields, fieldNumber, fieldText } from './encoding.ts';
-import { unwrapKey, wrapKey } from './hpke.ts';
+import { unwrapKey, unwrapKeyHybrid, wrapFormat, wrapKey, wrapKeyHybrid } from './hpke.ts';
+import { KEM_XWING, type KemKeys } from './kem.ts';
 import { sodium } from './sodium.ts';
 import { countCodePoints } from '../names.ts';
 import { maxChars, paddedBytes, sanitizeLetterText, type Parchment } from '../text-rules.ts';
@@ -100,11 +102,35 @@ function keyInfo(letterId: string, role: LetterRole): Uint8Array {
   return encodeFields(CONTEXTS.LETTER_KEY, letterId, role);
 }
 
-type SealKeys = {
+/** The procedure is part of `info` – a wrapping opens only as what it was made (SPEC 5.12). */
+function hybridKeyInfo(letterId: string, role: LetterRole): Uint8Array {
+  return encodeFields(CONTEXTS.LETTER_KEY_HYBRID, letterId, role, KEM_XWING);
+}
+
+/**
+ * The X-Wing keys must be named, also when there is none: `null` is the caller's explicit
+ * decision for X25519 alone. The caller has checked the recipient's key against the contact
+ * vault (SPEC 5.7) – nothing here falls back by itself.
+ */
+export type SealKeys = {
   senderEd25519Secret: Uint8Array;
   senderX25519Public: Uint8Array;
   recipientX25519Public: Uint8Array;
+  senderKemPublic: Uint8Array | null;
+  recipientKemPublic: Uint8Array | null;
 };
+
+function wrapFor(
+  role: LetterRole,
+  letterId: string,
+  x25519Public: Uint8Array,
+  kemPublic: Uint8Array | null,
+  letterKey: Uint8Array,
+): Promise<Uint8Array> {
+  return kemPublic === null
+    ? wrapKey(x25519Public, keyInfo(letterId, role), letterKey)
+    : wrapKeyHybrid(kemPublic, hybridKeyInfo(letterId, role), letterKey);
+}
 
 export async function sealLetter(
   meta: LetterMeta,
@@ -158,12 +184,20 @@ export async function sealUnchecked(
   ciphertext.set(encrypted, NONCE_BYTES);
   const result = {
     ciphertext,
-    wrapRecipient: await wrapKey(
+    wrapRecipient: await wrapFor(
+      'recipient',
+      meta.letterId,
       keys.recipientX25519Public,
-      keyInfo(meta.letterId, 'recipient'),
+      keys.recipientKemPublic,
       letterKey,
     ),
-    wrapSender: await wrapKey(keys.senderX25519Public, keyInfo(meta.letterId, 'sender'), letterKey),
+    wrapSender: await wrapFor(
+      'sender',
+      meta.letterId,
+      keys.senderX25519Public,
+      keys.senderKemPublic,
+      letterKey,
+    ),
   };
   letterKey.fill(0);
   return result;
@@ -192,6 +226,8 @@ export async function openLetter(input: {
   readonly ownUserId: string;
   readonly ownX25519Secret: Uint8Array;
   readonly ownX25519Public: Uint8Array;
+  /** The own X-Wing keys (null: only letters wrapped with X25519 can be opened). */
+  readonly ownKem: KemKeys | null;
   /** All keys ever bound to the sender in the vault; old letters stay verifiable (SPEC 5.7). */
   readonly senderEd25519Publics: readonly Uint8Array[];
   readonly ciphertext: Uint8Array;
@@ -207,12 +243,22 @@ export async function openLetter(input: {
   if (input.role === 'sender' && server.senderId !== input.ownUserId) return fail('not_mine');
   let letterKey: Uint8Array;
   try {
-    letterKey = await unwrapKey(
-      input.ownX25519Secret,
-      input.ownX25519Public,
-      keyInfo(server.letterId, input.role),
-      input.wrap,
-    );
+    // Old letters stay readable; anything that is neither of the two known forms is refused.
+    const format = wrapFormat(input.wrap);
+    if (format === null || (format === 'hybrid' && input.ownKem === null)) return fail('key');
+    letterKey =
+      format === 'hybrid' && input.ownKem !== null
+        ? await unwrapKeyHybrid(
+            input.ownKem,
+            hybridKeyInfo(server.letterId, input.role),
+            input.wrap,
+          )
+        : await unwrapKey(
+            input.ownX25519Secret,
+            input.ownX25519Public,
+            keyInfo(server.letterId, input.role),
+            input.wrap,
+          );
   } catch {
     return fail('key');
   }

@@ -8,12 +8,14 @@ import { checkUserName } from '@posteulen/shared/names.ts';
 import {
   AccountDelete,
   HomeChange,
+  KemKey,
   LanguageSetting,
   OwlOrderSetting,
   NameChange,
   LetterSettings,
 } from '@posteulen/shared/schemas/auth.ts';
 import type { Context } from '../context.ts';
+import { storeKemKey } from './kem.ts';
 import { vacationAfterMove } from '../owls/vacation.ts';
 import { HttpError, parse } from '../http/errors.ts';
 import { utcDay } from '../security/ids.ts';
@@ -205,6 +207,14 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: Context): void 
       // like every deletion by age; burning letters still works at once.
     });
     ctx.hub.notify(me, 'profile', 'chats');
+    return { profile: profileOf(ctx, me) };
+  });
+
+  /** v3.3.5: the signed X-Wing key of the account, handed in once by its browser (SPEC 5.12). */
+  app.put('/api/account/kem-key', { preHandler: authenticated }, async (request) => {
+    const body = parse(KemKey, request.body);
+    const me = userOf(request).id;
+    await storeKemKey(ctx, me, body);
     return { profile: profileOf(ctx, me) };
   });
 

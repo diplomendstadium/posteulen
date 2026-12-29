@@ -20,6 +20,20 @@ export interface Database {
 
 export type SqlValue = string | number | bigint | Uint8Array | null;
 
+/**
+ * v3.3.5: the game database is shared with the panel process through the group (SPEC 16.2). A file
+ * put back from a backup often has 0600; its owner opens it to the group again.
+ */
+export function shareWithGroup(file: string): void {
+  for (const name of [file, `${file}-wal`, `${file}-shm`]) {
+    try {
+      if ((fs.statSync(name).mode & 0o777) !== 0o660) fs.chmodSync(name, 0o660);
+    } catch {
+      // Not there, or it belongs to the other process.
+    }
+  }
+}
+
 export function openDatabase(file: string): Database {
   // A new database is readable only by its owner, whatever the umask of the caller (a CLI run
   // through sudo inherits root's 022). SQLite gives WAL and SHM the mode of the database file.

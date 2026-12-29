@@ -21,6 +21,9 @@ api_version() {
 sql() {
   runuser -u posteulen -- node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('/var/lib/posteulen/posteulen.sqlite');const r=d.prepare(process.argv[1]).all();console.log(JSON.stringify(r))" "$1"
 }
+panel_sql() {
+  runuser -u posteulen-panel -- node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('/var/lib/posteulen-panel/panel.sqlite');const r=d.prepare(process.argv[1]).all();console.log(JSON.stringify(r))" "$1"
+}
 has_marker() { [[ $(sql "SELECT value FROM settings WHERE key = 'vmtest-marker'") == *bleibt* ]]; }
 ACCOUNT_NAME='Vm Testeule'
 ACCOUNT_PASSWORD='ein langes Passwort fuer die VM'
@@ -52,6 +55,7 @@ check "Architektur arm64" test "$(dpkg --print-architecture)" = arm64
 
 echo "── A2. Umzug vom amd64-Server: Wiederherstellung nach README.md"
 backup=$(find "$kit" -name '*-taeglich.sqlite.age' | head -1)
+panel_backup=$(find "$kit" -name 'posteulen-panel-*-taeglich.db.age' | head -1)
 onion_kit=$(find "$kit" -name 'posteulen-onion-*.tar.age' | head -1)
 check "Sicherung, Geheimnis-Datei und Backup-Schlüssel vom amd64-Server da" \
   test -n "$backup" -a -s "$kit/posteulen-secrets.json" -a -s "$kit/posteulen-backup-schluessel.txt"
@@ -79,12 +83,20 @@ systemctl stop posteulen
 rm -f /var/lib/posteulen/posteulen.sqlite-wal /var/lib/posteulen/posteulen.sqlite-shm
 install -m 0600 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
 rm -f /root/restore.sqlite
+# v3.3.5: dazu die Zugänge der Verwaltung.
+new_access=$(panel_sql 'SELECT hex(opaque_record) AS r FROM bots_admin')
+(umask 077 && age --decrypt --identity "$kit/posteulen-backup-schluessel.txt" --output /root/panel.sqlite "$panel_backup")
+rm -f /var/lib/posteulen-panel/panel.sqlite-wal /var/lib/posteulen-panel/panel.sqlite-shm
+install -m 0600 -o posteulen-panel -g posteulen-panel /root/panel.sqlite /var/lib/posteulen-panel/panel.sqlite
+rm -f /root/panel.sqlite
 check "posteulen-cli migrate" posteulen-cli migrate
+check "Zugänge der Verwaltung vom amd64-Server da" test "$(panel_sql 'SELECT hex(opaque_record) AS r FROM bots_admin')" != "$new_access"
 check "posteulen-cli check nach dem Umzug" posteulen-cli check
 systemctl start posteulen
 for _ in $(seq 1 240); do [[ -n $(api_version) ]] && break; sleep 5; done
 check "Version $v1 antwortet" test "$(api_version)" = "${v1#v}"
 check "Daten vom amd64-Server da" has_marker
+check "Verwaltung läuft als eigener Dienst" systemctl is-active --quiet posteulen-panel.service
 install -m 0600 "$kit/vmtest-account.json" /root/vmtest-account.json
 check "Konto vom amd64-Server meldet sich an" account login
 check "Brief vom amd64-Server für beide lesbar" account letters-check --delivered

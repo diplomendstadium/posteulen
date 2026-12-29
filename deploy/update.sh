@@ -27,7 +27,9 @@ rm -f "$PE_NOTICES"
 # Stellt Release und Datenbank wieder her. $1 = Release, $2 = Momentaufnahme der Datenbank.
 restore() {
   local release=$1 snapshot=$2
+  # v3.3.5: hält auch den Dienst der Verwaltung an (PartOf=).
   systemctl stop posteulen.service || true
+  systemctl stop "$PE_PANEL_UNIT" >/dev/null 2>&1 || true
   if [[ -n $snapshot ]]; then
     [[ -f $snapshot ]] || die "Momentaufnahme $snapshot fehlt – automatischer Rückfall unmöglich." "Ein Backup nach README.md (Abschnitt Wiederherstellung) einspielen."
     # v1.0: als Dienstbenutzer – root folgt im Datenverzeichnis des Dienstes keinen Links.
@@ -42,13 +44,50 @@ restore() {
         "$PE_DATA/posteulen.sqlite" <"$snapshot"
     fi
   fi
+  restore_panel "$release" "$snapshot"
   switch_symlink "$release" "$PE_CURRENT"
   # v0.9: Eine Version vor 0.9 kennt keinen Onion-Dienst – Tor ruht dann (Schlüssel bleiben
   # erhalten); das nächste Update auf 0.9 oder neuer startet ihn wieder.
   [[ -x $release/deploy/tor.sh ]] || systemctl stop "$PE_TOR_UNIT" >/dev/null 2>&1 || true
+  restore_tor_units "$release"
   "$release/deploy/configure.sh"
+  # v3.3.5: beobachten sonst weiter die Dateien der verlassenen Version.
+  systemctl try-restart posteulen-ioc-accept.path posteulen-maintenance-backup.path posteulen-tor.path >/dev/null 2>&1 || true
   systemctl start posteulen.service
   health_check "$domain" "$test_mode"
+}
+
+# v3.3.5: Die Units des Tor-Schalters schreibt sonst nur „tor.sh setup“, das beim Rückfall nicht
+# läuft. Ohne das hier läsen sie die Schalter weiter dort, wo die verlassene Version sie ablegt.
+restore_tor_units() {
+  local units=$1/deploy/systemd unit
+  [[ -f $units/tor-posteulen.conf && -d /etc/systemd/system/$PE_TOR_UNIT.d ]] || return 0
+  for unit in posteulen-tor.path posteulen-tor-apply.service posteulen-tor-failed.service; do
+    [[ ! -f $units/$unit ]] || install -m 0644 "$units/$unit" "/etc/systemd/system/$unit"
+  done
+  install -m 0644 "$units/tor-posteulen.conf" "/etc/systemd/system/$PE_TOR_UNIT.d/posteulen.conf"
+  systemctl daemon-reload
+}
+
+# v3.3.5: die Verwaltung zum Release passend machen. Eine Version vor 3.3.5 hat dafür keinen eigenen
+# Dienst: Ihre Zugänge stehen in der wiederhergestellten Spieldatenbank, und die eigene Datenbank
+# muss weg – das nächste Update übernimmt die Zugänge dann wieder von dort.
+restore_panel() {
+  local release=$1 snapshot=${2%.sqlite}.panel.sqlite name
+  id -u "$PE_PANEL_USER" >/dev/null 2>&1 || return 0
+  if [[ ! -f $release/deploy/systemd/$PE_PANEL_UNIT ]]; then
+    for name in tor-switch tor-admin-switch tor-bots-switch auto-update-switch osv-switch; do
+      move_switch "$name" "$PE_PANEL_USER" "$PE_PANEL" "$PE_USER" "$PE_DATA"
+    done
+    runuser -u "$PE_PANEL_USER" -- find "$PE_PANEL" -mindepth 1 -maxdepth 1 -type f -delete
+    rm -f "/etc/systemd/system/$PE_PANEL_UNIT"
+    return 0
+  fi
+  [[ -n $2 && -f $snapshot ]] || return 0
+  runuser -u "$PE_PANEL_USER" -- rm -f "$PE_PANEL/panel.sqlite-wal" "$PE_PANEL/panel.sqlite-shm"
+  # shellcheck disable=SC2016 # $1 wertet die innere Shell aus.
+  runuser -u "$PE_PANEL_USER" -- sh -c 'umask 077 && cat >"$1.restore" && mv -f "$1.restore" "$1"' sh \
+    "$PE_PANEL/panel.sqlite" <"$snapshot"
 }
 
 if [[ ${1:-} == --rollback ]]; then
@@ -59,7 +98,7 @@ if [[ ${1:-} == --rollback ]]; then
   warn "Zurück zu $(release_version "$previous"). Alles, was seit dem letzten Update entstanden ist (Briefe, Konten, Gold …), geht verloren."
   ask_yes_no "Wirklich zurückkehren?" nein "" || die "Abgebrochen." "Nichts wurde verändert."
   current=$(readlink -f "$PE_CURRENT")
-  restore "$previous" "$snapshot" || die "Der Rückfall ist fehlgeschlagen." "„journalctl -u posteulen -n 100“ ansehen."
+  restore "$previous" "$snapshot" || die "Der Rückfall ist fehlgeschlagen." "„journalctl -u posteulen -u posteulen-panel -n 100“ ansehen."
   printf '%s\n' "$current" >"$PE_STATE/rolled-back-from"
   rm -f "$PE_STATE/previous-release" "$PE_STATE/previous-snapshot"
   ok "Zurück auf $(release_version "$previous")."
@@ -116,7 +155,7 @@ rollback_on_error() {
   trap - ERR
   warn "Das Update ist fehlgeschlagen. Kehre automatisch zu $old_version zurück …"
   if restore "$old_release" "$snapshot"; then
-    die "Das Update auf $new_version ist fehlgeschlagen. Version $old_version läuft wieder mit dem Datenstand von vor dem Update." "„journalctl -u posteulen -n 100“ ansehen und den Fehler melden."
+    die "Das Update auf $new_version ist fehlgeschlagen. Version $old_version läuft wieder mit dem Datenstand von vor dem Update." "„journalctl -u posteulen -u posteulen-panel -n 100“ ansehen und den Fehler melden."
   fi
   die "Update UND automatischer Rückfall sind fehlgeschlagen." "README.md, Abschnitt „Wenn ein Update schiefgeht“."
 }
@@ -124,10 +163,12 @@ trap rollback_on_error ERR
 
 step "Halte PostEulen kurz an und passe die Datenbank an …"
 systemctl stop posteulen.service
-busy 'Datenbank anpassen' as_service node "$RELEASE/backend/src/cli.ts" migrate
-admin_output=$(as_service node "$RELEASE/backend/src/cli.ts" admin-init)
+# v3.3.5: Benutzer und Verzeichnis der Verwaltung, dann beide Datenbanken.
+ensure_users
+busy 'Datenbank anpassen' migrate_databases "$RELEASE"
+admin_output=$(as_panel node "$RELEASE/backend/src/cli.ts" admin-init)
 # v0.8: Zugang zum Bots-Kontrollzentrum – nur beim ersten Update mit dem Kontrollzentrum.
-bots_output=$(as_service node "$RELEASE/backend/src/cli.ts" bots-init)
+bots_output=$(as_panel node "$RELEASE/backend/src/cli.ts" bots-init)
 switch_symlink "$RELEASE" "$PE_CURRENT"
 # v0.9: Onion-Dienst einrichten bzw. erhalten (SPEC 16.5). Probleme mit Tor lösen nie einen
 # Rückfall aus – tor.sh endet immer erfolgreich und meldet sie als Hinweis.

@@ -328,6 +328,8 @@ export interface Person {
   readonly name: string;
   readonly id: string;
   readonly identity: import('@posteulen/shared/crypto/keypackage.ts').IdentityKeys;
+  /** v3.3.5: the X-Wing keys follow from it (SPEC 5.12). */
+  readonly vaultKey: Uint8Array;
 }
 
 export async function person(
@@ -343,7 +345,7 @@ export async function person(
   const unlocked = await unlockFromLogin(result);
   const id = String(result.body['userId']);
   if (!app.giftRule) looksActive(app, id);
-  return { agent, name, id, identity: unlocked.identity };
+  return { agent, name, id, identity: unlocked.identity, vaultKey: unlocked.vaultKey };
 }
 
 /**
@@ -431,7 +433,7 @@ export function withoutBots(app: TestApp): void {
  */
 export async function panelAgent(app: TestApp, panel: 'admin' | 'bots' = 'admin'): Promise<Agent> {
   const table = panel === 'admin' ? 'admin' : 'bots_admin';
-  const password = await setInitialAdminPassword(app.db, app.secrets.opaqueServerSetup, table);
+  const password = await setInitialAdminPassword(app.panelDb, app.secrets.opaqueServerSetup, table);
   const agent =
     panel === 'admin' ? new Agent(app.adminApi, ADMIN_ORIGIN) : new Agent(app.botsApi, BOTS_ORIGIN);
   await client.ready();
@@ -447,6 +449,6 @@ export async function panelAgent(app: TestApp, panel: 'admin' | 'bots' = 'admin'
     attemptId: first.body.attemptId,
     finishLoginRequest: result.finishRequest,
   });
-  app.db.run(`UPDATE ${table} SET must_change_password = 0`);
+  app.panelDb.run(`UPDATE ${table} SET must_change_password = 0`);
   return agent;
 }

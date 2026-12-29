@@ -51,7 +51,7 @@ async function settle(at = app.clock.now): Promise<void> {
     }
     if (t >= at) break;
   }
-  app.db.run('UPDATE bots_admin_sessions SET last_used_at = ?', app.clock.now);
+  app.panelDb.run('UPDATE bots_admin_sessions SET last_used_at = ?', app.clock.now);
 }
 
 const TEXTS = {
@@ -103,7 +103,7 @@ beforeEach(async () => {
   ai = new FakeAi();
   app = await testApp({ aiClient: ai });
   const password = await setInitialAdminPassword(
-    app.db,
+    app.panelDb,
     app.secrets.opaqueServerSetup,
     'bots_admin',
   );
@@ -120,7 +120,7 @@ beforeEach(async () => {
     attemptId: first.body.attemptId,
     finishLoginRequest: result.finishRequest,
   });
-  app.db.run('UPDATE bots_admin SET must_change_password = 0');
+  app.panelDb.run('UPDATE bots_admin SET must_change_password = 0');
 });
 afterEach(async () => {
   await app.ctx.centralBots.idle();

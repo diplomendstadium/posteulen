@@ -568,7 +568,7 @@ ioc_accept() {
     mv -f "$tmp/accepted" "$dir/accepted"
   fi
   rm -rf "$tmp"
-  as_service rm -f "$accept"
+  as_panel rm -f "$accept"
   ioc_write_state "$dir" "$(sed -n 's/^checked_at=//p' "$PE_STATUS/ioc" 2>/dev/null || now)"
 }
 

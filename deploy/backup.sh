@@ -39,12 +39,14 @@ install -d -m 0700 -o root -g root "$PE_SNAPSHOTS"
 
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 tmp=$(runuser -u "$PE_USER" -- mktemp -d "$PE_DATA/tmp/backup.XXXXXX")
+panel_tmp=''
 # v3.3.4 (Audit M-11): Nach einem Abbruch bleiben keine halben Dateien (*.part) liegen – weder von
 # diesem Lauf noch von einem früheren, den z. B. ein Stromausfall beendet hat.
 # shellcheck disable=SC2317 # wird über trap aufgerufen
 cleanup() {
   runuser -u "$PE_USER" -- rm -rf "$tmp"
-  rm -f "$PE_BACKUPS"/*"-$stamp-$reason".*.part "$PE_SNAPSHOTS/vor-update-$stamp.sqlite.part"
+  [[ -z $panel_tmp ]] || runuser -u "$PE_PANEL_USER" -- rm -rf "$panel_tmp"
+  rm -f "$PE_BACKUPS"/*"-$stamp-$reason".*.part "$PE_SNAPSHOTS/vor-update-$stamp".*.part
 }
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
@@ -72,6 +74,29 @@ if [[ $reason == update ]]; then
   snapshot="$PE_SNAPSHOTS/vor-update-$stamp.sqlite"
   (umask 077 && runuser -u "$PE_USER" -- cat -- "$plain" >"$snapshot.part")
   finish_file "$snapshot"
+fi
+
+# v3.3.5: die Datenbank der Verwaltung (Zugänge und Schalter), gelesen als ihr Benutzer. Vor einem
+# Update gehört sie zur Momentaufnahme; sonst bricht ein Fehler hier die Sicherung nicht ab.
+backup_panel() {
+  local plain target="$PE_BACKUPS/posteulen-panel-$stamp-$reason.db.age"
+  panel_tmp=$(runuser -u "$PE_PANEL_USER" -- mktemp -d "$PE_PANEL/backup.XXXXXX") || return 1
+  plain=$panel_tmp/panel.sqlite
+  as_panel node "$RELEASE/backend/src/cli.ts" panel-backup --out "$plain" >/dev/null || return 1
+  (umask 077 && runuser -u "$PE_PANEL_USER" -- cat -- "$plain" |
+    age --encrypt --recipients-file "$PE_BACKUP_PUB" --output "$target.part") || return 1
+  finish_file "$target" || return 1
+  [[ $reason == update ]] || return 0
+  (umask 077 && runuser -u "$PE_PANEL_USER" -- cat -- "$plain" >"${snapshot%.sqlite}.panel.sqlite.part") || return 1
+  finish_file "${snapshot%.sqlite}.panel.sqlite"
+}
+if [[ -f $PE_PANEL/panel.sqlite ]] && ! backup_panel; then
+  [[ $reason != update ]] || die "Die Zugänge der Verwaltung ließen sich nicht sichern." "„journalctl -u posteulen-panel -n 50“ ansehen."
+  warn "Sicherung der Zugänge der Verwaltung fehlgeschlagen – die Datenbanksicherung ist trotzdem da."
+fi
+
+# Erst jetzt ist die Momentaufnahme vollständig.
+if [[ $reason == update ]]; then
   install -d -m 0755 "$PE_STATE"
   printf '%s\n' "$snapshot" >"$PE_STATE/last-snapshot"
 fi
@@ -104,6 +129,7 @@ fi
 
 # Aufbewahrung: höchstens 7 Tage (SPEC 8.11, 16.3).
 find "$PE_BACKUPS" -maxdepth 1 -name 'posteulen-*.sqlite.age' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
+find "$PE_BACKUPS" -maxdepth 1 -name 'posteulen-panel-*.db.age' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
 find "$PE_BACKUPS" -maxdepth 1 -name 'posteulen-bots-*.zip' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
 find "$PE_BACKUPS" -maxdepth 1 -name 'posteulen-onion-*.tar.age' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete
 find "$PE_SNAPSHOTS" -maxdepth 1 -name 'vor-update-*.sqlite' -mmin +$((PE_BACKUP_DAYS * 24 * 60)) -delete

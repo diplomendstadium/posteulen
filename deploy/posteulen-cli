@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # posteulen-cli – Verwaltungsbefehle auf dem Server (nur root).
-# „setup“ läuft als root (schreibt /etc/posteulen), alles andere als Dienstbenutzer.
+# „setup“ läuft als root (schreibt /etc/posteulen), die Befehle für die Zugänge der Verwaltung als
+# posteulen-panel (v3.3.5: nur dieser Benutzer kommt an ihre Datenbank), alles andere als posteulen.
 set -euo pipefail
 # shellcheck source=deploy/lib.sh
 source /opt/posteulen/current/deploy/lib.sh
@@ -13,4 +14,12 @@ fi
 if [[ ${1:-} == ioc ]]; then
   exec "$PE_CURRENT/deploy/server-check.sh" ioc-list
 fi
-as_service node "$cli" "$@"
+case ${1:-} in
+  # Auch nach dem Einspielen einer Sicherung: Rechte richten, dann beide Datenbanken anpassen.
+  migrate)
+    ensure_users
+    migrate_databases "$PE_CURRENT"
+    ;;
+  admin-init | admin-reset | bots-init | bots-reset | panel-*) as_panel node "$cli" "$@" ;;
+  *) as_service node "$cli" "$@" ;;
+esac

@@ -64,6 +64,8 @@ async function send(from: Person, to: Person, owlId: string) {
     'Frohe Weihnachten!',
     {
       senderEd25519Secret: from.identity.ed25519Secret,
+      senderKemPublic: null,
+      recipientKemPublic: null,
       senderX25519Public: from.identity.x25519Public,
       recipientX25519Public: to.identity.x25519Public,
     },

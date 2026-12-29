@@ -2,12 +2,12 @@
 
 <!-- statistik:start (npm run readme:stats) -->
 <p align="center">
-  <img src="https://img.shields.io/badge/lines%20of%20code-124%2C778-2e7d32?style=for-the-badge" alt="lines of code: 124,778">
+  <img src="https://img.shields.io/badge/lines%20of%20code-127%2C922-2e7d32?style=for-the-badge" alt="lines of code: 127,922">
   <img src="https://img.shields.io/badge/repo%20size-2.9%20GB-1565c0?style=for-the-badge" alt="repo size: 2.9 GB">
   <img src="https://img.shields.io/badge/first%20release-6%20Nov%202026-6a1b9a?style=for-the-badge" alt="first release: 6 Nov 2026">
-  <img src="https://img.shields.io/badge/releases-54-c62828?style=for-the-badge" alt="releases: 54">
+  <img src="https://img.shields.io/badge/releases-55-c62828?style=for-the-badge" alt="releases: 55">
   <img src="https://img.shields.io/badge/avg%20between%20releases-24%20hours-ef6c00?style=for-the-badge" alt="avg between releases: 24 hours">
-  <img src="https://img.shields.io/date/1798570289?style=for-the-badge&amp;label=newest%20release%20v3.3.4&amp;color=00838f" alt="newest release v3.3.4: 29 Dec 2026">
+  <img src="https://img.shields.io/date/1798583792?style=for-the-badge&amp;label=newest%20release%20v3.3.5&amp;color=00838f" alt="newest release v3.3.5: 29 Dec 2026">
 </p>
 <!-- statistik:end -->
 
@@ -39,7 +39,7 @@ PostEulen deliberately sits on the border between game and messenger. The owls a
 
 - Letters between people are encrypted **on your device** (XChaCha20-Poly1305) and signed (Ed25519). Only sender and recipient get the key, wrapped according to the HPKE standard (RFC 9180).
 - Your **password never leaves your device.** Signing in uses OPAQUE (RFC 9807) – the server can neither see your password nor guess it from a stolen database. When you choose it, the app already makes sure it does not contain your user name and is not a well-known everyday password.
-- **To be honest: not quantum-safe yet.** The contents of the letters will withstand future quantum computers, too, but the wrapping of the letter keys (X25519) will not. Anyone who steals a copy of the database today and keeps it might be able to open it one day, should sufficiently large quantum computers ever exist. Which building block withstands what is listed in [SPEC 5.12](SPEC.md) (German).
+- **New letters are locked quantum-safely** as soon as both of you have opened the app once since the update to 3.3.5. The key of every letter then sits behind two locks at once (X-Wing: X25519 and ML-KEM-768); both would have to fall. Until then the app tells you while writing who is still missing. **To be honest about it:** this covers the contents of new letters. Older letters, the signatures (Ed25519), signing in (OPAQUE) and the backups of the server (age) use classical procedures that sufficiently large quantum computers might endanger one day. And X-Wing is not a finished internet standard yet but a draft. Which building block withstands what is listed in [SPEC 5.12](SPEC.md) (German).
 - A **safety number** shows you that nobody is sitting in between. Your device also compares your contacts’ keys before every letter and when you open a conversation, and raises the alarm if something is wrong – even against its own server: it remembers the keys itself and accepts unencrypted letters only from bots.
 - **Disguised links stand out:** if an address only looks like a familiar one – say, with a Cyrillic “а” instead of an “a” – PostEulen shows it in its technical form, with a warning.
 - **Only one valid session:** your account is only ever signed in on one device. If someone signs in with your password, you are thrown out – if you keep getting signed out although you do not sign in anywhere else, someone is probably using your password. Change it at once.
@@ -63,9 +63,9 @@ We have PostEulen checked from outside and put every report in full into the fol
 | 29 Dec 2026 | 3.3.3 | [`audits/2026-12-29_v3.3.3_Audit_PostEulen.pdf`](audits/2026-12-29_v3.3.3_Audit_PostEulen.pdf) (German) | 3.3.4 |
 | 16 Dec 2026 | 3.1.1 | [`audits/2026-12-16_v3.1.1_Audit_PostEulen.pdf`](audits/2026-12-16_v3.1.1_Audit_PostEulen.pdf) (German) | 3.2.0 |
 
-**Late December 2026 (version 3.3.3):** a second review (DeepSeek V4.1 Flash, AI-assisted), this time with a running server in a VM. Result: still “unusually careful”, no hole that could be exploited from the internet without preconditions – but 30 findings around the edges, two of them with high priority: own access rules for the admin panel, such as an IP allow list, had no effect because the web server was not allowed to read them. And whoever sent many two-factor codes at the same time got more than the five tries allowed. **Our conclusions:** we reproduced every finding ourselves instead of taking it on trust. 29 were right and are fixed, defused or – where only the documentation was wrong – corrected with 3.3.4; one (L-05) could not be reproduced. For the most important one the suggested fix would not have been enough: even when readable, the rule came too late in the web server’s order – only the attempt on a real server showed that. The VM test now really locks the admin panel with every version and takes a look. What stays open, as before, is separating the three interfaces into processes of their own.
+**Late December 2026 (version 3.3.3):** a second review (DeepSeek V4.1 Flash, AI-assisted), this time with a running server in a VM. Result: still “unusually careful”, no hole that could be exploited from the internet without preconditions – but 30 findings around the edges, two of them with high priority: own access rules for the admin panel, such as an IP allow list, had no effect because the web server was not allowed to read them. And whoever sent many two-factor codes at the same time got more than the five tries allowed. **Our conclusions:** we reproduced every finding ourselves instead of taking it on trust. 29 were right and are fixed, defused or – where only the documentation was wrong – corrected with 3.3.4; one (L-05) could not be reproduced. For the most important one the suggested fix would not have been enough: even when readable, the rule came too late in the web server’s order – only the attempt on a real server showed that. The VM test now really locks the admin panel with every version and takes a look. What stayed open then was separating the interfaces into processes of their own; **with 3.3.5 this is done:** the players’ app runs in one process, the admin panel and the control centre together in a second one, with their own system user and their own database for access data.
 
-**Mid-December 2026 (version 3.1.1):** an independent, read-only review of code, architecture, operation and documentation. Result: an “unusually careful and security-conscious project” without a hole that could be exploited directly from the internet without preconditions. The weaknesses lay at the boundaries: the admin panel, the control centre and the player app share one process; the browser trusted the server too much with its contacts’ keys; some helper services on the server ran more broadly than necessary; plus bugs such as constant load in maintenance mode and a SPEC that told more history than current state. **Our conclusions:** with 3.2.0 we fixed almost all findings (Unix sockets instead of open ports, a local copy of the keys in the browser, plain text only from bots, hardened helper services, maintenance, deletion) and brought the SPEC down to the pure current state. Separating the player app and the administration into processes of their own is the biggest open point; the residual risk is stated openly in SPEC 3. Against relapses there are now tests for the documentation itself and fixed rules in the build brief ([`PROMPT.md`](PROMPT.md), “Externe Audits”).
+**Mid-December 2026 (version 3.1.1):** an independent, read-only review of code, architecture, operation and documentation. Result: an “unusually careful and security-conscious project” without a hole that could be exploited directly from the internet without preconditions. The weaknesses lay at the boundaries: the admin panel, the control centre and the player app share one process; the browser trusted the server too much with its contacts’ keys; some helper services on the server ran more broadly than necessary; plus bugs such as constant load in maintenance mode and a SPEC that told more history than current state. **Our conclusions:** with 3.2.0 we fixed almost all findings (Unix sockets instead of open ports, a local copy of the keys in the browser, plain text only from bots, hardened helper services, maintenance, deletion) and brought the SPEC down to the pure current state. The biggest open point, separating the player app and the administration, is done with 3.3.5: the admin panel and the control centre run as a service of their own, with their own user and their own database for access data. Both still reach the game data; SPEC 3 says so openly. Against relapses there are now tests for the documentation itself and fixed rules in the build brief ([`PROMPT.md`](PROMPT.md), “Externe Audits”).
 
 ### Good to know
 
@@ -170,7 +170,7 @@ You want to open your own owlery? Go ahead. This guide explains step by step how
 
 The scripts speak German; the admin panel and the bots control centre can be switched to English in the top right corner. The commands below are the same in any language.
 
-Version: **3.3.4** – **chicks** may go to the owl bazaar; anyone with a regular **pen friendship** may give away and swap; owls fall **ill less often**; plus the repairs from the **external audit** of 29 December, among them own access rules for the admin panel, which now really take effect. All dependencies are on the newest allowed state. One migration; what operators should note is in [CHANGELOG.md](CHANGELOG.md) (German) under “Hinweise für Betreiber”.
+Version: **3.3.5** – new letters are locked **quantum-safely** as soon as both sides have opened the app once; the **admin panel and the control centre** run as a service of their own with their own access data; in the owl bazaar you may wish for **any chick**. All dependencies are on the newest allowed state. One migration; what operators should note (sign in once more, one additional backup file) is in [CHANGELOG.md](CHANGELOG.md) (German) under “Hinweise für Betreiber”.
 
 **In short**
 
@@ -226,9 +226,10 @@ The script only asks what is necessary. All questions can also be answered with 
    | `/opt/posteulen/releases/…` | built versions: the running one and the previous one (for rollbacks); only what operation needs |
    | `/opt/posteulen/staging` | workspace during installation and updates (empty afterwards) |
    | `/opt/posteulen/current` | link to the running version |
-   | `/var/lib/posteulen` | database (readable only by the service) and measurements for the server dashboard |
-   | `/var/lib/posteulen-status` | results of the checks run as root (updates, osv.dev, signs of an intrusion); the service may only read them |
-   | `/run/posteulen` | Unix sockets of the backend – only Caddy can open them (group `posteulen-web`) |
+   | `/var/lib/posteulen` | game database (readable only by the two services) and measurements for the server dashboard |
+   | `/var/lib/posteulen-panel` | access data and switches of the admin panel and the control centre – out of reach of the app’s service |
+   | `/var/lib/posteulen-status` | results of the checks run as root (updates, osv.dev, signs of an intrusion); the services may only read them |
+   | `/run/posteulen`, `/run/posteulen-panel` | Unix sockets of app and administration – only Caddy can open them (group `posteulen-web`) |
    | `/var/backups/posteulen` | encrypted backups; below it `snapshots/` with the snapshots for the rollback (root only) |
    | `/etc/posteulen` | configuration and secrets file |
    | `/etc/posteulen/local` | your own adjustments (never overwritten) |
@@ -351,11 +352,12 @@ Bots control centre: sign in, create a bot, set home and owl, activate it and pl
 
   Keep them there for at most 7 days as well (`rsync --delete` takes care of that). The unencrypted snapshots in `snapshots/` stay on the server – they are only for the automatic rollback.
 - Keep the secrets file and the private backup key safe and separate, once.
-- Every backup also stores `posteulen-onion-…tar.age`: the keys of the three onion addresses, encrypted with the same backup key. With them a restored server keeps its onion addresses.
+- Every backup consists of two databases: `posteulen-…sqlite.age` (players, letters, owls, bots) and `posteulen-panel-…db.age` (passwords, two-factor sign-in and switches of the admin panel and the control centre). Losing the second one is no drama: `sudo posteulen-cli admin-reset` and `bots-reset` give you new initial passwords.
+- In addition there is `posteulen-onion-…tar.age`: the keys of the three onion addresses, encrypted with the same backup key. With them a restored server keeps its onion addresses.
 
 **Restore A – on the same server** (e.g. after an operating mistake): continue with step 2 below. The secrets file is still there.
 
-**Restore B – after a total failure, on a new server:** you need the three things that should be backed up outside the server: `posteulen-secrets.json`, `posteulen-backup-schluessel.txt` and a backup (`posteulen-…-taeglich.sqlite.age`, plus the matching `posteulen-onion-…-taeglich.tar.age`). Copy everything to `/root` on the new server with scp (nobody else can read it there) and run the commands below from there. An instance in the Tor network only is restored the same way – with `--tor-only` instead of `--domain`.
+**Restore B – after a total failure, on a new server:** you need the three things that should be backed up outside the server: `posteulen-secrets.json`, `posteulen-backup-schluessel.txt` and a backup (`posteulen-…-taeglich.sqlite.age`, plus the matching `posteulen-onion-…-taeglich.tar.age` and `posteulen-panel-…-taeglich.db.age`). Copy everything to `/root` on the new server with scp (nobody else can read it there) and run the commands below from there. An instance in the Tor network only is restored the same way – with `--tor-only` instead of `--domain`.
 
 1. **Before** installing, put the secrets file back. The script then takes it over (it never overwrites it) and sets the right permissions:
 
@@ -379,7 +381,7 @@ Bots control centre: sign in, create a bot, set home and owl, activate it and pl
    sudo ./posteulen/deploy/install.sh --domain posteulen.de --backup-pubkey age1…
    ```
 
-   For a Tor-only instance: `sudo ./posteulen/deploy/install.sh --tor-only --backup-pubkey age1…`. The **first passwords** the script shows at the end only count until you restore the backup in the next step – after that your old passwords for the admin panel and the control centre apply again (forgotten? `sudo posteulen-cli admin-reset` or `bots-reset`).
+   For a Tor-only instance: `sudo ./posteulen/deploy/install.sh --tor-only --backup-pubkey age1…`. The **first passwords** the script shows at the end only count until you restore the backup of the administration in the next step – after that your old passwords for the admin panel and the control centre apply again (forgotten? `sudo posteulen-cli admin-reset` or `bots-reset`).
 
    This way all future backups also stay readable with the previous key.
 2. Decrypt and restore the backup. The decrypted file only ever goes to `/root`, never to `/tmp`:
@@ -389,13 +391,23 @@ Bots control centre: sign in, create a bot, set home and owl, activate it and pl
    sudo sh -c 'umask 077; age --decrypt --identity /root/posteulen-backup-schluessel.txt \
         --output /root/restore.sqlite /root/posteulen-YYYYMMDDTHHMMSSZ-taeglich.sqlite.age'
    sudo rm -f /var/lib/posteulen/posteulen.sqlite-wal /var/lib/posteulen/posteulen.sqlite-shm
-   sudo install -m 0600 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
+   sudo install -m 0660 -o posteulen -g posteulen /root/restore.sqlite /var/lib/posteulen/posteulen.sqlite
    sudo rm /root/restore.sqlite
+   ```
+
+   With B the old access data of the administration belong to it, too (with A only if you want to turn them back as well; backups from before 3.3.5 do not have this file):
+
+   ```bash
+   sudo sh -c 'umask 077; age --decrypt --identity /root/posteulen-backup-schluessel.txt \
+        --output /root/panel.sqlite /root/posteulen-panel-YYYYMMDDTHHMMSSZ-taeglich.db.age'
+   sudo sh -c 'rm -f /var/lib/posteulen-panel/panel.sqlite-*'
+   sudo install -m 0600 -o posteulen-panel -g posteulen-panel /root/panel.sqlite /var/lib/posteulen-panel/panel.sqlite
+   sudo rm /root/panel.sqlite
    ```
 
    With A the backup is in `/var/backups/posteulen/`; adjust the path and delete the key from the server again afterwards.
 
-3. Check and start (`migrate` is only needed if the backup is older than the version):
+3. Check and start (`migrate` brings both databases up to the version; if there is nothing to do, it does no harm):
 
    ```bash
    sudo posteulen-cli migrate
@@ -457,7 +469,7 @@ Only for your own, deliberately unsigned builds (e.g. a fork with its own tags) 
 
 **No step back:** `posteulen-update` does not install a version older than the installed one – not even a genuinely signed one. An old tag contains gaps that have since been closed; whoever tampers with the repository could otherwise pass it off as the “newest version”. The way back is `--rollback` (see below); only if you really mean it can you force an older version with `--allow-downgrade`.
 
-If an update goes wrong: the script automatically goes back to the previous version and restores the database snapshot taken just before. It explains what happened. Please report the error with the output of `journalctl -u posteulen -n 100`.
+If an update goes wrong: the script automatically goes back to the previous version and restores the database snapshot taken just before. It explains what happened. Please report the error with the output of `journalctl -u posteulen -u posteulen-panel -n 100`.
 
 Going back to the previous version afterwards (everything created since the update is lost!):
 
@@ -484,12 +496,15 @@ For work during which nobody should interfere (such as moving to another server)
 ### 7. Logs and common errors
 
 ```bash
-journalctl -u posteulen -n 100    # backend
+journalctl -u posteulen -n 100    # the players’ app
+journalctl -u posteulen-panel -n 100 # admin panel and control centre
 journalctl -u caddy -n 100        # web server/HTTPS
 journalctl -u tor@posteulen -n 50 # Tor (onion service)
 journalctl -u posteulen-stats -n 20 # measurements of the server dashboard
-systemctl status posteulen
+systemctl status posteulen posteulen-panel
 ```
+
+You only ever have to start, stop and restart `posteulen`; `posteulen-panel` follows.
 
 The logs deliberately contain no IP addresses, no names and no content. The owls keep quiet as well.
 
